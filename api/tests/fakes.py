@@ -38,6 +38,29 @@ SPOTS = [
 ]
 
 
+# 내 주제(제주 술 · 특산품) — 거르기를 확인할 만큼만 적었습니다. 필드는 schemas 의 Flower · Drink · Product · Brewery 와 같습니다.
+FLOWERS = [
+    {"id": "camellia", "name": "동백", "months": [12, 1, 2, 3], "story": "겨울 꽃"},
+    {"id": "canola", "name": "유채", "months": [3, 4], "story": "봄 꽃"},
+]
+
+DRINKS = [
+    {"id": "omegi", "name": "오메기술", "kind": "맑은 술(약주)", "strength": "13~16도", "story": "차조 술", "taste": "은은한 단맛", "pairing": ["빙떡"]},
+    {"id": "gosori", "name": "고소리술", "kind": "증류식 소주", "strength": "40도", "story": "내린 술", "taste": "진한 곡물 향", "pairing": ["돔베고기"]},
+]
+
+PRODUCTS = [
+    {"id": "tangerine", "name": "노지 감귤", "kind": "과일", "area": "서귀포", "months": [10, 11, 12, 1], "note": "겨울 과일"},
+    {"id": "gosari", "name": "고사리", "kind": "나물", "area": "중산간", "months": [4, 5], "note": "봄 나물"},
+    {"id": "blackpork", "name": "흑돼지", "kind": "축산물", "area": "제주 전역", "months": list(range(1, 13)), "note": "연중"},
+]
+
+BREWERIES = [
+    {"id": "a", "name": "가 양조장", "area": "제주시", "town": "애월읍", "lat": 33.4, "lng": 126.3, "drinks": ["오메기술", "고소리술"], "note": ""},
+    {"id": "b", "name": "나 양조장", "area": "서귀포시", "town": "남원읍", "lat": 33.2, "lng": 126.6, "drinks": ["감귤 와인"], "note": ""},
+]
+
+
 class FakeRepo:
     def __init__(self):
         self.spots = [dict(spot) for spot in SPOTS]
@@ -48,3 +71,15 @@ class FakeRepo:
 
     def get_spot(self, spot_id):
         return next((s for s in self.spots if s["id"] == spot_id), None)
+
+    def list_local_flowers(self):
+        return [dict(x) for x in FLOWERS]
+
+    def list_local_drinks(self):
+        return [dict(x) for x in DRINKS]
+
+    def list_local_products(self):
+        return [dict(x) for x in PRODUCTS]
+
+    def list_local_breweries(self):
+        return [dict(x) for x in BREWERIES]

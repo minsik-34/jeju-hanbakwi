@@ -31,3 +31,66 @@ class Meta(BaseModel):
     themes: list[str]
     areas: list[str]
     categories: list[str]
+
+
+# ---------- 내 주제: 제주 술 · 특산품 ----------
+
+class Flower(BaseModel):
+    id: str
+    name: str
+    months: list[int] = []   # 피는 달 (1~12)
+    story: str = ""
+
+
+class Drink(BaseModel):
+    id: str
+    name: str
+    kind: str
+    strength: str = ""       # 도수 (대략, 글)
+    story: str = ""
+    taste: str = ""
+    pairing: list[str] = []  # 어울리는 음식
+
+
+class Product(BaseModel):
+    id: str
+    name: str
+    kind: str
+    area: str = ""
+    months: list[int] = []   # 제철 달 (1~12)
+    note: str = ""
+
+
+class Brewery(BaseModel):
+    id: str
+    name: str
+    area: str
+    town: str = ""
+    lat: float | None = None
+    lng: float | None = None
+    drinks: list[str] = []   # 빚는 술 이름
+    note: str = ""
+
+
+class DrinkList(BaseModel):
+    notice: str
+    items: list[Drink]
+
+
+class ProductList(BaseModel):
+    notice: str
+    month: int | None = None  # 고른 달 (없으면 전체)
+    items: list[Product]
+
+
+class BreweryList(BaseModel):
+    notice: str
+    drink: str | None = None  # 고른 술 이름 (없으면 전체)
+    items: list[Brewery]
+
+
+class Season(BaseModel):
+    notice: str
+    month: int
+    flowers: list[Flower]
+    products: list[Product]

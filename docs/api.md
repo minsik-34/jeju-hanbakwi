@@ -62,6 +62,10 @@
 | GET | `/meta` | - | 화면에서 쓰는 선택지 |
 | GET | `/spots` | - | 관광지 목록 |
 | GET | `/spots/{id}` | - | 관광지 한 곳 (없으면 404) |
+| GET | `/local/drinks` | - | 내 주제: 제주 전통주 목록 |
+| GET | `/local/products` | - | 내 주제: 특산품 (`month` 로 제철 거르기) |
+| GET | `/local/breweries` | - | 내 주제: 양조장 (`drink` 로 거르기) |
+| GET | `/local/season` | - | 내 주제: 고른 달의 꽃과 제철 특산품 |
 | GET | `/weather` | - | 제주시·서귀포시 오늘부터 4일 날씨 |
 | POST | `/agent/plan` | - | AI 일정 짜기 |
 | GET | `/me` | 필요 | 로그인한 사용자 |
@@ -180,3 +184,55 @@
 - `GET /me/trips` → `[ { "id": 3, "title": "부모님과 제주", "itinerary": [ ... ], "created_at": "2026-12-01T03:00:00+00:00" } ]`
 - `POST /me/trips` 요청 `{ "title": "부모님과 제주", "itinerary": [ ... ] }` → `201` 저장된 일정
 - `DELETE /me/trips/3` → `204` (내 일정이 아니면 404)
+
+## 내 주제: 제주 술 · 특산품 (2026-12-01 추가)
+
+탐라아라길 양조장 과제 — "양조장과 전통주를 사람들이 더 알고, 찾고, 경험하게 하려면?". 자료는 DB 표 네 개(`supabase/migrations/003_local_topic.sql`)에 있고 수업용 샘플입니다(`supabase/seed_local_topic.sql`).
+
+- 응답마다 `notice`(학습용 · 음주 나이 · 과음 · 운전 안내)가 옵니다. **화면은 이 글을 늘 맨 위에 보여 줍니다.**
+- 목록은 표의 `sort_order` 순서로 옵니다.
+- `month` 는 1~12 입니다. 밖이면 `422`.
+
+### Drink · Product · Brewery · Flower
+
+```json
+{ "id": "omegi", "name": "오메기술", "kind": "맑은 술(약주)", "strength": "13~16도 안팎 (만드는 곳마다 다름)",
+  "story": "…", "taste": "은은한 단맛에 새콤한 끝맛", "pairing": ["옥돔구이", "빙떡"] }
+{ "id": "tangerine", "name": "노지 감귤", "kind": "과일", "area": "서귀포 · 남원", "months": [10, 11, 12, 1], "note": "…" }
+{ "id": "jeju-saemju", "name": "제주샘주", "area": "제주시", "town": "애월읍", "lat": 33.433, "lng": 126.357,
+  "drinks": ["오메기술", "고소리술"], "note": "…" }
+{ "id": "camellia", "name": "동백", "months": [12, 1, 2, 3], "story": "…" }
+```
+
+- `months` 는 제철(꽃은 피는) 달입니다. 해를 넘는 겨울은 `[12, 1, 2]` 처럼 적습니다.
+- 양조장 `lat` · `lng` 는 마을 수준의 대략 값입니다. `drinks` 는 Drink 의 `name` 과 같은 글자입니다.
+
+### GET /local/drinks
+
+```json
+{ "notice": "학습용 결과물입니다 …", "items": [ Drink, ... ] }
+```
+
+### GET /local/products
+
+쿼리 `month`(선택, 1~12) — 그 달이 제철인 것만.
+
+```json
+{ "notice": "…", "month": 11, "items": [ Product, ... ] }
+```
+
+### GET /local/breweries
+
+쿼리 `drink`(선택, 30자까지) — 그 술을 빚는 양조장만. 술 이름 전체가 같아야 합니다(앞뒤 공백은 무시).
+
+```json
+{ "notice": "…", "drink": "고소리술", "items": [ Brewery, ... ] }
+```
+
+### GET /local/season
+
+쿼리 `month`(**필수**, 1~12).
+
+```json
+{ "notice": "…", "month": 4, "flowers": [ Flower, ... ], "products": [ Product, ... ] }
+```

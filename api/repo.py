@@ -6,6 +6,7 @@
 다른 파일이 기대하는 함수는 아래가 전부입니다. 가짜 DB 도 이 이름과 모양만 맞추면 됩니다.
   list_spots(page, size) → (목록, 전체 개수)
   get_spot(spot_id) → 한 곳 또는 None
+  list_local_flowers() · list_local_drinks() · list_local_products() · list_local_breweries() → 목록
 """
 
 from functools import lru_cache
@@ -38,6 +39,23 @@ class SupabaseRepo:
     def get_spot(self, spot_id: int):
         result = self.db.table("spots").select("*").eq("id", spot_id).limit(1).execute()
         return result.data[0] if result.data else None
+
+    # ---------- 내 주제: 제주 술 · 특산품 ----------
+    # 몇십 줄뿐이라 통째로 읽고, 달 · 술 이름으로 거르는 일은 services/local_topic.py 가 합니다.
+    def _list_by_order(self, table: str):
+        return self.db.table(table).select("*").order("sort_order").execute().data
+
+    def list_local_flowers(self):
+        return self._list_by_order("local_flowers")
+
+    def list_local_drinks(self):
+        return self._list_by_order("local_drinks")
+
+    def list_local_products(self):
+        return self._list_by_order("local_products")
+
+    def list_local_breweries(self):
+        return self._list_by_order("local_breweries")
 
 
 def get_repo() -> SupabaseRepo:
