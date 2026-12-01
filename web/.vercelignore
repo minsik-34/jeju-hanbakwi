@@ -1,0 +1,5 @@
+# Vercel 에 올리지 않을 것 — 내 PC 의 설정과 빌드 결과
+.env*
+!.env.local.example
+node_modules/
+.next/

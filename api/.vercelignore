@@ -1,0 +1,6 @@
+# Vercel 에 올리지 않을 것 — 비밀 값과 내 PC 에서만 쓰는 폴더
+.env*
+.venv/
+__pycache__/
+.pytest_cache/
+tests/
