@@ -6,15 +6,17 @@ import { useParams } from "next/navigation";
 import { MapPin } from "lucide-react";
 import { SpotImage } from "@/components/SpotImage";
 import { IndoorBadge } from "@/components/SpotCard";
-import { Empty } from "@/components/States";
+import { Empty, ErrorState, Loading } from "@/components/States";
+import { useSpot } from "@/hooks/useSpots";
 import { buildQuery } from "@/lib/format";
-import { getSpot } from "@/lib/spots";
 
 export default function SpotDetailPage() {
   const params = useParams<{ id: string }>();
-  // 임시 데이터에서 찾습니다. (3일차에 서버에 물어보는 것으로 바뀝니다)
-  const spot = getSpot(params.id);
+  const { data: spot, error, loading, retry } = useSpot(params.id);
 
+  if (loading) return <Loading />;
+  // 서버가 꺼졌을 때 등은 다시 시도. 없는 번호는 fetchSpot 이 null 로 돌려줍니다.
+  if (error) return <ErrorState message={error} onRetry={retry} />;
   if (!spot) {
     return <Empty title="이 장소를 찾을 수 없어요" hint="주소가 틀렸거나 사라진 장소일 수 있어요." />;
   }

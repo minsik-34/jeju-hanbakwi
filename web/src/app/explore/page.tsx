@@ -6,8 +6,9 @@ import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SearchBar } from "@/components/SearchBar";
 import { SpotCard } from "@/components/SpotCard";
-import { Empty, Loading } from "@/components/States";
+import { Empty, ErrorState, Loading } from "@/components/States";
 import { ThemeChips } from "@/components/ThemeChips";
+import { useSpots } from "@/hooks/useSpots";
 import { buildQuery } from "@/lib/format";
 import { findSpots, THEMES } from "@/lib/spots";
 
@@ -34,8 +35,9 @@ function Explore() {
     router.replace(`${pathname}${buildQuery({ q, theme, ...changes })}`, { scroll: false });
   }
 
-  // 3) 임시 데이터에서 화면 안에서 직접 걸러 냅니다. (3일차에 서버에 물어보는 것으로 바뀝니다)
-  const spots = findSpots({ q, theme });
+  // 3) 서버에서 받은 목록을 화면 안에서 거릅니다. (step-2 서버에는 거르기 주소가 없습니다)
+  const { data, error, loading, retry } = useSpots();
+  const spots = findSpots(data ?? [], { q, theme });
 
   return (
     <div className="space-y-5">
@@ -46,7 +48,11 @@ function Explore() {
 
       <ThemeChips themes={THEMES} selected={theme} onSelect={(t) => update({ theme: t })} />
 
-      {spots.length === 0 ? (
+      {loading ? (
+        <Loading />
+      ) : error ? (
+        <ErrorState message={error} onRetry={retry} />
+      ) : spots.length === 0 ? (
         <Empty title="조건에 맞는 장소가 없어요" hint="검색어나 테마를 바꿔 보세요." />
       ) : (
         <>

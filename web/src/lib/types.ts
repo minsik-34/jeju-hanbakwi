@@ -16,3 +16,37 @@ export type Spot = {
   theme_tags: string[];
   indoor: boolean;
 };
+
+export type SpotList = { items: Spot[]; total: number; page: number; size: number };
+
+// ---------- 내 주제: 제주 술 · 특산품 (docs/api.md 의 "내 주제" 절) ----------
+
+export type Flower = { id: string; name: string; months: number[]; story: string };
+
+export type Drink = {
+  id: string;
+  name: string;
+  kind: string;
+  strength: string; // 도수 (대략, 글)
+  story: string;
+  taste: string;
+  pairing: string[]; // 어울리는 음식
+};
+
+export type Product = { id: string; name: string; kind: string; area: string; months: number[]; note: string };
+
+export type Brewery = {
+  id: string;
+  name: string;
+  area: string;
+  town: string;
+  lat: number | null;
+  lng: number | null;
+  drinks: string[]; // 빚는 술 이름 (Drink.name)
+  note: string;
+};
+
+// notice 는 학습용 · 음주 안내. 화면 맨 위에 늘 보여 줍니다.
+export type DrinkList = { notice: string; items: Drink[] };
+export type BreweryList = { notice: string; drink: string | null; items: Brewery[] };
+export type Season = { notice: string; month: number; flowers: Flower[]; products: Product[] };

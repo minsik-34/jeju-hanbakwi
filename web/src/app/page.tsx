@@ -4,15 +4,18 @@
 import { useRouter } from "next/navigation";
 import { SearchBar } from "@/components/SearchBar";
 import { SpotCard } from "@/components/SpotCard";
+import { ErrorState, Loading } from "@/components/States";
 import { ThemeChips } from "@/components/ThemeChips";
+import { useSpots } from "@/hooks/useSpots";
 import { BRAND } from "@/lib/brand";
 import { buildQuery } from "@/lib/format";
 import { findSpots, THEMES } from "@/lib/spots";
 
 export default function HomePage() {
   const router = useRouter();
-  // 임시 데이터의 앞쪽 6건 (3일차에 서버에서 받아 옵니다)
-  const recommended = findSpots().slice(0, 6);
+  // 서버에서 받은 관광지의 앞쪽 6건
+  const { data, error, loading, retry } = useSpots();
+  const recommended = findSpots(data ?? []).slice(0, 6);
 
   return (
     <div className="space-y-8">
@@ -28,11 +31,17 @@ export default function HomePage() {
 
       <section aria-label="지금 가기 좋은 곳" className="space-y-3">
         <h2 className="text-lg font-bold">지금 가기 좋은 곳</h2>
-        <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2">
-          {recommended.map((spot) => (
-            <SpotCard key={spot.id} spot={spot} className="w-64 shrink-0 snap-start" />
-          ))}
-        </div>
+        {loading ? (
+          <Loading />
+        ) : error ? (
+          <ErrorState message={error} onRetry={retry} />
+        ) : (
+          <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2">
+            {recommended.map((spot) => (
+              <SpotCard key={spot.id} spot={spot} className="w-64 shrink-0 snap-start" />
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
