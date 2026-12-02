@@ -6,6 +6,7 @@
 import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Info, MapPin } from "lucide-react";
+import { SpotImage } from "@/components/SpotImage";
 import { Empty, ErrorState, Loading } from "@/components/States";
 import { card, chip } from "@/components/ui";
 import { useBreweries, useDrinks, useSeason } from "@/hooks/useLocal";
@@ -82,18 +83,37 @@ function Local() {
               ))}
               <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {season.data.products.map((p) => (
-                  <li key={p.id} className={`${card} space-y-1 p-4`}>
-                    <div className="flex items-center gap-2 text-xs text-muted">
-                      <span>{p.kind}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{p.area}</span>
-                      <span className="ml-auto">{formatMonths(p.months)}</span>
+                  <li key={p.id} className={`${card} overflow-hidden`}>
+                    <SpotImage imageUrl={p.image_url ?? null} title={p.name} tags={[]} className="aspect-16/9 w-full" />
+                    <div className="space-y-1 p-4">
+                      <div className="flex items-center gap-2 text-xs text-muted">
+                        <span>{p.kind}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{p.area}</span>
+                        <span className="ml-auto">{formatMonths(p.months)}</span>
+                      </div>
+                      <h3 className="font-bold">{p.name}</h3>
+                      <p className="text-sm text-muted">{p.note}</p>
+                      {/* 사진이 있을 때만 출처를 밝힙니다. 글자를 누르면 원본 설명 쪽으로 */}
+                      {p.image_url && p.image_credit && (
+                        <p className="text-xs text-muted">
+                          사진:{" "}
+                          {p.image_source_url ? (
+                            <a href={p.image_source_url} target="_blank" rel="noreferrer" className="underline">
+                              {p.image_credit}
+                            </a>
+                          ) : (
+                            p.image_credit
+                          )}
+                        </p>
+                      )}
                     </div>
-                    <h3 className="font-bold">{p.name}</h3>
-                    <p className="text-sm text-muted">{p.note}</p>
                   </li>
                 ))}
               </ul>
+              {season.data.products.some((p) => p.image_url) && (
+                <p className="text-xs text-muted">사진은 그 지역에서 찍은 것이 아니라 같은 종류의 예시 사진입니다.</p>
+              )}
             </div>
           )
         )}

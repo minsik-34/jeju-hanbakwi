@@ -67,6 +67,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | 사진 칸 `004_local_product_images.sql` · 자료 20가지 | — | ✅ 두 번씩 실행해도 특산품 20 · 사진 20 | ✅ |
 | `GET /local/products` · `/local/season` 에 `image_url` · `image_credit` · `image_source_url` | ✅ 1건 추가(13건) | ✅ | ✅ 20가지 모두 사진, 12월 제철 9가지 |
 | 사진 주소 20개가 열리는지 | — | ✅ 모두 200 | — |
+| 웹 — 특산품 카드에 사진 · 출처 링크 · "예시 사진" 안내 | ✅ lint 0 · 타입 0 · 테스트 16 · 빌드 | ✅ 로컬 빌드(휴대폰 폭 412) `/local?month=12` 감귤 · 한라봉 사진 | ✅ |
 | 진짜 Supabase · 배포 서버 | — | ⏳ 004 · 시드를 Supabase 에서 실행해야 함. 배포 서버는 Supabase 키가 없어 500 | ⏳ |
 
 ## 내 주제 — 웹 화면, 임시 데이터 → 서버 연결 (2026-12-01, `my-jeju`)

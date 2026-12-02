@@ -33,7 +33,18 @@ export type Drink = {
   pairing: string[]; // 어울리는 음식
 };
 
-export type Product = { id: string; name: string; kind: string; area: string; months: number[]; note: string };
+export type Product = {
+  id: string;
+  name: string;
+  kind: string;
+  area: string;
+  months: number[];
+  note: string;
+  // 사진(퍼블릭 도메인 · CC0, 같은 종류의 예시 사진). 없으면 null → 대체 그림
+  image_url?: string | null;
+  image_credit?: string | null;
+  image_source_url?: string | null;
+};
 
 export type Brewery = {
   id: string;
