@@ -7,6 +7,7 @@ import 'package:jeju_hanbakwi/brand.dart';
 import 'package:jeju_hanbakwi/screens/local_screen.dart';
 import 'package:jeju_hanbakwi/screens/spot_detail_screen.dart';
 import 'package:jeju_hanbakwi/theme.dart';
+import 'package:jeju_hanbakwi/widgets/spot_image.dart';
 
 import 'support.dart';
 
@@ -145,6 +146,14 @@ void main() {
       expect(find.text('어울리는 음식: 돔베고기, 방어회'), findsOneWidget);
       await scrollTo(tester, find.text('시트러스'));
       expect(find.text('경험하기 — 양조장'), findsOneWidget);
+    });
+
+    testWidgets('특산품: 사진이 있으면 사진 · 출처 · 예시 안내, 없으면 출처 없음', (tester) async {
+      await pumpScreen(tester, FakeApi(), const LocalScreen(month: 11));
+      // 테스트에서는 진짜 네트워크가 없어 사진을 못 받으므로 대체 그림이 보입니다(오류로 멈추지 않음).
+      expect(find.byType(NetworkPhoto), findsOneWidget); // 감귤만 사진 주소가 있음
+      expect(find.text('사진: Wikimedia Commons · CC0'), findsOneWidget);
+      expect(find.text('사진은 그 지역에서 찍은 것이 아니라 같은 종류의 예시 사진입니다.'), findsOneWidget);
     });
 
     testWidgets('달 칩을 누르면 그 달로 바뀌고, 없는 달은 결과 없음 안내', (tester) async {

@@ -71,6 +71,13 @@ void main() {
       expect(b.drinks, isEmpty);
       expect(b.town, '');
     });
+    test('Product: 사진 칸은 있으면 읽고, 없으면 null', () {
+      final products = Season.fromJson(seasonJson(month: 11)).products;
+      expect(products.first.imageUrl, 'https://example.org/tangerine.jpg');
+      expect(products.first.imageCredit, 'Wikimedia Commons · CC0');
+      expect(products.last.imageUrl, isNull); // 흑돼지는 사진 없음
+      expect(products.last.imageCredit, isNull);
+    });
     test('Season: 꽃도 특산품도 없으면 isEmpty', () {
       expect(Season.fromJson(seasonJson(month: 7)).isEmpty, isTrue);
       expect(Season.fromJson(seasonJson(month: 4)).isEmpty, isFalse);

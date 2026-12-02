@@ -60,6 +60,11 @@ class Product {
   final List<int> months;
   final String note;
 
+  // 사진(퍼블릭 도메인 · CC0, 같은 종류의 예시 사진). 없으면 null → 대체 그림
+  final String? imageUrl;
+  final String? imageCredit; // 있으면 화면에 "사진: …" 으로 반드시 표시
+  final String? imageSourceUrl; // 원본 설명 쪽 주소(앱은 링크를 열 패키지를 쓰지 않아 보관만)
+
   const Product({
     required this.id,
     required this.name,
@@ -67,6 +72,9 @@ class Product {
     required this.area,
     required this.months,
     required this.note,
+    this.imageUrl,
+    this.imageCredit,
+    this.imageSourceUrl,
   });
 
   factory Product.fromJson(Map<String, dynamic> json) => Product(
@@ -76,6 +84,9 @@ class Product {
     area: (json['area'] ?? '') as String,
     months: _ints(json['months']),
     note: (json['note'] ?? '') as String,
+    imageUrl: json['image_url'] as String?,
+    imageCredit: json['image_credit'] as String?,
+    imageSourceUrl: json['image_source_url'] as String?,
   );
 }
 

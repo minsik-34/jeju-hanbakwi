@@ -64,6 +64,9 @@ Map<String, dynamic> seasonJson({int month = 11}) => {
             'area': '서귀포',
             'months': [10, 11, 12, 1],
             'note': '늦가을부터 겨울이 제철',
+            'image_url': 'https://example.org/tangerine.jpg',
+            'image_credit': 'Wikimedia Commons · CC0',
+            'image_source_url': 'https://commons.wikimedia.org/wiki/File:Tangerine.jpg',
           },
           {
             'id': 'blackpork',

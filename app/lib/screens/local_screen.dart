@@ -7,6 +7,7 @@ import '../local.dart';
 import '../models/local.dart';
 import '../theme.dart';
 import '../widgets/chip_row.dart';
+import '../widgets/spot_image.dart';
 import '../widgets/state_views.dart';
 
 /// 내 주제: 제주 술 · 특산품 (탐라아라길 양조장 과제). 웹의 app/local/page.tsx 를 옮겼습니다.
@@ -120,7 +121,13 @@ class _LocalScreenState extends State<LocalScreen> {
       return EmptyView(message: '${c.month}월에 맞는 꽃과 특산품이 없어요', hint: '다른 달을 골라 보세요.');
     }
     return Column(
-      children: [for (final f in data.flowers) _FlowerCard(f), for (final p in data.products) _ProductCard(p)],
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final f in data.flowers) _FlowerCard(f),
+        for (final p in data.products) _ProductCard(p),
+        if (data.products.any((p) => p.imageUrl != null))
+          const Text('사진은 그 지역에서 찍은 것이 아니라 같은 종류의 예시 사진입니다.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+      ],
     );
   }
 
@@ -175,21 +182,25 @@ class _Notice extends StatelessWidget {
 
 /// 카드 한 장의 틀: 테두리 · 둥근 모서리 · 안쪽 여백 · 아래 간격.
 class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.children});
+  const _InfoCard({required this.children, this.top});
   final List<Widget> children;
+
+  /// 여백 없이 카드 맨 위에 붙일 것(특산품 사진). 카드 모서리에 맞춰 잘립니다(cardTheme 의 clipBehavior).
+  final Widget? top;
 
   @override
   Widget build(BuildContext context) {
+    final body = Padding(
+      padding: const EdgeInsets.all(16),
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: children),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: SizedBox(
-            width: double.infinity,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: children),
-          ),
-        ),
+        child: top == null ? body : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [top!, body]),
       ),
     );
   }
@@ -218,18 +229,26 @@ class _ProductCard extends StatelessWidget {
   final Product product;
 
   @override
-  Widget build(BuildContext context) => _InfoCard(
-    children: [
-      Row(
-        children: [
-          Expanded(child: Text('${product.kind} · ${product.area}', style: _muted)),
-          Text(formatMonths(product.months), style: _muted),
-        ],
-      ),
-      Text(product.name, style: _bold),
-      Text(product.note, style: _muted),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final credit = product.imageCredit?.trim() ?? '';
+    return _InfoCard(
+      // 사진은 카드 위쪽 끝까지 붙여 보여 줍니다(웹과 같은 모양).
+      top: product.imageUrl == null ? null : NetworkPhoto(url: product.imageUrl, height: 180),
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('${product.kind} · ${product.area}', style: _muted)),
+            Text(formatMonths(product.months), style: _muted),
+          ],
+        ),
+        Text(product.name, style: _bold),
+        Text(product.note, style: _muted),
+        // 사진이 있을 때만 출처를 밝힙니다.
+        if (product.imageUrl != null && credit.isNotEmpty)
+          Text('사진: $credit', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+      ],
+    );
+  }
 }
 
 class _DrinkCard extends StatelessWidget {
