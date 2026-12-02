@@ -50,7 +50,9 @@ DRINKS = [
 ]
 
 PRODUCTS = [
-    {"id": "tangerine", "name": "노지 감귤", "kind": "과일", "area": "서귀포", "months": [10, 11, 12, 1], "note": "겨울 과일"},
+    {"id": "tangerine", "name": "노지 감귤", "kind": "과일", "area": "서귀포", "months": [10, 11, 12, 1], "note": "겨울 과일",
+     "image_url": "https://example.org/tangerine.jpg", "image_credit": "Wikimedia Commons · CC0",
+     "image_source_url": "https://commons.wikimedia.org/wiki/File:Tangerine.jpg"},
     {"id": "gosari", "name": "고사리", "kind": "나물", "area": "중산간", "months": [4, 5], "note": "봄 나물"},
     {"id": "blackpork", "name": "흑돼지", "kind": "축산물", "area": "제주 전역", "months": list(range(1, 13)), "note": "연중"},
 ]

@@ -59,6 +59,10 @@ class Product(BaseModel):
     area: str = ""
     months: list[int] = []   # 제철 달 (1~12)
     note: str = ""
+    # 사진(004_local_product_images.sql). 없으면 null → 화면은 대체 그림. 있으면 출처를 함께 보여 줍니다.
+    image_url: str | None = None
+    image_credit: str | None = None
+    image_source_url: str | None = None
 
 
 class Brewery(BaseModel):

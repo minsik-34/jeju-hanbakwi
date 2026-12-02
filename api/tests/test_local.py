@@ -38,6 +38,14 @@ def test_products_by_month(client):
     assert [p["id"] for p in client.get("/local/products", params={"month": 5}).json()["items"]] == ["gosari", "blackpork"]
 
 
+def test_products_carry_image_fields(client):
+    items = {p["id"]: p for p in client.get("/local/products").json()["items"]}
+    assert items["tangerine"]["image_url"].startswith("https://")
+    assert items["tangerine"]["image_credit"] == "Wikimedia Commons · CC0"
+    # 사진이 없는 특산품도 칸은 오고 값은 null (화면은 대체 그림)
+    assert items["gosari"]["image_url"] is None and items["gosari"]["image_credit"] is None
+
+
 def test_breweries_by_drink(client):
     assert len(client.get("/local/breweries").json()["items"]) == 2
     body = client.get("/local/breweries", params={"drink": "감귤 와인"}).json()

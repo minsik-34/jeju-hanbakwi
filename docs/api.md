@@ -187,7 +187,7 @@
 
 ## 내 주제: 제주 술 · 특산품 (2026-12-01 추가)
 
-탐라아라길 양조장 과제 — "양조장과 전통주를 사람들이 더 알고, 찾고, 경험하게 하려면?". 자료는 DB 표 네 개(`supabase/migrations/003_local_topic.sql`)에 있고 수업용 샘플입니다(`supabase/seed_local_topic.sql`).
+탐라아라길 양조장 과제 — "양조장과 전통주를 사람들이 더 알고, 찾고, 경험하게 하려면?". 자료는 DB 표 네 개(`supabase/migrations/003_local_topic.sql`, 특산품 사진 칸은 `004_local_product_images.sql`)에 있고 수업용 샘플입니다(`supabase/seed_local_topic.sql`).
 
 - 응답마다 `notice`(학습용 · 음주 나이 · 과음 · 운전 안내)가 옵니다. **화면은 이 글을 늘 맨 위에 보여 줍니다.**
 - 목록은 표의 `sort_order` 순서로 옵니다.
@@ -198,13 +198,16 @@
 ```json
 { "id": "omegi", "name": "오메기술", "kind": "맑은 술(약주)", "strength": "13~16도 안팎 (만드는 곳마다 다름)",
   "story": "…", "taste": "은은한 단맛에 새콤한 끝맛", "pairing": ["옥돔구이", "빙떡"] }
-{ "id": "tangerine", "name": "노지 감귤", "kind": "과일", "area": "서귀포 · 남원", "months": [10, 11, 12, 1], "note": "…" }
+{ "id": "tangerine", "name": "노지 감귤", "kind": "과일", "area": "서귀포 · 남원", "months": [10, 11, 12, 1], "note": "…",
+  "image_url": "https://thumb.wikimedia.org/…/960px-….jpg", "image_credit": "Wikimedia Commons · 퍼블릭 도메인",
+  "image_source_url": "https://commons.wikimedia.org/wiki/File:…" }
 { "id": "jeju-saemju", "name": "제주샘주", "area": "제주시", "town": "애월읍", "lat": 33.433, "lng": 126.357,
   "drinks": ["오메기술", "고소리술"], "note": "…" }
 { "id": "camellia", "name": "동백", "months": [12, 1, 2, 3], "story": "…" }
 ```
 
 - `months` 는 제철(꽃은 피는) 달입니다. 해를 넘는 겨울은 `[12, 1, 2]` 처럼 적습니다.
+- 특산품의 `image_url` · `image_credit` · `image_source_url` 은 `null` 일 수 있습니다(화면은 대체 그림). 사진은 퍼블릭 도메인 · CC0 만 쓰고, 그 지역에서 찍은 것이 아니라 **같은 종류의 예시 사진**입니다. 값이 있으면 화면에 `image_credit` 을 함께 보여 줍니다.
 - 양조장 `lat` · `lng` 는 마을 수준의 대략 값입니다. `drinks` 는 Drink 의 `name` 과 같은 글자입니다.
 
 ### GET /local/drinks
