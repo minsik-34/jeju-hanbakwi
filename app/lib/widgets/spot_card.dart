@@ -4,15 +4,43 @@ import '../models/spot.dart';
 import '../theme.dart';
 import 'spot_image.dart';
 
-/// 큰 사진 카드. 홈의 가로 목록, 탐색 그리드, 찜 목록에서 함께 씁니다.
+/// 실내 · 실외 뱃지. 카드와 상세에서 함께 씁니다(웹의 IndoorBadge).
+class IndoorBadge extends StatelessWidget {
+  const IndoorBadge({super.key, required this.indoor});
+  final bool indoor;
+
+  @override
+  Widget build(BuildContext context) => Pill(indoor ? '실내' : '실외');
+}
+
+/// 작은 알약 뱃지(틸 글자). 실내/실외 · 어울리는 음식 등에 씁니다.
+class Pill extends StatelessWidget {
+  const Pill(this.label, {super.key});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppColors.secondary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.secondary),
+      ),
+    );
+  }
+}
+
+/// 관광지 카드 한 장. 홈의 가로 목록과 탐색 그리드에서 함께 씁니다.
+/// 사진 → 분류 · 지역 · 실내/실외 → 이름 → 한 줄 소개 (웹의 SpotCard 와 같은 순서)
 /// 높이는 부모가 정해 주므로(SizedBox 또는 그리드 mainAxisExtent) 글이 넘치면 줄입니다.
 class SpotCard extends StatelessWidget {
-  const SpotCard({super.key, required this.spot, required this.onTap, this.corner});
+  const SpotCard({super.key, required this.spot, required this.onTap});
   final Spot spot;
   final VoidCallback onTap;
-
-  /// 사진 오른쪽 위에 얹을 위젯(예: 찜 해제 버튼).
-  final Widget? corner;
 
   /// 카드 높이 권장값.
   static const double height = 290;
@@ -25,22 +53,27 @@ class SpotCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              height: 160,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  SpotImage(spot: spot, height: 160),
-                  if (corner != null) Positioned(top: 6, right: 6, child: corner!),
-                ],
-              ),
-            ),
+            SpotImage(spot: spot, height: 160),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${spot.category} · ${spot.area}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                          ),
+                        ),
+                        IndoorBadge(indoor: spot.indoor),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
                     Text(
                       spot.title,
                       maxLines: 1,
@@ -55,12 +88,6 @@ class SpotCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: AppColors.muted, fontSize: 13),
                       ),
-                    ),
-                    Text(
-                      '${spot.area} · ${spot.category}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.secondary, fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),

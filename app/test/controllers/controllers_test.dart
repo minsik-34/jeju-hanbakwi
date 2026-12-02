@@ -1,0 +1,127 @@
+// 컨트롤러는 위젯 없이 시험합니다. (화면 없이 상태가 맞게 바뀌는지)
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jeju_hanbakwi/controllers/explore_controller.dart';
+import 'package:jeju_hanbakwi/controllers/loader.dart';
+import 'package:jeju_hanbakwi/controllers/local_controller.dart';
+import 'package:jeju_hanbakwi/models/local.dart';
+
+import '../support.dart';
+
+void main() {
+  group('Loader', () {
+    test('불러오면 data, 실패하면 error 와 data 비움, 다시 부르면 복구', () async {
+      final api = FakeApi();
+      final loader = Loader(api.getDrinks);
+      expect(loader.loading, isTrue);
+      await loader.load();
+      expect(loader.data?.items, hasLength(2));
+
+      api.failDrinks = true;
+      await loader.load();
+      expect(loader.error, contains('서버에 연결할 수 없어요'));
+      expect(loader.data, isNull);
+      expect(loader.loading, isFalse);
+
+      api.failDrinks = false;
+      await loader.load();
+      expect(loader.error, isNull);
+      expect(loader.data?.items, hasLength(2));
+    });
+
+    test('dispose 뒤에 도착한 응답은 무시한다(오류 없음)', () async {
+      final loader = Loader(FakeApi().getDrinks);
+      final pending = loader.load();
+      loader.dispose();
+      await pending;
+      expect(loader.isDisposed, isTrue);
+    });
+  });
+
+  group('ExploreController', () {
+    test('한 번 받고, 검색어 · 테마는 받은 목록을 거르기만 한다', () async {
+      final api = FakeApi();
+      final c = ExploreController(api: api);
+      await c.load();
+      expect(c.visible, hasLength(3));
+
+      c.search('  폭포 ');
+      expect(c.query, '폭포');
+      expect(c.visible.map((s) => s.title), ['천지연폭포']);
+
+      c.search('');
+      c.toggleTheme('바다');
+      expect(c.visible, hasLength(2));
+      c.toggleTheme('바다'); // 같은 테마를 다시 누르면 풀림
+      expect(c.theme, '');
+      expect(api.spotsCalls, 1); // 조건을 바꿔도 서버는 다시 부르지 않음
+    });
+
+    test('apply 는 검색어와 테마를 한꺼번에 바꾼다', () async {
+      final c = ExploreController(api: FakeApi());
+      await c.load();
+      c.apply(q: '일출', theme: '바다');
+      expect(c.visible.map((s) => s.title), ['성산일출봉']);
+      c.apply(theme: '폭포');
+      expect(c.query, '');
+      expect(c.visible.map((s) => s.title), ['천지연폭포']);
+    });
+  });
+
+  group('LocalController', () {
+    test('처음 달은 넘겨준 달, 세 부분을 함께 불러오고 안내 글을 꺼낸다', () async {
+      final api = FakeApi();
+      final c = LocalController(api: api, month: 11);
+      await c.start();
+      expect(api.seasonMonths, [11]);
+      expect(c.season.data?.products, hasLength(2));
+      expect(c.drinks.data?.items, hasLength(2));
+      expect(c.visibleBreweries, hasLength(2));
+      expect(c.notice, notice);
+    });
+
+    test('달을 바꾸면 그 달로 제철만 다시 부른다', () async {
+      final api = FakeApi();
+      final c = LocalController(api: api, month: 11);
+      await c.start();
+      await c.setMonth(4);
+      expect(api.seasonMonths, [11, 4]);
+      expect(c.month, 4);
+      expect(c.season.data?.flowers.single.name, '유채');
+    });
+
+    test('술을 고르면 그 술을 빚는 양조장만, 빈 글자면 전부', () async {
+      final c = LocalController(api: FakeApi(), month: 11);
+      await c.start();
+      c.setDrink('감귤 와인');
+      expect(c.visibleBreweries.map((b) => b.name), ['시트러스']);
+      c.setDrink('');
+      expect(c.visibleBreweries, hasLength(2));
+    });
+
+    test('한 부분이 실패해도 나머지는 보인다', () async {
+      final api = FakeApi()..failSeason = true;
+      final c = LocalController(api: api, month: 11);
+      await c.start();
+      expect(c.season.error, isNotNull);
+      expect(c.drinks.data, isNotNull);
+      expect(c.notice, notice); // 안내는 전통주 응답에서 꺼냄
+    });
+
+    test('달을 빠르게 바꾸면 늦게 온 옛 응답이 새 달을 덮지 않는다', () async {
+      final api = GatedSeasonApi();
+      final c = LocalController(api: api, month: 11);
+      final first = c.setMonth(4); // 4월 요청
+      final second = c.setMonth(7); // 바로 7월 요청
+      final july = api.pending.firstWhere((p) => p.month == 7);
+      final april = api.pending.firstWhere((p) => p.month == 4);
+      july.done.complete(Season.fromJson(seasonJson(month: 7)));
+      await second;
+      april.done.complete(Season.fromJson(seasonJson(month: 4))); // 늦게 도착
+      await first;
+      expect(c.season.data?.month, 7);
+      expect(c.season.loading, isFalse);
+      // 처음 만들 때 요청은 없으므로(start 전) 남은 것이 없어야 함
+      expect(api.pending.where((p) => !p.done.isCompleted), isEmpty);
+    });
+  });
+}

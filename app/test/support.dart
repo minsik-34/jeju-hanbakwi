@@ -1,18 +1,21 @@
 import 'dart:async';
 
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:jeju_hanbakwi/api/api_client.dart';
-import 'package:jeju_hanbakwi/models/itinerary.dart';
+import 'package:jeju_hanbakwi/models/local.dart';
 import 'package:jeju_hanbakwi/models/spot.dart';
-import 'package:jeju_hanbakwi/models/topic.dart';
-import 'package:jeju_hanbakwi/models/trip.dart';
-import 'package:jeju_hanbakwi/models/weather.dart';
-
-import 'topics_support.dart';
-
-export 'topics_support.dart';
 
 /// 테스트에서 쓰는 관광지 JSON (docs/api.md 의 Spot 모양).
-Map<String, dynamic> spotJson({int id = 1, String title = '성산일출봉', bool indoor = false, String? imageUrl}) => {
+Map<String, dynamic> spotJson({
+  int id = 1,
+  String title = '성산일출봉',
+  String oneLiner = '바다 위로 솟은 해돋이 명소',
+  List<String> tags = const ['오름', '바다'],
+  bool indoor = false,
+  String? imageUrl,
+  String? imageCredit,
+}) => {
   'id': id,
   'title': title,
   'category': '관광지',
@@ -21,147 +24,184 @@ Map<String, dynamic> spotJson({int id = 1, String title = '성산일출봉', boo
   'lat': 33.4581,
   'lng': 126.9426,
   'image_url': imageUrl,
+  'image_credit': imageCredit,
+  'image_source_url': null,
   'overview': '긴 소개 글',
-  'one_liner': '한 줄 소개',
-  'theme_tags': ['오름', '바다'],
+  'one_liner': oneLiner,
+  'theme_tags': tags,
   'indoor': indoor,
 };
 
-Map<String, dynamic> weatherJson({bool rainy = true}) => {
-  'rainy_today': rainy,
-  'message': '오늘 제주는 비 소식이 있어요. 실내 코스를 추천해요.',
-  'areas': [
+/// 웹 테스트(sample-spots.json)와 비슷한 세 곳: 바다 둘, 폭포 하나.
+List<Spot> sampleSpots() => [
+  Spot.fromJson(spotJson()),
+  Spot.fromJson(spotJson(id: 2, title: '천지연폭포', oneLiner: '밤에도 걷기 좋은 폭포', tags: ['폭포', '사진'])),
+  Spot.fromJson(spotJson(id: 3, title: '협재해수욕장', oneLiner: '에메랄드빛 바다', tags: ['바다', '아이와'], indoor: false)),
+];
+
+const notice = '학습용 샘플 자료예요. 술은 만 19세 이상만 마실 수 있어요.';
+
+Map<String, dynamic> seasonJson({int month = 11}) => {
+  'notice': notice,
+  'month': month,
+  'flowers': month == 4
+      ? [
+          {
+            'id': 'canola',
+            'name': '유채',
+            'months': [3, 4],
+            'story': '봄이면 밭을 노랗게 덮습니다.',
+          },
+        ]
+      : <Map<String, dynamic>>[],
+  'products': month == 7
+      ? <Map<String, dynamic>>[]
+      : [
+          {
+            'id': 'tangerine',
+            'name': '노지 감귤',
+            'kind': '과일',
+            'area': '서귀포',
+            'months': [10, 11, 12, 1],
+            'note': '늦가을부터 겨울이 제철',
+          },
+          {
+            'id': 'blackpork',
+            'name': '흑돼지',
+            'kind': '축산물',
+            'area': '제주 전역',
+            'months': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+            'note': '연중 먹을 수 있어요',
+          },
+        ],
+};
+
+Map<String, dynamic> drinksJson() => {
+  'notice': notice,
+  'items': [
     {
-      'area': '제주시',
-      'days': [
-        {'date': '2026-12-01', 'label': '비', 'icon': 'rain', 'temp_min': 8.1, 'temp_max': 12.4, 'rain_prob': 80},
-      ],
+      'id': 'gosori',
+      'name': '고소리술',
+      'kind': '증류식 소주',
+      'strength': '40도 안팎',
+      'story': '오메기술을 고소리에 내린 술',
+      'taste': '맑고 진하다',
+      'pairing': ['돔베고기', '방어회'],
+    },
+    {
+      'id': 'citrus-wine',
+      'name': '감귤 와인',
+      'kind': '과실주',
+      'strength': '12도 안팎',
+      'story': '감귤즙을 발효한 술',
+      'taste': '새콤하다',
+      'pairing': ['치즈'],
     },
   ],
 };
 
-/// 서버 없이 화면을 시험하기 위한 가짜 ApiClient. 어떤 조건으로 불렸는지 기록합니다.
+Map<String, dynamic> breweriesJson() => {
+  'notice': notice,
+  'drink': null,
+  'items': [
+    {
+      'id': 'jeju-saemju',
+      'name': '제주샘주',
+      'area': '제주시',
+      'town': '애월읍',
+      'lat': 33.433,
+      'lng': 126.357,
+      'drinks': ['오메기술', '고소리술'],
+      'note': '오메기술과 고소리술',
+    },
+    {
+      'id': 'citrus',
+      'name': '시트러스',
+      'area': '서귀포시',
+      'town': '남원읍',
+      'lat': 33.283,
+      'lng': 126.632,
+      'drinks': ['감귤 와인'],
+      'note': '',
+    },
+  ],
+};
+
+// 가짜 API 는 진짜 네트워크를 쓰지 않습니다. 혹시 불리면 바로 드러나도록 500 을 돌려줍니다.
+final _noNetwork = MockClient((_) async => http.Response('', 500));
+
+const offline = ApiException('서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.');
+
+/// 서버 없이 화면을 시험하기 위한 가짜 ApiClient. fail* 을 켜면 그 주소만 "서버 꺼짐" 오류를 냅니다.
 class FakeApi extends ApiClient {
-  FakeApi({this.spots = const [], this.total, this.rainy = true, this.failSpots = false})
-    : super(baseUrl: 'http://fake');
+  FakeApi({List<Spot>? spots}) : spots = spots ?? sampleSpots(), super(baseUrl: 'http://fake', client: _noNetwork);
 
-  final List<Spot> spots;
-  final int? total;
-  final bool rainy;
-  bool failSpots;
+  List<Spot> spots;
+  bool failSpots = false;
+  bool failSeason = false;
+  bool failDrinks = false;
+  bool failBreweries = false;
 
-  final List<Map<String, Object?>> spotCalls = [];
-
-  @override
-  Future<Meta> getMeta() async => const Meta(themes: ['바다', '오름'], areas: ['제주시', '동부'], categories: ['관광지']);
+  int spotsCalls = 0;
+  final List<int> seasonMonths = [];
 
   @override
-  Future<Weather> getWeather() async => Weather.fromJson(weatherJson(rainy: rainy));
-
-  // 기업 주제: 화면 테스트가 서버 없이 돌도록 샘플 응답을 줍니다.
-  @override
-  Future<List<Topic>> getTopics() async => [for (final j in topicsJson()) Topic.fromJson(j)];
-
-  @override
-  Future<CoastTour> getCoastTour() async => CoastTour.fromJson(coastJson());
-
-  @override
-  Future<GlobalGuide> getGlobalGuide({String lang = 'en'}) async => GlobalGuide.fromJson(globalJson(lang: lang));
-
-  @override
-  Future<LocalGuide> getLocalGuide({int? month}) async => LocalGuide.fromJson(localJson(month: month ?? 11));
-
-  @override
-  Future<SpotPage> getSpots({
-    String? q,
-    String? theme,
-    String? area,
-    String? category,
-    bool? indoor,
-    int? cursor,
-    int size = 20,
-  }) async {
-    spotCalls.add({'q': q, 'theme': theme, 'area': area, 'indoor': indoor, 'cursor': cursor, 'size': size});
-    if (failSpots) throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
-    // 진짜 서버처럼: total 은 첫 묶음(cursor 없음)에서만, 아직 남았으면 next_cursor 를 줍니다.
-    final all = total ?? spots.length;
-    final received = (cursor ?? 0) + spots.length;
-    return SpotPage(
-      items: spots,
-      nextCursor: received < all ? received : null,
-      total: cursor == null ? all : null,
-      size: size,
-    );
+  Future<List<Spot>> getSpots() async {
+    spotsCalls++;
+    if (failSpots) throw offline;
+    return spots;
   }
-}
-
-/// 응답 시점을 테스트가 정하는 API. gated 를 켜면 getSpots 가 Completer 가 풀릴 때까지 기다립니다.
-class GatedApi extends FakeApi {
-  GatedApi({super.spots, super.total});
-  bool gated = false;
-  final pending = <({String? theme, int? cursor, Completer<SpotPage> done})>[];
 
   @override
-  Future<SpotPage> getSpots({
-    String? q,
-    String? theme,
-    String? area,
-    String? category,
-    bool? indoor,
-    int? cursor,
-    int size = 20,
-  }) {
-    if (!gated) {
-      return super.getSpots(q: q, theme: theme, area: area, category: category, indoor: indoor, cursor: cursor, size: size);
+  Future<Spot?> getSpot(int id) async {
+    if (failSpots) throw offline;
+    for (final s in spots) {
+      if (s.id == id) return s;
     }
-    final done = Completer<SpotPage>();
-    pending.add((theme: theme, cursor: cursor, done: done));
-    return done.future;
+    return null;
+  }
+
+  @override
+  Future<Season> getSeason(int month) async {
+    seasonMonths.add(month);
+    if (failSeason) throw offline;
+    return Season.fromJson(seasonJson(month: month));
+  }
+
+  @override
+  Future<DrinkList> getDrinks() async {
+    if (failDrinks) throw offline;
+    return DrinkList.fromJson(drinksJson());
+  }
+
+  @override
+  Future<BreweryList> getBreweries() async {
+    if (failBreweries) throw offline;
+    return BreweryList.fromJson(breweriesJson());
   }
 }
 
-/// 테스트용 묶음. 첫 묶음(기본)은 total 이 숫자, 이어지는 묶음은 total 을 null 로 줍니다.
-SpotPage pageOf(List<String> titles, {int? total = 2, int? nextCursor, int startId = 100}) => SpotPage(
-  items: [for (var i = 0; i < titles.length; i++) Spot.fromJson(spotJson(id: startId + i, title: titles[i]))],
-  nextCursor: nextCursor,
-  total: total,
-  size: 20,
-);
-
-const planDay = ItineraryDay(
-  day: 1,
-  date: null,
-  weather: null,
-  items: [ItineraryItem(time: '오전', spotId: 1, title: '성산일출봉', reason: '일출')],
-);
-
-/// 일정 짜기·저장만 흉내 내는 가짜 서버. 불린 내용을 기록합니다.
-class PlanApi extends FakeApi {
-  bool failPlan = false;
-  bool failSave = false;
-
-  /// true 면 서버가 일정을 자동으로 저장해 준 것처럼 답합니다(로그인한 채로 짠 경우).
-  bool autoSaved = false;
-  final planCalls = <Map<String, Object?>>[];
-  final saveCalls = <String>[];
-
+/// 전통주가 많은 API. 양조장 부분이 화면 아래 멀리 있을 때를 시험합니다(실제 서버는 6가지).
+class ManyDrinksApi extends FakeApi {
   @override
-  Future<PlanResult> plan({required String message, int days = 2, String? companions, String? startDate}) async {
-    planCalls.add({'message': message, 'days': days, 'companions': companions, 'startDate': startDate});
-    if (failPlan) throw const ApiException('지금은 이 기능을 쓸 수 없어요.', statusCode: 503);
-    return PlanResult(
-      mode: 'ai',
-      answer: '추천이에요',
-      itinerary: const [planDay],
-      sources: const [],
-      savedTrip: autoSaved ? (id: 7, title: message) : null,
-    );
+  Future<DrinkList> getDrinks() async {
+    final base = drinksJson();
+    final items = [
+      for (var i = 0; i < 8; i++)
+        {...(base['items'] as List).first as Map<String, dynamic>, 'id': 'd$i', 'name': i == 0 ? '감귤 와인' : '술 $i'},
+    ];
+    return DrinkList.fromJson({'notice': notice, 'items': items});
   }
+}
+
+/// 제철 응답이 오는 시점을 테스트가 정하는 API. 달을 빠르게 바꿨을 때를 시험합니다.
+class GatedSeasonApi extends FakeApi {
+  final pending = <({int month, Completer<Season> done})>[];
 
   @override
-  Future<Trip> saveTrip({required String title, required List<ItineraryDay> itinerary}) async {
-    saveCalls.add(title);
-    if (failSave) throw const ApiException('로그인이 필요해요.', statusCode: 401);
-    return Trip(id: 1, title: title, itinerary: itinerary, createdAt: '');
+  Future<Season> getSeason(int month) {
+    final done = Completer<Season>();
+    pending.add((month: month, done: done));
+    return done.future;
   }
 }

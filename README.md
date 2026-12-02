@@ -47,7 +47,7 @@
 
 ## 지키는 규칙
 
-1. 화면(web)은 DB 를 직접 부르지 않고 **반드시 서버(api)를 거칩니다.** (`web/src/lib/api.ts` 가 서버를 부릅니다. 서버 주소는 `NEXT_PUBLIC_API_URL`, 비우면 `http://localhost:8000`)
+1. 화면(web · app)은 DB 를 직접 부르지 않고 **반드시 서버(api)를 거칩니다.** (`web/src/lib/api.ts` 가 서버를 부릅니다. 서버 주소는 `NEXT_PUBLIC_API_URL`, 비우면 `http://localhost:8000`)
 2. **비밀 키는 `api/.env` 에만** 둡니다. `.env` 파일은 git 에 올라가지 않습니다.
 
 ## 처음 실행하기
@@ -84,6 +84,20 @@ npm run dev
 
 `http://localhost:3000`
 
+### 4. 앱 (app, Flutter)
+
+웹과 같은 화면(홈 · 탐색 · 상세 · 술 · 특산품)을 앱으로 옮긴 것입니다. 서버(2번)를 먼저 켜 두세요.
+
+```bash
+cd app
+flutter pub get
+copy env.example.json env.json    # macOS·Linux: cp
+flutter run --dart-define-from-file=env.json              # 안드로이드 에뮬레이터
+flutter run -d chrome --dart-define-from-file=env.json    # 크롬
+```
+
+자세한 것은 [app/README.md](app/README.md).
+
 ## VS Code 에서 작업하기
 
 1. VS Code 에서 **이 저장소 폴더 하나**를 엽니다. (`파일 > 폴더 열기`) 오른쪽 아래에 뜨는 "권장 확장 설치"를 누릅니다.
@@ -101,7 +115,7 @@ npm run dev
 | 바꾸는 것 | 고치는 파일 |
 |---|---|
 | ① 데이터 | `api/constants.py`(테마 목록) · `web/src/lib/sample-spots.json`(임시 관광지) · `supabase/seed_step2.sql` |
-| ② 브랜드 | `web/src/lib/brand.ts` · `web/src/app/globals.css`(색) |
+| ② 브랜드 | `web/src/lib/brand.ts` · `web/src/app/globals.css`(색) / 앱: `app/lib/brand.dart` · `app/lib/theme.dart`(색) |
 
 더 많은 "이걸 바꾸려면 어디를"은 [운영과 수정](docs/operations.md)에, 올리는 방법은 [배포 안내](docs/deploy.md)에 있습니다.
 

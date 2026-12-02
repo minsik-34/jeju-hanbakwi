@@ -5,14 +5,12 @@ class Spot {
   final String category;
   final String area;
   final String address;
-  /// 위치. 관리자가 위치 없이 추가한 곳은 둘 다 null 입니다(지도에는 그리지 않음).
+  // 위치. 지금 화면에서는 쓰지 않지만(웹도 지도 없음) 서버 모양과 맞춰 받아 둡니다.
   final double? lat;
   final double? lng;
-
-  bool get hasLocation => lat != null && lng != null;
   final String? imageUrl; // 없을 수 있음 → 화면에서 대체 그림
   final String? imageCredit; // 사진 저작자·라이선스. 있으면 상세에서 반드시 표시
-  final String? imageSourceUrl; // 사진 원본 설명 쪽 주소(앱은 링크로 열지 않고 보관만)
+  final String? imageSourceUrl; // 사진 원본 설명 쪽 주소(앱은 링크를 열 패키지를 쓰지 않아 보관만)
   final String overview;
   final String oneLiner;
   final List<String> themeTags;
@@ -54,67 +52,4 @@ class Spot {
       indoor: (json['indoor'] ?? false) as bool,
     );
   }
-}
-
-/// 가까운 곳 한 건(`GET /spots/{id}/restaurants`). 관광지 모양에 직선 거리(km)가 붙어 옵니다.
-class NearbySpot {
-  final Spot spot;
-  final double distanceKm;
-
-  const NearbySpot({required this.spot, required this.distanceKm});
-
-  factory NearbySpot.fromJson(Map<String, dynamic> json) =>
-      NearbySpot(spot: Spot.fromJson(json), distanceKm: (json['distance_km'] as num).toDouble());
-}
-
-/// `GET /spots` 의 응답: 목록 + 다음 커서 + 전체 개수.
-/// `total` 은 첫 묶음에서만 숫자이고 이어지는 묶음에서는 null 입니다(그래서 nullable).
-class SpotPage {
-  final List<Spot> items;
-  final int? nextCursor; // null 이면 끝
-  final int? total;
-  final int size;
-
-  const SpotPage({required this.items, required this.nextCursor, required this.total, required this.size});
-
-  factory SpotPage.fromJson(Map<String, dynamic> json) {
-    return SpotPage(
-      items: (json['items'] as List).map((e) => Spot.fromJson(e as Map<String, dynamic>)).toList(),
-      nextCursor: json['next_cursor'] as int?,
-      total: json['total'] as int?,
-      size: json['size'] as int,
-    );
-  }
-}
-
-/// `GET /meta`: 화면의 선택지(테마·지역·분류).
-class Meta {
-  final List<String> themes;
-  final List<String> areas;
-  final List<String> categories;
-
-  /// 편의 시설 분류(숙소 · 병원 · 약국 …). 골랐을 때만 목록에 나옵니다. 옛 서버에는 없을 수 있습니다.
-  final List<String> placeCategories;
-
-  /// 추천 식당 분류(한식 · 해산물 · 고기구이 · 국수 · 카페). 편의 시설처럼 골랐을 때만 목록에 나옵니다.
-  final List<String> foodCategories;
-
-  const Meta({
-    required this.themes,
-    required this.areas,
-    required this.categories,
-    this.placeCategories = const [],
-    this.foodCategories = const [],
-  });
-
-  /// 분류 메뉴의 선택지: 여행지 분류 뒤에 편의 시설 분류, 추천 식당 분류를 잇습니다.
-  List<String> get allCategories => [...categories, ...placeCategories, ...foodCategories];
-
-  factory Meta.fromJson(Map<String, dynamic> json) => Meta(
-        themes: (json['themes'] as List).cast<String>(),
-        areas: (json['areas'] as List).cast<String>(),
-        categories: (json['categories'] as List).cast<String>(),
-        placeCategories: ((json['place_categories'] as List?) ?? const []).cast<String>(),
-        foodCategories: ((json['food_categories'] as List?) ?? const []).cast<String>(),
-      );
 }

@@ -2,23 +2,26 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// 불러오는 중.
+/// 불러오는 중. 화면 전체에도, 한 부분(섹션) 안에도 씁니다.
 class LoadingView extends StatelessWidget {
-  const LoadingView({super.key, this.message});
+  const LoadingView({super.key, this.message = '불러오는 중이에요...'});
   final String? message;
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const CircularProgressIndicator(),
-          if (message != null) ...[
-            const SizedBox(height: 16),
-            Text(message!, style: const TextStyle(color: AppColors.muted)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            if (message != null) ...[
+              const SizedBox(height: 16),
+              Text(message!, style: const TextStyle(color: AppColors.muted)),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -50,10 +53,11 @@ class ErrorView extends StatelessWidget {
   }
 }
 
-/// 결과가 없을 때.
+/// 결과가 없을 때. [hint] 는 무엇을 바꿔 보면 좋을지 알려 주는 작은 글.
 class EmptyView extends StatelessWidget {
-  const EmptyView({super.key, required this.message, this.icon = Icons.search_off});
+  const EmptyView({super.key, required this.message, this.hint, this.icon = Icons.search_off});
   final String message;
+  final String? hint;
   final IconData icon;
 
   @override
@@ -66,7 +70,19 @@ class EmptyView extends StatelessWidget {
           children: [
             Icon(icon, size: 48, color: AppColors.muted),
             const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            if (hint != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                hint!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.muted),
+              ),
+            ],
           ],
         ),
       ),
@@ -84,7 +100,10 @@ class CenteredBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.topCenter,
-      child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth), child: child),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: child,
+      ),
     );
   }
 }
@@ -101,14 +120,17 @@ class SearchPill extends StatelessWidget {
     return TextField(
       controller: controller,
       textInputAction: TextInputAction.search,
-      onSubmitted: onSubmitted,
+      onSubmitted: (text) => onSubmitted(text.trim()),
       decoration: InputDecoration(
         hintText: hint,
         prefixIcon: const Icon(Icons.search),
-        suffixIcon: IconButton(
-          tooltip: '검색',
-          icon: const Icon(Icons.arrow_forward),
-          onPressed: () => onSubmitted(controller.text),
+        suffixIcon: Padding(
+          padding: const EdgeInsets.all(6),
+          child: FilledButton(
+            style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16))),
+            onPressed: () => onSubmitted(controller.text.trim()),
+            child: const Text('검색'),
+          ),
         ),
       ),
     );
