@@ -40,6 +40,17 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 
 응답 시간(로컬): DB 조회 5~7ms, 찜·일정 190~280ms(로그인 확인 왕복 포함), 날씨 첫 호출 2.3초(이후 10분 캐시), AI 일정 1일 8.6초 · 2~3일 14~21초.
 
+## step-2 기준으로 되돌림 + 로컬 Docker DB 자료 자동 적재 (2026-12-02, `my-jeju`)
+
+main 을 합친 것은 잘못 입력한 것이어서 되돌렸습니다. `my-jeju` 는 다시 **step-2 + 내 주제** 상태입니다(`git merge origin/step-2` → 이미 최신). main 을 합친 판은 `my-jeju-main-merge` 브랜치에 남겨 두었습니다.
+Docker 가 DB 를 처음 만들 때 `seed_step2.sql`(관광지 12건)과 `seed_local_topic.sql`(내 주제)까지 넣도록 `dev/docker-compose.yml` 에 05 · 06 을 더했습니다.
+
+| 확인 | 결과 |
+|---|---|
+| Docker DB 를 지우고 새로 만듦(`down -v` → `up -d`) | ✅ 오류 없음 · 관광지 12 · 꽃 3 · 전통주 6 · 특산품 20(사진 20) · 양조장 6, 표는 step-2 + 내 주제 것만 |
+| API(`127.0.0.1` 과 PC 주소 둘 다) | ✅ `/health` · `/meta` · `/spots`(12건) · `/spots/1` · `/local/*` 200, 12월 제철 9가지 모두 사진. `/weather` 는 step-2 에 없어 404(정상) |
+| 검사 | ✅ pytest 13 · 웹 lint 0 · 타입 0 · 테스트 16 · 빌드 · 앱 테스트 47 |
+
 ## 내 주제: 제주 술 · 특산품 — 서버 (2026-12-01, `my-jeju`)
 
 `step-2` 위에서 작업. 확인은 로컬 DB(Docker)로만 했습니다.
