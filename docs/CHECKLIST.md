@@ -42,7 +42,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | 안내 문서 `docs/store-deploy.md` | ✅ |
 | 릴리스 서명(`key.properties` 있으면 업로드 키, 없으면 디버그 키) | ✅ 두 경우 모두 `flutter build appbundle --release` 성공, 임시 키로 서명 확인 |
 | 앱 이름 "제주 한 바퀴"(AndroidManifest) | ✅ |
-| Play Console 업로드 · 계정 삭제 기능 · 아이콘/스크린샷 | ⏳ 개발자 계정 없음, 탈퇴 기능 미구현 |
+| Play Console 업로드 · 아이콘/스크린샷 | ⏳ 개발자 계정 없음 |
 | iOS | ⏳ Mac 없음 |
 
 ## Vercel 배포 상태 (2026-12-02, `my-jeju`)
