@@ -96,6 +96,45 @@ void main() {
     expect(seen.single.path, '/agent/plan');
     expect(plan.mode, 'rule');
     expect(plan.itinerary.single.items.single.title, '성산일출봉');
+    // 예전 응답(kind 없음)은 관광지로 읽습니다.
+    expect(plan.itinerary.single.items.single.isBrewery, isFalse);
+  });
+
+  test('createPlan 은 술 · 특산품 선택(include)을 보내고 양조장 줄을 읽는다', () async {
+    final api = clientWith((request) {
+      expect(jsonDecode(request.body)['include'], ['brewery', 'season']);
+      return jsonResponse({
+        ...planJson(),
+        'itinerary': [
+          {
+            'day': 1,
+            'date': null,
+            'weather': null,
+            'items': [
+              {
+                'time': '오후',
+                'kind': 'brewery',
+                'spot_id': null,
+                'brewery_id': 'jeju-saemju',
+                'title': '제주샘주',
+                'reason': '오메기술을 빚는 곳이에요.',
+              },
+            ],
+          },
+        ],
+      });
+    }, []);
+
+    final plan = await api.createPlan(
+      message: '바다',
+      days: 1,
+      include: ['brewery', 'season'],
+    );
+
+    final brewery = plan.itinerary.single.items.last;
+    expect(brewery.isBrewery, isTrue);
+    expect(brewery.spotId, isNull);
+    expect(brewery.breweryId, 'jeju-saemju');
   });
 
   test('sendChatMessage 는 대화 기록을 상담 주소로 보내고 답변을 읽는다', () async {

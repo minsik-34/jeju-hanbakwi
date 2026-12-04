@@ -17,6 +17,7 @@ class PlannerController extends ChangeNotifier with SafeNotifier {
     required int days,
     String? companions,
     DateTime? startDate,
+    List<String> include = const [],
   }) async {
     if (loading) return;
     loading = true;
@@ -30,6 +31,7 @@ class PlannerController extends ChangeNotifier with SafeNotifier {
         days: days,
         companions: companions,
         startDate: startDate,
+        include: include,
       );
     } on ApiException catch (e) {
       error = e.message;

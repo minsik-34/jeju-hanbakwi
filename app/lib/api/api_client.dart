@@ -64,8 +64,11 @@ class ApiClient {
     required int days,
     String? companions,
     DateTime? startDate,
+    List<String> include = const [],
   }) async {
     final body = <String, dynamic>{'message': message, 'days': days};
+    // 'brewery' = 양조장 들르기, 'season' = 제철 특산품 맛보기
+    if (include.isNotEmpty) body['include'] = include;
     if (companions != null && companions.isNotEmpty) {
       body['companions'] = companions;
     }

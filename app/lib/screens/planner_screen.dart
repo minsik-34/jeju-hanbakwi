@@ -17,6 +17,11 @@ class PlannerScreen extends StatefulWidget {
 
 class _PlannerScreenState extends State<PlannerScreen> {
   static const _companions = ['혼자', '친구', '연인', '아이와', '부모님'];
+  // 내 주제(술 · 특산품)를 일정에 넣는 선택 칸. 서버가 DB 의 양조장 · 시장만 넣습니다.
+  static const _includes = [
+    ('brewery', '🍶 양조장 들르기'),
+    ('season', '🍊 제철 특산품 맛보기'),
+  ];
   static const _examples = ['비 오는 날 실내 위주', '부모님과 많이 걷지 않는 코스', '아이와 바다·체험 여행'];
 
   final _message = TextEditingController();
@@ -24,6 +29,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
   int _days = 2;
   String _companion = '';
   DateTime? _startDate;
+  final Set<String> _include = {};
   bool _started = false;
 
   @override
@@ -46,6 +52,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
     days: _days,
     companions: _companion.isEmpty ? null : _companion,
     startDate: _startDate,
+    include: _include.toList(),
   );
 
   @override
@@ -174,6 +181,34 @@ class _PlannerScreenState extends State<PlannerScreen> {
                 ),
             ],
           ),
+          const SizedBox(height: 16),
+          const Text(
+            '술 · 특산품도 넣을까요? · 선택',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final (value, label) in _includes)
+                FilterChip(
+                  label: Text(label),
+                  selected: _include.contains(value),
+                  onSelected: (on) => setState(
+                    () => on ? _include.add(value) : _include.remove(value),
+                  ),
+                ),
+            ],
+          ),
+          if (_include.contains('brewery'))
+            const Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: Text(
+                '방문 · 시음 여부는 가기 전에 확인하고, 술을 마신 날에는 운전하지 마세요.',
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
+            ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: _chooseDate,
@@ -370,7 +405,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item.title,
+                    item.isBrewery ? '🍶 ${item.title}' : item.title,
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 4),

@@ -134,8 +134,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('어떤 여행을 원하세요?'), findsOneWidget);
+      // 술 · 특산품 선택 칸이 생겨 예시는 조금 내려야 보입니다.
+      await tester.ensureVisible(find.text('부모님과 많이 걷지 않는 코스'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('부모님과 많이 걷지 않는 코스'));
       await tester.pump();
+      await tester.ensureVisible(find.widgetWithText(FilledButton, '일정 만들기'));
       await tester.tap(find.widgetWithText(FilledButton, '일정 만들기'));
       await tester.pumpAndSettle();
 

@@ -6,18 +6,28 @@ class PlanItem {
     required this.spotId,
     required this.title,
     required this.reason,
+    this.kind = 'spot',
+    this.breweryId,
   });
 
   final String time;
-  final int spotId;
+  // 양조장 줄(kind == 'brewery')은 관광지가 아니라 spotId 가 없고 breweryId 가 있습니다.
+  final int? spotId;
   final String title;
   final String reason;
+  final String kind;
+  final String? breweryId;
+
+  bool get isBrewery => kind == 'brewery';
 
   factory PlanItem.fromJson(Map<String, dynamic> json) => PlanItem(
     time: json['time'] as String,
-    spotId: json['spot_id'] as int,
+    spotId: json['spot_id'] as int?,
     title: json['title'] as String,
     reason: json['reason'] as String,
+    // 예전에 저장한 일정에는 kind 가 없어서 관광지로 봅니다.
+    kind: json['kind'] as String? ?? 'spot',
+    breweryId: json['brewery_id'] as String?,
   );
 }
 

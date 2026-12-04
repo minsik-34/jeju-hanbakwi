@@ -18,6 +18,14 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 
 "로컬 DB"는 `dev/docker-compose.yml` 로 띄운 PostgreSQL 입니다. 아래 과거 기능 기록은 작성 당시 로컬 DB 기준입니다. `api/.env` 도 로컬 주소를 사용하므로, 그 설정을 이용한 조회는 실제 Supabase 확인으로 보지 않습니다.
 
+## 앱(Flutter)에 술 · 특산품 기능 맞추기 (2026-12-04)
+
+화면 확인은 앱을 `flutter run -d web-server --web-port 5300 --dart-define=API_URL=http://localhost:8002` 로 띄워 브라우저에서 봄(서버 8002 = 로컬 Docker DB, 실제 Gemini).
+
+| 확인 | 단위 테스트 | 로컬 기능 확인 | 실측·화면 확인 |
+|---|---|---|---|
+| AI 플래너 "양조장 들르기 · 제철 특산품 맛보기" · 양조장 줄(`kind`) 읽기 | ✅ `flutter test` 64(include 보내기 · 양조장 줄 · 옛 응답 1건 추가, 선택 칸이 생겨 화면 테스트는 버튼까지 내리도록) · `flutter analyze` 17건(전과 같은 사용 중단 안내뿐) | ✅ 앱(웹 빌드) → 8002 | ✅ 두 칸 켜고 2일 일정 → 1일 차 저녁 동문재래시장(12월 제철), 2일 차 오후 🍶 시트러스(누를 곳 없음 표시) |
+
 ## 상담 기록 보기 + 동의서 버전 올림 (2026-12-04)
 
 "대화 저장"을 누를 때만 저장(대화 글만), 목록 · 열어 보기 · 삭제, 동의 철회 시 모두 삭제. `008_chat_logs.sql`. 수집 항목(저장한 상담 기록 · 찜한 술 · 특산품)이 늘어 `CONSENT_VERSION` 을 `2026-12-04-2` 로 올려 다시 동의를 받음 — `docs/privacy-policy.md` · `docs/privacy-consent.md` · 웹 `/privacy` · `consent.ts` · 앱 `brand.dart` 를 함께 고침.
