@@ -3,6 +3,7 @@
 // 3D 지도(MapLibre GL JS + Three.js). 땅의 높낮이를 세워 보여 주고, 한라산에 블렌더 모델(돌하르방)을 올립니다.
 // 브라우저에서만 동작하므로 SpotMap3DView 를 통해 불러옵니다. 계산과 지도 설정은 lib/map3d.ts 에 있습니다.
 import "maplibre-gl/dist/maplibre-gl.css";
+import "@/lib/maplibreWorker";
 import { Map as MapLibreMap, Marker, MercatorCoordinate, NavigationControl, Popup, type CustomLayerInterface } from "maplibre-gl";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";

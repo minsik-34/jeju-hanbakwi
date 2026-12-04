@@ -2,6 +2,7 @@
 
 // 양조장 지도. 핀은 한 번만 그리고, 고른 술이 바뀌면 그 술을 빚는 곳으로 지도만 옮깁니다.
 import "maplibre-gl/dist/maplibre-gl.css";
+import "@/lib/maplibreWorker";
 import { Map as MapLibreMap, Marker, Popup } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import { OSM_STYLE } from "@/components/SpotMap";

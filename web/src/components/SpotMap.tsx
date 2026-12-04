@@ -1,6 +1,7 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
+import "@/lib/maplibreWorker";
 import { Map as MapLibreMap, Marker, Popup, type StyleSpecification } from "maplibre-gl";
 import { useEffect, useMemo, useRef } from "react";
 import { boundsOf } from "@/lib/map3d";
