@@ -79,6 +79,9 @@
 | GET | `/me/favorites` | 필요 | 찜한 관광지 목록 |
 | POST | `/me/favorites` | 필요 | 찜 추가 |
 | DELETE | `/me/favorites/{spot_id}` | 필요 | 찜 삭제 |
+| GET | `/me/local-favorites` | 필요 | 찜한 술 · 특산품 목록 |
+| POST | `/me/local-favorites` | 필요 | 술 · 특산품 찜 추가 |
+| DELETE | `/me/local-favorites/{type}/{id}` | 필요 | 술 · 특산품 찜 삭제 |
 | GET | `/me/trips` | 필요 | 저장한 일정 목록 |
 | POST | `/me/trips` | 필요 | 일정 저장 |
 | DELETE | `/me/trips/{id}` | 필요 | 일정 삭제 |
@@ -236,6 +239,15 @@ X-Gemini-Api-Key: <개인 Gemini API 키>
 - `GET /me/favorites` → `[ Spot, ... ]` (최근에 찜한 순)
 - `POST /me/favorites` 요청 `{ "spot_id": 12 }` → `201` `{ "spot_id": 12 }` (이미 찜했어도 201, 없는 관광지면 404)
 - `DELETE /me/favorites/12` → `204` (본문 없음)
+
+> `my-jeju` 브랜치에는 관광지 찜(`/me/favorites`)이 아직 없습니다(4일차 기능). 술 · 특산품 찜만 있습니다.
+
+### 술 · 특산품 찜 (`supabase/migrations/007_local_favorites.sql`)
+
+- `GET /me/local-favorites` → `{ "items": [ { "type": "drink", "id": "omegi", "name": "오메기술", "kind": "맑은 술(약주)" } ] }` (최근에 찜한 순)
+- `POST /me/local-favorites` 요청 `{ "type": "product", "id": "tangerine" }` → `201` `{ "type": "product", "id": "tangerine" }`
+  - `type` 은 `drink` 또는 `product`. 이미 찜했어도 `201`, 없는 술 · 특산품이면 `404`.
+- `DELETE /me/local-favorites/product/tangerine` → `204` (찜하지 않았어도 `204`)
 
 ### 저장한 일정
 

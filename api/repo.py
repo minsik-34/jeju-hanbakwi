@@ -83,6 +83,35 @@ class SupabaseRepo:
     def delete_consent(self, user_id: str) -> None:
         self.db.table("user_consents").delete().eq("user_id", user_id).execute()
 
+    # ---------- 술 · 특산품 찜 ----------
+    # local_favorites 도 항상 user_id 조건을 붙입니다(서버는 RLS 를 건너뜀).
+    def list_local_favorites(self, user_id: str):
+        result = (
+            self.db.table("local_favorites")
+            .select("item_type, item_id, created_at")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return result.data
+
+    def add_local_favorite(self, user_id: str, item_type: str, item_id: str) -> None:
+        # 이미 찜했으면 그대로 둡니다(두 번 눌러도 오류 없이).
+        row = {"user_id": user_id, "item_type": item_type, "item_id": item_id}
+        self.db.table("local_favorites").upsert(
+            row, on_conflict="user_id,item_type,item_id", ignore_duplicates=True
+        ).execute()
+
+    def delete_local_favorite(self, user_id: str, item_type: str, item_id: str) -> None:
+        (
+            self.db.table("local_favorites")
+            .delete()
+            .eq("user_id", user_id)
+            .eq("item_type", item_type)
+            .eq("item_id", item_id)
+            .execute()
+        )
+
     def reserve_chat_request(self, user_id: str) -> tuple[bool, int, bool]:
         """분당 요청 수를 제한하고, 남은 무료 상담 횟수와 이번 요청이 무료였는지를 원자적으로 계산합니다."""
         result = self.db.rpc("reserve_chat_request", {"p_user_id": user_id}).execute()

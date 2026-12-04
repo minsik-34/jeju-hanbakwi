@@ -70,6 +70,7 @@ class FakeRepo:
         self.chat_request_count = 0
         self.chat_minute_limit = 10
         self.consents = {}  # user_id → {version, agreed_at}
+        self.local_favorites = []  # {user_id, item_type, item_id, created_at} — 뒤가 최근
 
     def list_spots(self, page=1, size=20):
         start = (page - 1) * size
@@ -100,6 +101,19 @@ class FakeRepo:
 
     def delete_consent(self, user_id):
         self.consents.pop(user_id, None)
+
+    def list_local_favorites(self, user_id):
+        return [dict(f) for f in reversed(self.local_favorites) if f["user_id"] == user_id]
+
+    def add_local_favorite(self, user_id, item_type, item_id):
+        key = (user_id, item_type, item_id)
+        if any((f["user_id"], f["item_type"], f["item_id"]) == key for f in self.local_favorites):
+            return
+        self.local_favorites.append({"user_id": user_id, "item_type": item_type, "item_id": item_id, "created_at": len(self.local_favorites)})
+
+    def delete_local_favorite(self, user_id, item_type, item_id):
+        key = (user_id, item_type, item_id)
+        self.local_favorites = [f for f in self.local_favorites if (f["user_id"], f["item_type"], f["item_id"]) != key]
 
     def reserve_chat_request(self, user_id):
         if self.chat_request_count >= self.chat_minute_limit:

@@ -149,6 +149,23 @@ class ConsentRequest(BaseModel):
     over_14: Literal[True]
 
 
+# ---------- 술 · 특산품 찜 ----------
+class LocalFavoriteRequest(BaseModel):
+    type: Literal["drink", "product"]
+    id: str = Field(min_length=1, max_length=60)
+
+
+class LocalFavorite(BaseModel):
+    type: Literal["drink", "product"]
+    id: str
+    name: str
+    kind: str = ""
+
+
+class LocalFavoriteList(BaseModel):
+    items: list[LocalFavorite]
+
+
 # ---------- 내 주제: 제주 술 · 특산품 ----------
 
 class Flower(BaseModel):

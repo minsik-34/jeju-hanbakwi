@@ -3,12 +3,15 @@
 사용자 ID 는 요청 본문이 아니라 로그인 토큰(get_current_user)에서만 꺼냅니다.
 """
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from auth import AuthenticatedUser, get_current_user
 from repo import get_repo
-from schemas import ConsentRequest, ConsentStatus
+from schemas import ConsentRequest, ConsentStatus, LocalFavoriteList, LocalFavoriteRequest
 from services.consent import ConsentVersionMismatch, consent_status, record_consent, withdraw_consent
+from services.local_favorites import LocalItemNotFound, add_favorite, list_favorites, remove_favorite
 
 router = APIRouter(tags=["내 정보"])
 
@@ -29,4 +32,32 @@ def agree(body: ConsentRequest, user: AuthenticatedUser = Depends(get_current_us
 @router.delete("/me/consent", status_code=204)
 def withdraw(user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
     withdraw_consent(repo, str(user.id))
+    return Response(status_code=204)
+
+
+# ---------- 술 · 특산품 찜 ----------
+@router.get("/me/local-favorites", response_model=LocalFavoriteList)
+def my_local_favorites(user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
+    return {"items": list_favorites(repo, str(user.id))}
+
+
+@router.post("/me/local-favorites", status_code=201, response_model=LocalFavoriteRequest)
+def add_local_favorite(
+    body: LocalFavoriteRequest, user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)
+):
+    try:
+        add_favorite(repo, str(user.id), body.type, body.id)
+    except LocalItemNotFound:
+        raise HTTPException(status_code=404, detail="없는 술 · 특산품이에요.") from None
+    return body
+
+
+@router.delete("/me/local-favorites/{item_type}/{item_id}", status_code=204)
+def remove_local_favorite(
+    item_type: Literal["drink", "product"],
+    item_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    repo=Depends(get_repo),
+):
+    remove_favorite(repo, str(user.id), item_type, item_id)
     return Response(status_code=204)
