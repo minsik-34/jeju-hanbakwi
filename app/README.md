@@ -1,9 +1,9 @@
 # 제주 한 바퀴 — 앱 (Flutter)
 
-웹(`web/`)의 화면을 그대로 앱으로 옮겼습니다. 탭 3개: **홈 · 탐색 · 술 · 특산품**, 그리고 관광지 상세.
+웹(`web/`)의 화면을 앱으로 옮겼습니다. 탭 5개: **홈 · 탐색 · AI 플래너 · 주제 상담 · 술·특산품**, 그리고 관광지 상세.
 데이터는 모두 서버(`api/`)에서 받습니다. 서버 주소와 응답 모양은 [docs/api.md](../docs/api.md) 와 같습니다.
 
-> 출발점은 `main` 의 샘플 앱입니다. 지금 서버(`my-jeju`)에 없는 기능(날씨 · AI 플래너 · 로그인 · 찜 · 지도 · 기업 주제)은 뺐습니다.
+Google 로그인은 Supabase 로 처리하고, 전통주·특산품 상담은 로그인한 사용자에게 서버 키 무료 3회와 개인 키 사용을 제공합니다.
 
 ## 실행 방법
 
@@ -19,6 +19,7 @@ flutter run -d chrome --dart-define-from-file=env.json       # 크롬
 ## 설정 값 (`env.json`)
 
 - `API_URL`: 서버(FastAPI) 주소. 에뮬레이터는 `http://10.0.2.2:8000`. 같은 파일로 크롬을 켜면 저절로 `http://localhost:8000` 으로 바꿔 부릅니다(`lib/config.dart`). 비워 두어도 같은 규칙을 씁니다.
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY`: Supabase 로그인용 공개 설정입니다. `env.example.json` 에 값이름만 있으며, 실제 공개 키를 채운 `env.json` 은 커밋하지 않습니다.
 
 ## 검사 명령
 

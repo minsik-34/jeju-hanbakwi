@@ -4,11 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:jeju_hanbakwi/api/api_client.dart';
+import 'package:jeju_hanbakwi/models/chat.dart';
 
 import 'support.dart';
 
 /// 가짜 서버: 받은 요청을 [seen] 에 적고, [reply] 가 정한 답을 UTF-8 로 돌려줍니다.
-ApiClient clientWith(http.Response Function(http.Request) reply, List<Uri> seen) {
+ApiClient clientWith(
+  http.Response Function(http.Request) reply,
+  List<Uri> seen,
+) {
   return ApiClient(
     baseUrl: 'http://api.test',
     client: MockClient((request) async {
@@ -19,10 +23,14 @@ ApiClient clientWith(http.Response Function(http.Request) reply, List<Uri> seen)
 }
 
 http.Response jsonResponse(Object body, [int status = 200]) =>
-    http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
+    http.Response.bytes(
+      utf8.encode(jsonEncode(body)),
+      status,
+      headers: {'content-type': 'application/json'},
+    );
 
 void main() {
-  test('getSpots 는 /spots?size=50 을 부르고 items 를 관광지로 바꾼다', () async {
+  test('getSpots 는 첫 페이지를 받고 items 를 관광지로 바꾼다', () async {
     final seen = <Uri>[];
     final api = clientWith(
       (_) => jsonResponse({
@@ -35,14 +43,97 @@ void main() {
     );
     final spots = await api.getSpots();
     expect(seen.single.path, '/spots');
-    expect(seen.single.queryParameters, {'size': '50'});
+    expect(seen.single.queryParameters, {'page': '1', 'size': '50'});
     expect(spots.map((s) => s.title), ['성산일출봉', '천지연폭포']); // 한글이 깨지지 않음
+  });
+
+  test('getSpots 는 50개를 넘는 전체 페이지를 받아 검색 누락을 막는다', () async {
+    final seen = <Uri>[];
+    final all = List.generate(
+      69,
+      (index) => spotJson(id: index + 1, title: '장소 ${index + 1}'),
+    );
+    final api = clientWith((request) {
+      final page = int.parse(request.url.queryParameters['page']!);
+      final start = (page - 1) * 50;
+      final items = all.skip(start).take(50).toList();
+      return jsonResponse({
+        'items': items,
+        'total': all.length,
+        'page': page,
+        'size': 50,
+      });
+    }, seen);
+
+    final spots = await api.getSpots();
+
+    expect(spots, hasLength(69));
+    expect(spots.last.title, '장소 69');
+    expect(seen.map((uri) => uri.queryParameters['page']), ['1', '2']);
+  });
+
+  test('createPlan 은 요청을 보내고 일정 응답을 읽는다', () async {
+    final seen = <Uri>[];
+    final api = clientWith((request) {
+      expect(request.method, 'POST');
+      expect(request.headers['content-type'], 'application/json');
+      expect(jsonDecode(request.body), {
+        'message': '부모님과 바다 여행',
+        'days': 2,
+        'companions': '부모님',
+        'start_date': '2026-12-03',
+      });
+      return jsonResponse(planJson());
+    }, seen);
+
+    final plan = await api.createPlan(
+      message: '부모님과 바다 여행',
+      days: 2,
+      companions: '부모님',
+      startDate: DateTime(2026, 12, 3),
+    );
+
+    expect(seen.single.path, '/agent/plan');
+    expect(plan.mode, 'rule');
+    expect(plan.itinerary.single.items.single.title, '성산일출봉');
+  });
+
+  test('sendChatMessage 는 대화 기록을 상담 주소로 보내고 답변을 읽는다', () async {
+    final seen = <Uri>[];
+    final api = clientWith((request) {
+      expect(request.method, 'POST');
+      expect(request.headers['authorization'], 'Bearer test-user-token');
+      expect(jsonDecode(request.body), {
+        'messages': [
+          {'role': 'user', 'content': '오메기술은 어떤 술이야?'},
+        ],
+      });
+      expect(request.headers['x-gemini-api-key'], 'personal-key');
+      return jsonResponse({
+        'answer': '맑은 술(약주)이며 은은한 단맛이 있어요.',
+        'free_remaining': 0,
+        'used_personal_key': true,
+      });
+    }, seen);
+
+    final answer = await api.sendChatMessage(
+      messages: [const ChatTurn(role: 'user', content: '오메기술은 어떤 술이야?')],
+      accessToken: 'test-user-token',
+      personalApiKey: 'personal-key',
+    );
+
+    expect(seen.single.path, '/agent/chat');
+    expect(answer.answer, '맑은 술(약주)이며 은은한 단맛이 있어요.');
+    expect(answer.freeRemaining, 0);
+    expect(answer.usedPersonalKey, isTrue);
   });
 
   test('getSpot: 있으면 관광지, 없는 번호(404)는 null', () async {
     final seen = <Uri>[];
     final api = clientWith(
-      (r) => r.url.path == '/spots/1' ? jsonResponse(spotJson()) : jsonResponse({'detail': '관광지를 찾을 수 없습니다.'}, 404),
+      (r) => r.url.path == '/spots/1'
+          ? jsonResponse(spotJson())
+          : jsonResponse({'detail': '관광지를 찾을 수 없습니다.'}, 404),
       seen,
     );
     expect((await api.getSpot(1))?.title, '성산일출봉');
@@ -51,7 +142,10 @@ void main() {
 
   test('getSpot: 404 · 422 가 아닌 오류는 그대로 던진다', () async {
     final api = clientWith((_) => jsonResponse({'detail': 'DB 오류'}, 500), []);
-    expect(api.getSpot(1), throwsA(isA<ApiException>().having((e) => e.message, 'message', 'DB 오류')));
+    expect(
+      api.getSpot(1),
+      throwsA(isA<ApiException>().having((e) => e.message, 'message', 'DB 오류')),
+    );
   });
 
   test('getSeason 은 month 를 쿼리로 보내고 꽃 · 특산품을 받는다', () async {
@@ -67,7 +161,12 @@ void main() {
 
   test('getDrinks · getBreweries 는 /local 주소를 부른다', () async {
     final seen = <Uri>[];
-    final api = clientWith((r) => jsonResponse(r.url.path == '/local/drinks' ? drinksJson() : breweriesJson()), seen);
+    final api = clientWith(
+      (r) => jsonResponse(
+        r.url.path == '/local/drinks' ? drinksJson() : breweriesJson(),
+      ),
+      seen,
+    );
     final drinks = await api.getDrinks();
     final breweries = await api.getBreweries();
     expect(seen.map((u) => u.path), ['/local/drinks', '/local/breweries']);
@@ -96,7 +195,10 @@ void main() {
   });
 
   test('서버에 닿지 못하면 연결 안내 문구', () async {
-    final api = ApiClient(baseUrl: 'http://api.test', client: MockClient((_) => throw Exception('끊김')));
+    final api = ApiClient(
+      baseUrl: 'http://api.test',
+      client: MockClient((_) => throw Exception('끊김')),
+    );
     expect(
       api.getDrinks(),
       throwsA(

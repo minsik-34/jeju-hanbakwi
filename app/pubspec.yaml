@@ -34,8 +34,14 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
-  # 서버(api)를 부를 때 씁니다. 그 밖의 패키지는 쓰지 않습니다.
+  # 서버 API 통신
   http: ^1.6.0
+  # 탐색 화면의 지도와 좌표
+  flutter_map: 8.3.2
+  latlong2: ^0.10.1
+  # 지도 출처 링크 열기
+  url_launcher: 6.3.2
+  supabase_flutter: ^2.18.3
 
 dev_dependencies:
   flutter_test:

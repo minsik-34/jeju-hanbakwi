@@ -5,7 +5,7 @@ class Spot {
   final String category;
   final String area;
   final String address;
-  // 위치. 지금 화면에서는 쓰지 않지만(웹도 지도 없음) 서버 모양과 맞춰 받아 둡니다.
+  // 위치 좌표는 탐색 화면의 지도 마커에 씁니다.
   final double? lat;
   final double? lng;
   final String? imageUrl; // 없을 수 있음 → 화면에서 대체 그림

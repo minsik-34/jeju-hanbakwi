@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:jeju_hanbakwi/api/api_client.dart';
+import 'package:jeju_hanbakwi/auth/chat_auth.dart';
+import 'package:jeju_hanbakwi/models/chat.dart';
 import 'package:jeju_hanbakwi/models/local.dart';
+import 'package:jeju_hanbakwi/models/plan.dart';
 import 'package:jeju_hanbakwi/models/spot.dart';
 
 /// 테스트에서 쓰는 관광지 JSON (docs/api.md 의 Spot 모양).
@@ -35,8 +38,23 @@ Map<String, dynamic> spotJson({
 /// 웹 테스트(sample-spots.json)와 비슷한 세 곳: 바다 둘, 폭포 하나.
 List<Spot> sampleSpots() => [
   Spot.fromJson(spotJson()),
-  Spot.fromJson(spotJson(id: 2, title: '천지연폭포', oneLiner: '밤에도 걷기 좋은 폭포', tags: ['폭포', '사진'])),
-  Spot.fromJson(spotJson(id: 3, title: '협재해수욕장', oneLiner: '에메랄드빛 바다', tags: ['바다', '아이와'], indoor: false)),
+  Spot.fromJson(
+    spotJson(
+      id: 2,
+      title: '천지연폭포',
+      oneLiner: '밤에도 걷기 좋은 폭포',
+      tags: ['폭포', '사진'],
+    ),
+  ),
+  Spot.fromJson(
+    spotJson(
+      id: 3,
+      title: '협재해수욕장',
+      oneLiner: '에메랄드빛 바다',
+      tags: ['바다', '아이와'],
+      indoor: false,
+    ),
+  ),
 ];
 
 const notice = '학습용 샘플 자료예요. 술은 만 19세 이상만 마실 수 있어요.';
@@ -66,7 +84,8 @@ Map<String, dynamic> seasonJson({int month = 11}) => {
             'note': '늦가을부터 겨울이 제철',
             'image_url': 'https://example.org/tangerine.jpg',
             'image_credit': 'Wikimedia Commons · CC0',
-            'image_source_url': 'https://commons.wikimedia.org/wiki/File:Tangerine.jpg',
+            'image_source_url':
+                'https://commons.wikimedia.org/wiki/File:Tangerine.jpg',
           },
           {
             'id': 'blackpork',
@@ -77,6 +96,22 @@ Map<String, dynamic> seasonJson({int month = 11}) => {
             'note': '연중 먹을 수 있어요',
           },
         ],
+};
+
+Map<String, dynamic> planJson() => {
+  'mode': 'rule',
+  'answer': '바다와 숲을 둘러보는 일정이에요.',
+  'itinerary': [
+    {
+      'day': 1,
+      'date': '2026-12-03',
+      'weather': null,
+      'items': [
+        {'time': '오전', 'spot_id': 1, 'title': '성산일출봉', 'reason': '바다 풍경을 즐겨요.'},
+      ],
+    },
+  ],
+  'sources': [spotJson()],
 };
 
 Map<String, dynamic> drinksJson() => {
@@ -137,16 +172,22 @@ const offline = ApiException('서버에 연결할 수 없어요. 잠시 뒤에 �
 
 /// 서버 없이 화면을 시험하기 위한 가짜 ApiClient. fail* 을 켜면 그 주소만 "서버 꺼짐" 오류를 냅니다.
 class FakeApi extends ApiClient {
-  FakeApi({List<Spot>? spots}) : spots = spots ?? sampleSpots(), super(baseUrl: 'http://fake', client: _noNetwork);
+  FakeApi({List<Spot>? spots})
+    : spots = spots ?? sampleSpots(),
+      super(baseUrl: 'http://fake', client: _noNetwork);
 
   List<Spot> spots;
   bool failSpots = false;
   bool failSeason = false;
   bool failDrinks = false;
   bool failBreweries = false;
+  bool failPlan = false;
+  bool failChat = false;
 
   int spotsCalls = 0;
+  int chatCalls = 0;
   final List<int> seasonMonths = [];
+  List<ChatTurn> lastChatMessages = [];
 
   @override
   Future<List<Spot>> getSpots() async {
@@ -162,6 +203,33 @@ class FakeApi extends ApiClient {
       if (s.id == id) return s;
     }
     return null;
+  }
+
+  @override
+  Future<PlanResult> createPlan({
+    required String message,
+    required int days,
+    String? companions,
+    DateTime? startDate,
+  }) async {
+    if (failPlan) throw offline;
+    return PlanResult.fromJson(planJson());
+  }
+
+  @override
+  Future<ChatResult> sendChatMessage({
+    required List<ChatTurn> messages,
+    required String accessToken,
+    String? personalApiKey,
+  }) async {
+    chatCalls++;
+    lastChatMessages = messages;
+    if (failChat) throw offline;
+    return const ChatResult(
+      answer: '오메기술은 빙떡과 잘 어울려요.',
+      freeRemaining: 2,
+      usedPersonalKey: false,
+    );
   }
 
   @override
@@ -184,6 +252,37 @@ class FakeApi extends ApiClient {
   }
 }
 
+class FakeChatAuth extends ChatAuth {
+  FakeChatAuth({this.configured = true, this.token = 'test-user-token'});
+
+  @override
+  final bool configured;
+  String? token;
+
+  @override
+
+  @override
+  bool get busy => false;
+
+  @override
+  String? get accessToken => token;
+
+  @override
+  String? get error => null;
+
+  @override
+  Future<void> signInWithGoogle() async {
+    token = 'test-user-token';
+    notifyListeners();
+  }
+
+  @override
+  Future<void> signOut() async {
+    token = null;
+    notifyListeners();
+  }
+}
+
 /// 전통주가 많은 API. 양조장 부분이 화면 아래 멀리 있을 때를 시험합니다(실제 서버는 6가지).
 class ManyDrinksApi extends FakeApi {
   @override
@@ -191,7 +290,11 @@ class ManyDrinksApi extends FakeApi {
     final base = drinksJson();
     final items = [
       for (var i = 0; i < 8; i++)
-        {...(base['items'] as List).first as Map<String, dynamic>, 'id': 'd$i', 'name': i == 0 ? '감귤 와인' : '술 $i'},
+        {
+          ...(base['items'] as List).first as Map<String, dynamic>,
+          'id': 'd$i',
+          'name': i == 0 ? '감귤 와인' : '술 $i',
+        },
     ];
     return DrinkList.fromJson({'notice': notice, 'items': items});
   }

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'api/api_client.dart';
 import 'app.dart';
+import 'auth/chat_auth.dart';
+import 'config.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -11,7 +14,15 @@ Future<void> main() async {
   // 글꼴이 늦게 오면 첫 화면의 칩·버튼 너비가 잘못 계산되어 글자가 잘립니다(웹 실행에서 발생).
   await _loadFonts();
 
-  runApp(JejuApp(api: ApiClient()));
+  SupabaseClient? supabase;
+  if (Config.supabaseUrl.isNotEmpty && Config.supabaseAnonKey.isNotEmpty) {
+    await Supabase.initialize(
+      url: Config.supabaseUrl,
+      publishableKey: Config.supabaseAnonKey,
+    );
+    supabase = Supabase.instance.client;
+  }
+  runApp(JejuApp(api: ApiClient(), auth: SupabaseChatAuth(supabase)));
 }
 
 Future<void> _loadFonts() async {

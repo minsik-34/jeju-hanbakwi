@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api/api_client.dart';
+import 'auth/chat_auth.dart';
 
 /// 탐색 탭에 "이 조건으로 찾아 줘" 하고 전달하는 요청.
 /// 같은 조건을 두 번 보내도 새 요청으로 보이도록 객체 자체를 비교합니다.
@@ -15,7 +16,9 @@ class ExploreRequest {
 class ShellController extends ChangeNotifier {
   static const homeTab = 0;
   static const exploreTab = 1;
-  static const localTab = 2;
+  static const plannerTab = 2;
+  static const chatTab = 3;
+  static const localTab = 4;
 
   int tab = homeTab;
   ExploreRequest? exploreRequest;
@@ -35,9 +38,16 @@ class ShellController extends ChangeNotifier {
 /// 화면 어디서든 api · 탭 컨트롤러를 꺼내 쓰게 해 주는 통로.
 /// (provider 같은 패키지 없이 Flutter 기본 InheritedWidget 만 씁니다.)
 class AppScope extends InheritedWidget {
-  const AppScope({super.key, required this.api, required this.shell, required super.child});
+  const AppScope({
+    super.key,
+    required this.api,
+    required this.auth,
+    required this.shell,
+    required super.child,
+  });
 
   final ApiClient api;
+  final ChatAuth auth;
   final ShellController shell;
 
   static AppScope of(BuildContext context) {

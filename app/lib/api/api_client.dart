@@ -7,7 +7,9 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import '../models/chat.dart';
 import '../models/local.dart';
+import '../models/plan.dart';
 import '../models/spot.dart';
 
 /// 서버가 돌려준 오류(또는 서버에 닿지 못한 상황)를 한국어 메시지로 담습니다.
@@ -34,11 +36,67 @@ class ApiClient {
 
   // ---- 관광지 ----
 
-  /// 관광지 목록. my-jeju 서버의 /spots 에는 검색 · 테마 거르기가 없어서
-  /// 웹과 똑같이 한 번에 50곳을 받고, 거르기는 화면 쪽 순수 함수(spots.dart 의 findSpots)가 합니다.
+  /// 관광지 전체 목록. 검색 · 테마 거르기는 화면 쪽 순수 함수(spots.dart 의 findSpots)가 합니다.
   Future<List<Spot>> getSpots() async {
-    final json = await _get('/spots', query: {'size': '50'}) as Map<String, dynamic>;
-    return (json['items'] as List).map((e) => Spot.fromJson(e as Map<String, dynamic>)).toList();
+    final spots = <Spot>[];
+    var page = 1;
+    var total = 0;
+
+    do {
+      final json =
+          await _get('/spots', query: {'page': '$page', 'size': '50'})
+              as Map<String, dynamic>;
+      final items = (json['items'] as List)
+          .map((e) => Spot.fromJson(e as Map<String, dynamic>))
+          .toList();
+      spots.addAll(items);
+      total = json['total'] as int;
+      page++;
+      if (items.isEmpty) break;
+    } while (spots.length < total);
+
+    return spots;
+  }
+
+  Future<PlanResult> createPlan({
+    required String message,
+    required int days,
+    String? companions,
+    DateTime? startDate,
+  }) async {
+    final body = <String, dynamic>{'message': message, 'days': days};
+    if (companions != null && companions.isNotEmpty) {
+      body['companions'] = companions;
+    }
+    if (startDate != null) {
+      body['start_date'] = startDate.toIso8601String().substring(0, 10);
+    }
+    final response =
+        await _postJson('/agent/plan', body) as Map<String, dynamic>;
+    return PlanResult.fromJson(response);
+  }
+
+  Future<ChatResult> sendChatMessage({
+    required List<ChatTurn> messages,
+    required String accessToken,
+    String? personalApiKey,
+  }) async {
+    final response =
+        await _postJson(
+              '/agent/chat',
+              {
+                'messages': messages
+                    .map((message) => message.toJson())
+                    .toList(),
+              },
+              headers: {
+                'Authorization': 'Bearer $accessToken',
+                if (personalApiKey != null && personalApiKey.isNotEmpty)
+                  'X-Gemini-Api-Key': personalApiKey,
+              },
+            )
+            as Map<String, dynamic>;
+    return ChatResult.fromJson(response);
   }
 
   /// 관광지 한 곳. 없는 번호(404)는 오류가 아니라 null — 화면은 "찾을 수 없어요"를 보여 줍니다.
@@ -53,22 +111,30 @@ class ApiClient {
 
   // ---- 내 주제: 제주 술 · 특산품 ----
 
-  Future<Season> getSeason(int month) async =>
-      Season.fromJson(await _get('/local/season', query: {'month': '$month'}) as Map<String, dynamic>);
+  Future<Season> getSeason(int month) async => Season.fromJson(
+    await _get('/local/season', query: {'month': '$month'})
+        as Map<String, dynamic>,
+  );
 
-  Future<DrinkList> getDrinks() async => DrinkList.fromJson(await _get('/local/drinks') as Map<String, dynamic>);
+  Future<DrinkList> getDrinks() async =>
+      DrinkList.fromJson(await _get('/local/drinks') as Map<String, dynamic>);
 
-  Future<BreweryList> getBreweries() async =>
-      BreweryList.fromJson(await _get('/local/breweries') as Map<String, dynamic>);
+  Future<BreweryList> getBreweries() async => BreweryList.fromJson(
+    await _get('/local/breweries') as Map<String, dynamic>,
+  );
 
   // ---- 공통 처리 ----
 
   Future<dynamic> _get(String path, {Map<String, String>? query}) async {
-    final uri = Uri.parse('$baseUrl$path').replace(queryParameters: (query == null || query.isEmpty) ? null : query);
+    final uri = Uri.parse(
+      '$baseUrl$path',
+    ).replace(queryParameters: (query == null || query.isEmpty) ? null : query);
 
     final http.Response response;
     try {
-      response = await _client.get(uri, headers: {'Accept': 'application/json'}).timeout(const Duration(seconds: 30));
+      response = await _client
+          .get(uri, headers: {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 30));
     } catch (_) {
       // 서버가 꺼져 있거나 주소가 틀린 경우. 앱이 죽지 않고 안내 문구를 보여 주게 합니다.
       throw const ApiException('서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.');
@@ -76,8 +142,46 @@ class ApiClient {
 
     // 한글이 깨지지 않도록 바이트를 직접 UTF-8 로 풉니다.
     final text = utf8.decode(response.bodyBytes);
-    if (response.statusCode >= 200 && response.statusCode < 300) return jsonDecode(text);
-    throw ApiException(_detailOf(text, response.statusCode), statusCode: response.statusCode);
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return jsonDecode(text);
+    }
+    throw ApiException(
+      _detailOf(text, response.statusCode),
+      statusCode: response.statusCode,
+    );
+  }
+
+  Future<dynamic> _postJson(
+    String path,
+    Map<String, dynamic> body, {
+    Map<String, String> headers = const {},
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final http.Response response;
+    try {
+      response = await _client
+          .post(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+              ...headers,
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 45));
+    } catch (_) {
+      throw const ApiException('서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.');
+    }
+
+    final text = utf8.decode(response.bodyBytes);
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return jsonDecode(text);
+    }
+    throw ApiException(
+      _detailOf(text, response.statusCode),
+      statusCode: response.statusCode,
+    );
   }
 
   /// 오류 본문 `{detail: "..."}` 에서 설명을 꺼냅니다.
@@ -85,7 +189,9 @@ class ApiClient {
   String _detailOf(String text, int status) {
     try {
       final json = jsonDecode(text);
-      if (json is Map && json['detail'] is String) return json['detail'] as String;
+      if (json is Map && json['detail'] is String) {
+        return json['detail'] as String;
+      }
     } catch (_) {}
     return '서버 오류가 났어요. ($status)';
   }

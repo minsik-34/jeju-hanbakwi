@@ -4,6 +4,10 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 /// 값이 없으면 빈 문자열이 되고, 아래 규칙으로 기본 주소를 고릅니다.
 class Config {
   static const String _apiUrl = String.fromEnvironment('API_URL');
+  static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  static const String supabaseAnonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+  );
 
   /// API 서버 주소. 고르는 규칙은 아래 [resolveApiUrl] 에 있습니다.
   static String get apiUrl => resolveApiUrl(_apiUrl, isWeb: kIsWeb);

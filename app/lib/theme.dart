@@ -17,17 +17,26 @@ class AppRadius {
   static const double pill = 999;
 }
 
-ThemeData buildTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.primary,
-    brightness: Brightness.light,
-  ).copyWith(
-    primary: AppColors.primary,
-    secondary: AppColors.secondary,
-    surface: AppColors.surface,
-    onSurface: AppColors.ink,
-    outline: AppColors.line,
+class AppDecorations {
+  static const heroGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFFF2E6), Color(0xFFFFFBF5)],
   );
+}
+
+ThemeData buildTheme() {
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: AppColors.primary,
+        brightness: Brightness.light,
+      ).copyWith(
+        primary: AppColors.primary,
+        secondary: AppColors.secondary,
+        surface: AppColors.surface,
+        onSurface: AppColors.ink,
+        outline: AppColors.line,
+      );
   const pill = StadiumBorder();
   return ThemeData(
     useMaterial3: true,
@@ -45,7 +54,8 @@ ThemeData buildTheme() {
     ),
     cardTheme: CardThemeData(
       color: AppColors.surface,
-      elevation: 0,
+      elevation: 2,
+      shadowColor: AppColors.ink.withValues(alpha: 0.06),
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
@@ -57,10 +67,14 @@ ThemeData buildTheme() {
       style: ButtonStyle(
         shape: const WidgetStatePropertyAll(pill),
         backgroundColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.pressed) ? AppColors.primaryDark : AppColors.primary,
+          (s) => s.contains(WidgetState.pressed)
+              ? AppColors.primaryDark
+              : AppColors.primary,
         ),
         foregroundColor: const WidgetStatePropertyAll(Colors.white),
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 14)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -68,7 +82,9 @@ ThemeData buildTheme() {
         shape: const WidgetStatePropertyAll(pill),
         side: const WidgetStatePropertyAll(BorderSide(color: AppColors.line)),
         foregroundColor: const WidgetStatePropertyAll(AppColors.ink),
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 14)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        ),
       ),
     ),
     chipTheme: ChipThemeData(
@@ -77,8 +93,16 @@ ThemeData buildTheme() {
       selectedColor: AppColors.primary,
       // 칩 글자 스타일에는 글꼴과 크기를 꼭 함께 적습니다.
       // 색만 적으면 칩이 기본 글꼴로 너비를 재서, 웹 실행에서 한글이 잘려 보입니다.
-      labelStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 14, color: AppColors.ink),
-      secondaryLabelStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 14, color: Colors.white),
+      labelStyle: const TextStyle(
+        fontFamily: 'Pretendard',
+        fontSize: 14,
+        color: AppColors.ink,
+      ),
+      secondaryLabelStyle: const TextStyle(
+        fontFamily: 'Pretendard',
+        fontSize: 14,
+        color: Colors.white,
+      ),
       checkmarkColor: Colors.white,
       showCheckmark: false,
     ),
@@ -101,7 +125,16 @@ ThemeData buildTheme() {
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.surface,
-      indicatorColor: AppColors.primary.withValues(alpha: 0.15),
+      indicatorColor: AppColors.primary.withValues(alpha: 0.12),
+      elevation: 2,
+      height: 72,
+      labelTextStyle: const WidgetStatePropertyAll(
+        TextStyle(
+          fontFamily: 'Pretendard',
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     ),
   );
 }

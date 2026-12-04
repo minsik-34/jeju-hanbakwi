@@ -8,6 +8,7 @@ import '../spots.dart';
 import '../theme.dart';
 import '../widgets/chip_row.dart';
 import '../widgets/spot_card.dart';
+import '../widgets/spot_map_view.dart';
 import '../widgets/state_views.dart';
 import 'spot_detail_screen.dart';
 
@@ -26,6 +27,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   late final ShellController _shell;
   ExploreRequest? _lastRequest;
   bool _started = false;
+  bool _showMap = false;
 
   @override
   void didChangeDependencies() {
@@ -98,32 +100,63 @@ class _ExploreScreenState extends State<ExploreScreen> {
     if (c.error != null) return ErrorView(message: c.error!, onRetry: c.load);
     final spots = c.visible;
     if (spots.isEmpty) return const EmptyView(message: '조건에 맞는 장소가 없어요', hint: '검색어나 테마를 바꿔 보세요.');
-    return RefreshIndicator(
-      onRefresh: c.load,
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: Text('총 ${spots.length}곳', style: const TextStyle(color: AppColors.muted)),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            // 가로 폭에 맞춰 열 수가 저절로 정해집니다(휴대폰 1열, 태블릿 · 크롬 2~4열).
-            sliver: SliverGrid.builder(
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 420,
-                mainAxisExtent: SpotCard.height,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '총 ${spots.length}곳',
+                  style: const TextStyle(color: AppColors.muted),
+                ),
               ),
-              itemCount: spots.length,
-              itemBuilder: (context, i) => SpotCard(spot: spots[i], onTap: () => _openDetail(spots[i])),
-            ),
+              SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: false, label: Text('목록'), icon: Icon(Icons.list)),
+                  ButtonSegment(value: true, label: Text('지도'), icon: Icon(Icons.map_outlined)),
+                ],
+                selected: {_showMap},
+                onSelectionChanged: (selection) => setState(() => _showMap = selection.single),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+        Expanded(
+          child: _showMap
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: SpotMapView(
+                    key: ValueKey(spots.map((spot) => spot.id).join(',')),
+                    spots: spots,
+                    onSpotTap: _openDetail,
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: c.load,
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                        // 가로 폭에 맞춰 열 수가 저절로 정해집니다(휴대폰 1열, 태블릿 · 크롬 2~4열).
+                        sliver: SliverGrid.builder(
+                          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 420,
+                            mainAxisExtent: SpotCard.height,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                          ),
+                          itemCount: spots.length,
+                          itemBuilder: (context, i) => SpotCard(spot: spots[i], onTap: () => _openDetail(spots[i])),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+      ],
     );
   }
 }
