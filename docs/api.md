@@ -44,13 +44,15 @@
     "date": "2026-12-01",
     "weather": "비",
     "items": [
-      { "time": "오전", "spot_id": 12, "title": "아쿠아플라넷 제주", "reason": "비가 와도 즐길 수 있는 실내 코스" }
+      { "time": "오전", "kind": "spot", "spot_id": 12, "brewery_id": null, "title": "아쿠아플라넷 제주", "reason": "비가 와도 즐길 수 있는 실내 코스" },
+      { "time": "오후", "kind": "brewery", "spot_id": null, "brewery_id": "jeju-saemju", "title": "제주샘주", "reason": "오메기술을 빚는 곳이에요. ..." }
     ]
   }
 ]
 ```
 
 - `time`: 오전 · 점심 · 오후 · 저녁
+- `kind`: `spot`(관광지, `spot_id` 가 있음) 또는 `brewery`(양조장, `brewery_id` 가 있음 — `GET /local/breweries` 의 `id`). 예전에 저장한 일정에는 `kind` 가 없으니 없으면 `spot` 으로 봅니다.
 - `date`, `weather` 는 `null` 일 수 있습니다.
 
 ## 주소 목록
@@ -150,10 +152,14 @@
 요청:
 
 ```json
-{ "message": "부모님과 2박 3일, 많이 걷지 않는 코스", "days": 2, "companions": "부모님", "start_date": "2026-12-01" }
+{ "message": "부모님과 2박 3일, 많이 걷지 않는 코스", "days": 2, "companions": "부모님", "start_date": "2026-12-01", "include": ["brewery", "season"] }
 ```
 
 - `message` 필수(1~500자). `days` 1~3(기본 2). `companions`, `start_date` 는 선택.
+- `include`(선택, 기본 `[]`): 내 주제(술 · 특산품)를 일정에 넣습니다.
+  - `brewery` — 양조장 들르기: 마지막 날 장소들과 가장 가까운 양조장 1곳을 `오후` 에 넣습니다(`kind: "brewery"`).
+  - `season` — 제철 특산품 맛보기: 테마가 `시장` 인 관광지 1곳을 첫날 `저녁` 에 넣고(이미 있으면 그대로), 추천 이유에 그 달(`start_date` 의 달, 없으면 이번 달)의 제철 특산품을 적습니다.
+  - 넣는 곳도 DB 에 있는 양조장 · 관광지만 씁니다.
 
 응답:
 

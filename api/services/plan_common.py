@@ -1,16 +1,20 @@
 """일정 작성기가 공유하는 입력·출력 모양과 DB 관광지 검증 도구."""
 
 import datetime as dt
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
-from schemas import ItineraryDay, ItineraryItem, PlanRequest, PlanResponse, Spot
+from schemas import Brewery, ItineraryDay, ItineraryItem, PlanRequest, PlanResponse, Product, Spot
 
 
 @dataclass(frozen=True)
 class PlanningInput:
     request: PlanRequest
     spots: list[Spot]
+    # 술 · 특산품을 일정에 넣을 때만 채웁니다(include 가 비면 빈 목록).
+    breweries: list[Brewery] = field(default_factory=list)
+    products: list[Product] = field(default_factory=list)
+    month: int | None = None  # 제철을 볼 달
 
 
 @dataclass(frozen=True)

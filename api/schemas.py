@@ -69,6 +69,8 @@ class PlanRequest(BaseModel):
     days: int = Field(default=2, ge=1, le=3)
     companions: str | None = Field(default=None, max_length=30)
     start_date: dt.date | None = None
+    # 내 주제(술 · 특산품)를 일정에 넣기: brewery = 양조장 들르기, season = 제철 특산품 맛보기(시장)
+    include: list[Literal["brewery", "season"]] = Field(default_factory=list, max_length=2)
 
     @field_validator("message")
     @classmethod
@@ -81,7 +83,10 @@ class PlanRequest(BaseModel):
 
 class ItineraryItem(BaseModel):
     time: Literal["오전", "점심", "오후", "저녁"]
-    spot_id: int
+    # 양조장은 관광지(spots)가 아니라 따로 표(local_breweries)에 있어 종류로 나눕니다.
+    kind: Literal["spot", "brewery"] = "spot"
+    spot_id: int | None = None
+    brewery_id: str | None = None
     title: str
     reason: str
 

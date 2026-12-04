@@ -8,7 +8,9 @@ import httpx
 from pydantic import ValidationError
 
 from constants import GEMINI_ENDPOINT
-from schemas import PlanRequest, PlanResponse, Spot
+from schemas import Brewery, PlanRequest, PlanResponse, Product, Spot
+from services.local_planner import LocalExtrasPlanner
+from services.local_topic import current_month
 from services.plan_common import PlannedStop, Planner, PlanningInput, build_response
 
 logger = logging.getLogger(__name__)
@@ -107,12 +109,17 @@ class GeminiPlanner:
         return _validated_ai_response(request, generated)
 
 
-def choose_planners(api_key: str) -> list[Planner]:
-    """키가 있으면 AI를 먼저 시도하고, 언제든 규칙 추천으로 이어집니다."""
+def choose_planners(api_key: str, include: list[str] | None = None) -> list[Planner]:
+    """키가 있으면 AI를 먼저 시도하고, 언제든 규칙 추천으로 이어집니다.
+
+    술 · 특산품을 넣어 달라고 하면 각 작성기를 LocalExtrasPlanner 로 감쌉니다.
+    """
     planners: list[Planner] = []
     if api_key:
         planners.append(GeminiPlanner(api_key))
     planners.append(RulePlanner())
+    if include:
+        planners = [LocalExtrasPlanner(planner) for planner in planners]
     return planners
 
 
@@ -128,11 +135,16 @@ def plan_trip(request: PlanRequest, repo, api_key: str) -> PlanResponse:
         spots.extend(items)
         page += 1
 
+    include = request.include
     context = PlanningInput(
         request=request,
         spots=[spot if isinstance(spot, Spot) else Spot.model_validate(spot) for spot in spots],
+        # 술 · 특산품 자료는 넣어 달라고 할 때만 불러옵니다.
+        breweries=[Brewery.model_validate(b) for b in repo.list_local_breweries()] if "brewery" in include else [],
+        products=[Product.model_validate(p) for p in repo.list_local_products()] if "season" in include else [],
+        month=request.start_date.month if request.start_date else current_month(),
     )
-    for planner in choose_planners(api_key):
+    for planner in choose_planners(api_key, include):
         result = planner.plan(context)
         if result is not None:
             return result
