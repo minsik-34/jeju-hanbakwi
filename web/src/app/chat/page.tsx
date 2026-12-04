@@ -2,9 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { MessageCircle, Send, Sparkles } from "lucide-react";
+import { ConsentForm } from "@/components/ConsentForm";
+import { ErrorState } from "@/components/States";
 import { card } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { useChat } from "@/hooks/useChat";
+import { useConsent } from "@/hooks/useConsent";
 import { BRAND } from "@/lib/brand";
 
 const EXAMPLES = [
@@ -42,7 +45,7 @@ export default function ChatPage() {
           </button>
         </section>
       ) : (
-        <ChatConversation
+        <ConsentGate
           key={auth.session.user.id}
           accessToken={auth.session.access_token}
           onSignOut={auth.signOut}
@@ -52,16 +55,54 @@ export default function ChatPage() {
   );
 }
 
+/** 로그인 뒤 동의 여부를 서버에 묻고, 동의 전이면 동의서를, 동의했으면 상담 화면을 보여 줍니다. */
+function ConsentGate({ accessToken, onSignOut }: { accessToken: string; onSignOut: () => Promise<void> }) {
+  const consent = useConsent(accessToken);
+
+  if (consent.loading && !consent.status) {
+    return <p role="status" className="text-sm text-muted">동의 상태를 확인하고 있어요...</p>;
+  }
+  if (!consent.status) {
+    return <ErrorState message={consent.error ?? "동의 상태를 확인하지 못했어요."} onRetry={consent.reload} />;
+  }
+  if (!consent.status.agreed) {
+    return (
+      <ConsentForm
+        version={consent.status.version}
+        saving={consent.saving}
+        error={consent.error}
+        onAgree={() => void consent.agree()}
+        onSignOut={() => void onSignOut()}
+      />
+    );
+  }
+  return (
+    <ChatConversation
+      accessToken={accessToken}
+      onSignOut={onSignOut}
+      onWithdraw={() => void consent.withdraw()}
+      onConsentRequired={consent.reload}
+    />
+  );
+}
+
 function ChatConversation({
   accessToken,
   onSignOut,
+  onWithdraw,
+  onConsentRequired,
 }: {
   accessToken: string;
   onSignOut: () => Promise<void>;
+  onWithdraw: () => void;
+  onConsentRequired: () => void;
 }) {
   const [input, setInput] = useState("");
   const [personalApiKey, setPersonalApiKey] = useState("");
-  const { messages, error, loading, freeRemaining, requiresPersonalKey, send, retry } = useChat(accessToken);
+  const { messages, error, loading, freeRemaining, requiresPersonalKey, send, retry } = useChat(
+    accessToken,
+    onConsentRequired,
+  );
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -80,9 +121,20 @@ function ChatConversation({
         </div>
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-2xl font-extrabold sm:text-3xl">{BRAND.chatTitle}</h1>
-          <button type="button" onClick={() => void onSignOut()} className="shrink-0 text-sm underline">
-            로그아웃
-          </button>
+          <div className="flex shrink-0 gap-3 text-sm">
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm("동의를 철회하면 AI 상담을 쓸 수 없어요. 철회할까요?")) onWithdraw();
+              }}
+              className="underline"
+            >
+              동의 철회
+            </button>
+            <button type="button" onClick={() => void onSignOut()} className="underline">
+              로그아웃
+            </button>
+          </div>
         </div>
         <p className="text-sm leading-relaxed text-muted">{BRAND.chatDisclaimer}</p>
       </header>

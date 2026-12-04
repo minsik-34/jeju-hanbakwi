@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sample from "./sample-spots.json";
-import { createPlan, fetchSpots, sendChatMessage } from "./api";
+import { agreeConsent, createPlan, fetchConsent, fetchSpots, sendChatMessage, withdrawConsent } from "./api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -106,5 +106,48 @@ describe("sendChatMessage", () => {
     expect(result.answer).toBe("오메기술은 빙떡과 잘 어울려요.");
     expect(result.free_remaining).toBe(2);
     expect(result.used_personal_key).toBe(false);
+  });
+});
+
+describe("개인정보 동의", () => {
+  const json = (body: unknown, status = 200) =>
+    Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+
+  it("동의 상태를 로그인 토큰과 함께 묻는다", async () => {
+    const request = vi.fn(() => json({ version: "2026-12-04", agreed: false, agreed_at: null }));
+    vi.stubGlobal("fetch", request);
+
+    const status = await fetchConsent("token-1");
+
+    expect(status.agreed).toBe(false);
+    expect(request).toHaveBeenCalledWith(
+      expect.stringContaining("/me/consent"),
+      expect.objectContaining({ headers: expect.objectContaining({ Authorization: "Bearer token-1" }) }),
+    );
+  });
+
+  it("동의할 때 버전과 필수 두 항목을 true 로 보낸다", async () => {
+    const request = vi.fn((...args: [RequestInfo | URL, RequestInit?]) =>
+      json({ version: "2026-12-04", agreed: true, agreed_at: "2026-12-04T01:00:00Z", called: args.length }),
+    );
+    vi.stubGlobal("fetch", request);
+
+    await agreeConsent("token-1", "2026-12-04");
+
+    const init = request.mock.calls[0][1];
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ version: "2026-12-04", agree_privacy: true, over_14: true });
+  });
+
+  it("동의서가 바뀌었으면(409) 서버 설명을 그대로 오류로 낸다", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => json({ detail: "동의서가 바뀌었어요." }, 409)));
+    await expect(agreeConsent("t", "old")).rejects.toMatchObject({ status: 409, message: "동의서가 바뀌었어요." });
+  });
+
+  it("철회는 본문 없는 204 를 받아도 오류가 아니다", async () => {
+    const request = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal("fetch", request);
+    await expect(withdrawConsent("t")).resolves.toBeUndefined();
+    expect(request).toHaveBeenCalledWith(expect.stringContaining("/me/consent"), expect.objectContaining({ method: "DELETE" }));
   });
 });

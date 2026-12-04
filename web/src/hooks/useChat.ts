@@ -4,7 +4,8 @@ import { useCallback, useState } from "react";
 import { ApiError, sendChatMessage } from "@/lib/api";
 import type { ChatTurn } from "@/lib/types";
 
-export function useChat(accessToken: string | null) {
+/** onConsentRequired: 서버가 403(동의 필요)으로 답하면 부릅니다. 동의가 철회·만료된 경우입니다. */
+export function useChat(accessToken: string | null, onConsentRequired?: () => void) {
   const [messages, setMessages] = useState<ChatTurn[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -27,10 +28,11 @@ export function useChat(accessToken: string | null) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "답변을 가져오지 못했어요.");
       if (e instanceof ApiError && e.status === 402) setRequiresPersonalKey(true);
+      if (e instanceof ApiError && e.status === 403) onConsentRequired?.();
     } finally {
       setLoading(false);
     }
-  }, [accessToken]);
+  }, [accessToken, onConsentRequired]);
 
   const send = useCallback(async (content: string, personalApiKey?: string) => {
       const history = [...messages, { role: "user" as const, content: content.trim() }].slice(-10);

@@ -66,6 +66,9 @@ export type ChatTurn = { role: "user" | "assistant"; content: string };
 export type ChatRequest = { messages: ChatTurn[] };
 export type ChatResponse = { answer: string; free_remaining: number; used_personal_key: boolean };
 
+/** 개인정보 수집·이용 동의 상태 (GET /me/consent) */
+export type ConsentStatus = { version: string; agreed: boolean; agreed_at: string | null };
+
 // ---------- 내 주제: 제주 술 · 특산품 (docs/api.md 의 "내 주제" 절) ----------
 
 export type Flower = { id: string; name: string; months: number[]; story: string };

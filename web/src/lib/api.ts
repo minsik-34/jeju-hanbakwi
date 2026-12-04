@@ -4,6 +4,7 @@ import type {
   BreweryList,
   ChatRequest,
   ChatResponse,
+  ConsentStatus,
   DrinkList,
   PlanRequest,
   PlanResponse,
@@ -42,8 +43,8 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-async function getJson<T>(path: string): Promise<T> {
-  return requestJson<T>(path, { headers: { Accept: "application/json" } });
+async function getJson<T>(path: string, extraHeaders: Record<string, string> = {}): Promise<T> {
+  return requestJson<T>(path, { headers: { Accept: "application/json", ...extraHeaders } });
 }
 
 async function postJson<T>(path: string, body: unknown, extraHeaders: Record<string, string> = {}): Promise<T> {
@@ -76,6 +77,26 @@ export const sendChatMessage = (request: ChatRequest, accessToken: string, perso
     Authorization: `Bearer ${accessToken}`,
     ...(personalApiKey ? { "X-Gemini-Api-Key": personalApiKey } : {}),
   });
+
+// ---------- 개인정보 동의 (로그인 필요) ----------
+const bearer = (accessToken: string) => ({ Authorization: `Bearer ${accessToken}` });
+
+export const fetchConsent = (accessToken: string) => getJson<ConsentStatus>("/me/consent", bearer(accessToken));
+
+/** 필수 두 항목은 화면에서 모두 체크했을 때만 부릅니다. 서버도 true 만 받습니다. */
+export const agreeConsent = (accessToken: string, version: string) =>
+  postJson<ConsentStatus>("/me/consent", { version, agree_privacy: true, over_14: true }, bearer(accessToken));
+
+/** 철회는 본문 없는 204 라서 json 을 읽지 않습니다. */
+export async function withdrawConsent(accessToken: string): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/me/consent`, { method: "DELETE", headers: bearer(accessToken) });
+  } catch {
+    throw new ApiError("서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.", 0);
+  }
+  if (!res.ok) throw new ApiError(`동의를 철회하지 못했어요. (${res.status})`, res.status);
+}
 
 /** 없는 번호(404)나 숫자가 아닌 번호(422)는 오류가 아니라 null — 화면은 "찾을 수 없어요"를 보여 줍니다. */
 export async function fetchSpot(id: string): Promise<Spot | null> {
