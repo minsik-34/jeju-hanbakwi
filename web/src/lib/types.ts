@@ -124,3 +124,8 @@ export type GiftRecipient = "부모님" | "친구" | "동료" | "아이";
 export type GiftRequest = { budget: GiftBudget; recipient: GiftRecipient; drink: boolean; month: number };
 export type GiftItem = { type: "product" | "drink"; id: string; name: string; kind: string; reason: string };
 export type GiftList = { notice: string; month: number; note: string; items: GiftItem[] };
+
+// 술 · 특산품 찜 (/me/local-favorites, 로그인 필요)
+export type LocalItemType = "drink" | "product";
+export type LocalFavorite = { type: LocalItemType; id: string; name: string; kind: string };
+export type LocalFavoriteList = { items: LocalFavorite[] };

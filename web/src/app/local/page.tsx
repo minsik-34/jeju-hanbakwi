@@ -5,15 +5,18 @@
 // 고른 달과 술은 주소(?month=&drink=)에 둡니다. → 새로고침 · 공유해도 같은 화면
 import { Suspense, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Gift, Info, MapPin } from "lucide-react";
+import Link from "next/link";
+import { Gift, Heart, Info, MapPin } from "lucide-react";
 import { BreweryMapView } from "@/components/BreweryMapView";
 import { SpotImage } from "@/components/SpotImage";
 import { Empty, ErrorState, Loading } from "@/components/States";
 import { card, chip } from "@/components/ui";
+import { useAuth } from "@/hooks/useAuth";
 import { useBreweries, useDrinks, useGift, useSeason } from "@/hooks/useLocal";
+import { useLocalFavorites } from "@/hooks/useLocalFavorites";
 import { buildQuery } from "@/lib/format";
 import { breweriesFor, breweryPins, currentMonth, formatMonths, MONTHS } from "@/lib/local";
-import type { Brewery, GiftBudget, GiftRecipient } from "@/lib/types";
+import type { Brewery, GiftBudget, GiftRecipient, LocalItemType } from "@/lib/types";
 
 const BUDGETS: { value: GiftBudget; label: string }[] = [
   { value: "small", label: "3만 원 안쪽" },
@@ -49,6 +52,24 @@ function Local() {
   const drinks = useDrinks();
   const breweries = useBreweries();
   const notice = season.data?.notice ?? drinks.data?.notice;
+  const auth = useAuth();
+  const favorites = useLocalFavorites(auth.session?.access_token ?? null);
+  // 로그인하지 않고 ♡ 를 누르면 안내를 보여 줍니다(로그인은 주제 상담 화면에 있음).
+  const [askLogin, setAskLogin] = useState(false);
+  function heart(type: LocalItemType, id: string, name: string) {
+    const on = favorites.keys.has(`${type}:${id}`);
+    return (
+      <button
+        type="button"
+        aria-pressed={on}
+        aria-label={on ? `${name} 찜 빼기` : `${name} 찜하기`}
+        className="shrink-0 rounded-pill p-1 text-primary hover:bg-primary-soft"
+        onClick={() => (auth.session ? void favorites.toggle(type, id) : setAskLogin(true))}
+      >
+        <Heart size={18} fill={on ? "currentColor" : "none"} aria-hidden="true" />
+      </button>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -61,6 +82,17 @@ function Local() {
           {notice}
         </p>
       )}
+
+      {askLogin && !auth.session && (
+        <p role="status" className="rounded-card border border-primary-line bg-primary-soft p-3 text-sm">
+          찜은 로그인한 뒤에 할 수 있어요.{" "}
+          <Link href="/chat" className="font-semibold text-primary underline">
+            로그인하러 가기
+          </Link>
+        </p>
+      )}
+      {favorites.error && <p role="alert" className="text-sm text-primary">{favorites.error}</p>}
+      {auth.session && favorites.count > 0 && <p className="text-sm text-muted">♥ 찜한 술 · 특산품 {favorites.count}개</p>}
 
       <section aria-labelledby="know" className="space-y-3">
         <h2 id="know" className="text-lg font-bold">
@@ -100,7 +132,10 @@ function Local() {
                         <span>{p.area}</span>
                         <span className="ml-auto">{formatMonths(p.months)}</span>
                       </div>
-                      <h3 className="font-bold">{p.name}</h3>
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="font-bold">{p.name}</h3>
+                        {heart("product", p.id, p.name)}
+                      </div>
                       <p className="text-sm text-muted">{p.note}</p>
                       {/* 사진이 있을 때만 출처를 밝힙니다. 글자를 누르면 원본 설명 쪽으로 */}
                       {p.image_url && p.image_credit && (
@@ -141,9 +176,12 @@ function Local() {
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {drinks.data.items.map((d) => (
               <li key={d.id} className={`${card} flex flex-col gap-2 p-4`}>
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="font-bold">{d.name}</h3>
-                  <span className="text-xs text-muted">{d.kind}</span>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="font-bold">{d.name}</h3>
+                    <span className="text-xs text-muted">{d.kind}</span>
+                  </div>
+                  {heart("drink", d.id, d.name)}
                 </div>
                 <p className="text-sm leading-relaxed">{d.story}</p>
                 <p className="text-sm text-muted">맛: {d.taste}</p>

@@ -7,6 +7,8 @@ import type {
   ConsentStatus,
   DrinkList,
   GiftList,
+  LocalFavoriteList,
+  LocalItemType,
   GiftRequest,
   PlanRequest,
   PlanResponse,
@@ -116,3 +118,24 @@ export const fetchSeason = (month: number) => getJson<Season>(`/local/season?mon
 export const fetchDrinks = () => getJson<DrinkList>("/local/drinks");
 export const fetchBreweries = () => getJson<BreweryList>("/local/breweries");
 export const fetchGift = (request: GiftRequest) => getJson<GiftList>(`/local/gift${buildQuery(request)}`);
+
+// ---------- 술 · 특산품 찜 (로그인 필요) ----------
+export const fetchLocalFavorites = (accessToken: string) =>
+  getJson<LocalFavoriteList>("/me/local-favorites", bearer(accessToken));
+
+export const addLocalFavorite = (accessToken: string, type: LocalItemType, id: string) =>
+  postJson<{ type: LocalItemType; id: string }>("/me/local-favorites", { type, id }, bearer(accessToken));
+
+/** 찜 빼기도 본문 없는 204 라서 json 을 읽지 않습니다. */
+export async function removeLocalFavorite(accessToken: string, type: LocalItemType, id: string): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/me/local-favorites/${type}/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: bearer(accessToken),
+    });
+  } catch {
+    throw new ApiError("서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.", 0);
+  }
+  if (!res.ok) throw new ApiError(`찜을 빼지 못했어요. (${res.status})`, res.status);
+}

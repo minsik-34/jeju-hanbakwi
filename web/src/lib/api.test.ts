@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sample from "./sample-spots.json";
-import { agreeConsent, createPlan, fetchConsent, fetchGift, fetchSpots, sendChatMessage, withdrawConsent } from "./api";
+import { addLocalFavorite, agreeConsent, createPlan, fetchConsent, fetchGift, fetchSpots, removeLocalFavorite, sendChatMessage, withdrawConsent } from "./api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -166,5 +166,30 @@ describe("fetchGift", () => {
     expect(result.note).toBe("가격은 자료에 없어");
     const url = decodeURIComponent(String(request.mock.calls[0][0]));
     expect(url).toContain("/local/gift?budget=mid&recipient=부모님&drink=true&month=12");
+  });
+});
+
+describe("술 · 특산품 찜", () => {
+  it("추가는 토큰과 종류 · id 를 보내고, 빼기는 204 를 오류 없이 받는다", async () => {
+    const request = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      const status = init?.method === "DELETE" ? 204 : 201;
+      return Promise.resolve(new Response(status === 204 ? null : JSON.stringify({ type: "drink", id: "omegi" }), { status }));
+    });
+    vi.stubGlobal("fetch", request);
+
+    await addLocalFavorite("token", "drink", "omegi");
+    await removeLocalFavorite("token", "drink", "omegi");
+
+    const [addUrl, addInit] = request.mock.calls[0];
+    expect(String(addUrl)).toContain("/me/local-favorites");
+    expect(JSON.parse(String(addInit?.body))).toEqual({ type: "drink", id: "omegi" });
+    expect((addInit?.headers as Record<string, string>).Authorization).toBe("Bearer token");
+    expect(String(request.mock.calls[1][0])).toContain("/me/local-favorites/drink/omegi");
+  });
+
+  it("빼기가 실패하면 ApiError", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(null, { status: 401 }))));
+    await expect(removeLocalFavorite("token", "product", "x")).rejects.toThrow("찜을 빼지 못했어요");
   });
 });

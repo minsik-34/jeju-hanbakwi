@@ -27,3 +27,16 @@ export function breweryPins(breweries: { id: string; name: string; lat: number |
     b.lat !== null && b.lng !== null ? [{ id: b.id, name: b.name, lat: b.lat, lng: b.lng, focused: !drink || b.drinks.includes(drink) }] : [],
   );
 }
+
+/** 찜 목록을 "종류:id" 글자 모음으로. 카드마다 찜했는지 빨리 찾으려고 씁니다. */
+export function favoriteKeys(items: { type: string; id: string }[]): Set<string> {
+  return new Set(items.map((i) => `${i.type}:${i.id}`));
+}
+
+/** 찜을 켜거나 끈 새 모음. 원래 모음은 바꾸지 않습니다(화면 상태는 새 값으로 바꿔야 다시 그려짐). */
+export function toggleKey(keys: Set<string>, key: string): Set<string> {
+  const next = new Set(keys);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  return next;
+}

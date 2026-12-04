@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breweriesFor, breweryPins, currentMonth, formatMonths } from "./local";
+import { breweriesFor, breweryPins, currentMonth, favoriteKeys, formatMonths, toggleKey } from "./local";
 
 describe("currentMonth", () => {
   it("한국 시간으로 달을 센다 (UTC 12월 31일 16시 = 한국 1월 1일 새벽 1시)", () => {
@@ -39,5 +39,20 @@ describe("breweryPins", () => {
   it("술을 안 고르면 모두, 고르면 그 술을 빚는 곳만 focused", () => {
     expect(breweryPins(list, "").every((p) => p.focused)).toBe(true);
     expect(breweryPins(list, "고소리술").map((p) => p.focused)).toEqual([false, true]);
+  });
+});
+
+describe("favoriteKeys · toggleKey", () => {
+  it("종류가 다르면 같은 id 라도 다른 찜", () => {
+    const keys = favoriteKeys([{ type: "drink", id: "a" }]);
+    expect(keys.has("drink:a")).toBe(true);
+    expect(keys.has("product:a")).toBe(false);
+  });
+  it("켜고 끄며, 원래 모음은 그대로 둔다", () => {
+    const before = favoriteKeys([{ type: "drink", id: "a" }]);
+    const off = toggleKey(before, "drink:a");
+    expect(off.has("drink:a")).toBe(false);
+    expect(before.has("drink:a")).toBe(true);
+    expect(toggleKey(off, "product:b").has("product:b")).toBe(true);
   });
 });
