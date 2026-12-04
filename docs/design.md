@@ -12,14 +12,17 @@
 
 | 이름 | 값 | 쓰임 |
 |---|---|---|
-| primary | `#F26B1D` (감귤 오렌지) | 주요 버튼, 선택된 칩, 강조 |
-| primary-dark | `#D4560F` | 버튼 눌림·호버 |
-| secondary | `#0F766E` (바다 틸) | 태그, 링크, 실내/실외 표시 |
-| ink | `#1F2430` (현무암 차콜) | 본문 글자 |
-| muted | `#6B7280` | 보조 글자 |
-| line | `#E7E2DA` | 테두리 |
-| sand | `#FAF7F2` | 페이지 바탕 |
-| surface | `#FFFFFF` | 카드 바탕 |
+| primary | `#8E3B46` (오미자 자주) | 주요 버튼, 선택된 칩, 강조 |
+| primary-dark | `#6F2C36` | 버튼 눌림·호버 |
+| primary-soft · primary-line | `#F4E8E6` · `#E3C9C6` | 선택된 메뉴 · 강조 칸 바탕과 테두리 |
+| secondary | `#4F6B5B` (청자 솔빛) | 태그, 링크, 실내/실외 표시 |
+| secondary-soft | `#E6EDE7` | 태그 바탕 |
+| ink | `#2B2622` (먹) | 본문 글자 |
+| muted | `#6E655C` | 보조 글자 |
+| line | `#E4DACB` | 테두리 |
+| sand | `#F6F1E7` (한지) | 페이지 바탕 |
+| surface | `#FFFDF8` | 카드 바탕 |
+| tone-sea · tone-green · tone-sand | 앞 `#E3ECE8`→`#AAC3B9` · `#E8EBDC`→`#BCC6A2` · `#F2E7D8`→`#DCC5A6` | 사진이 없을 때 대체 그림 |
 | 카드 모서리 | 16px | |
 | 버튼·칩·검색바 모서리 | 999px (알약) | |
 | 글꼴 | Pretendard (없으면 시스템 기본) | |

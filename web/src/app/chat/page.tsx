@@ -114,7 +114,7 @@ function ChatConversation({
 
   return (
     <>
-      <header className={`${card} space-y-3 bg-gradient-to-br from-orange-50 to-white p-6 sm:p-8`}>
+      <header className={`${card} space-y-3 bg-gradient-to-br from-primary-soft to-surface p-6 sm:p-8`}>
         <div className="inline-flex items-center gap-2 rounded-pill bg-primary/10 px-3 py-1 text-sm font-semibold text-primary-dark">
           <Sparkles size={16} aria-hidden="true" />
           {BRAND.chatIntro}

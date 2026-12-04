@@ -5,7 +5,7 @@ import { SpotImage } from "./SpotImage";
 
 export function IndoorBadge({ indoor }: { indoor: boolean }) {
   return (
-    <span className="rounded-pill bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-secondary">
+    <span className="rounded-pill bg-secondary-soft px-2.5 py-0.5 text-xs font-semibold text-secondary">
       {indoor ? "실내" : "실외"}
     </span>
   );

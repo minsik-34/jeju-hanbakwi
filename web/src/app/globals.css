@@ -5,14 +5,27 @@
   @theme 안에 --color-이름 으로 적으면 bg-이름, text-이름, border-이름 처럼 바로 쓸 수 있습니다.
 */
 @theme {
-  --color-primary: #f26b1d; /* 감귤 오렌지: 주요 버튼, 선택된 칩 */
-  --color-primary-dark: #d4560f; /* 버튼 눌림·호버 */
-  --color-secondary: #0f766e; /* 바다 틸: 태그, 링크 */
-  --color-ink: #1f2430; /* 본문 글자 */
-  --color-muted: #6b7280; /* 보조 글자 */
-  --color-line: #e7e2da; /* 테두리 */
-  --color-sand: #faf7f2; /* 페이지 바탕 */
-  --color-surface: #ffffff; /* 카드 바탕 */
+  /* 전통주 느낌의 차분한 색: 오미자 자주 · 청자 솔빛 · 한지 · 먹 */
+  --color-primary: #8e3b46; /* 오미자 자주: 주요 버튼, 선택된 칩 */
+  --color-primary-dark: #6f2c36; /* 버튼 눌림·호버 */
+  --color-primary-soft: #f4e8e6; /* 옅은 자주: 선택된 메뉴, 강조 칸 바탕 */
+  --color-primary-line: #e3c9c6; /* 강조 칸 테두리 */
+  --color-secondary: #4f6b5b; /* 청자 솔빛: 태그, 링크 */
+  --color-secondary-soft: #e6ede7; /* 태그 바탕 */
+  --color-moss: #5a6a3e; /* 이끼: 숲 · 오름 그림 */
+  --color-ink: #2b2622; /* 먹: 본문 글자 */
+  --color-muted: #6e655c; /* 보조 글자 */
+  --color-line: #e4dacb; /* 테두리 */
+  --color-sand: #f6f1e7; /* 한지: 페이지 바탕 */
+  --color-surface: #fffdf8; /* 카드 바탕 */
+
+  /* 사진이 없을 때의 대체 그림 (바다 · 숲 · 그 밖) */
+  --color-tone-sea-from: #e3ece8;
+  --color-tone-sea-to: #aac3b9;
+  --color-tone-green-from: #e8ebdc;
+  --color-tone-green-to: #bcc6a2;
+  --color-tone-sand-from: #f2e7d8;
+  --color-tone-sand-to: #dcc5a6;
 
   --radius-card: 16px;
   --radius-pill: 999px;

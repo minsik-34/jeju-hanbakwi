@@ -2,14 +2,22 @@ import 'package:flutter/material.dart';
 
 /// 디자인 토큰(docs/design.md). 이 값 몇 개만 바꾸면 브랜드 색이 통째로 바뀝니다.
 class AppColors {
-  static const primary = Color(0xFFF26B1D); // 감귤 오렌지: 주요 버튼, 선택된 칩
-  static const primaryDark = Color(0xFFD4560F); // 눌림
-  static const secondary = Color(0xFF0F766E); // 바다 틸: 태그, 링크
-  static const ink = Color(0xFF1F2430); // 본문 글자
-  static const muted = Color(0xFF6B7280); // 보조 글자
-  static const line = Color(0xFFE7E2DA); // 테두리
-  static const sand = Color(0xFFFAF7F2); // 페이지 바탕
-  static const surface = Color(0xFFFFFFFF); // 카드 바탕
+  // 전통주 느낌의 차분한 색: 오미자 자주 · 청자 솔빛 · 한지 · 먹
+  static const primary = Color(0xFF8E3B46); // 오미자 자주: 주요 버튼, 선택된 칩
+  static const primaryDark = Color(0xFF6F2C36); // 눌림
+  static const primarySoft = Color(0xFFF4E8E6); // 옅은 자주: 강조 칸 바탕
+  static const secondary = Color(0xFF4F6B5B); // 청자 솔빛: 태그, 링크
+  static const secondarySoft = Color(0xFFE6EDE7); // 태그 바탕
+  static const ink = Color(0xFF2B2622); // 먹: 본문 글자
+  static const muted = Color(0xFF6E655C); // 보조 글자
+  static const line = Color(0xFFE4DACB); // 테두리
+  static const sand = Color(0xFFF6F1E7); // 한지: 페이지 바탕
+  static const surface = Color(0xFFFFFDF8); // 카드 바탕
+
+  // 사진이 없을 때의 대체 그림 (바다 · 숲 · 그 밖)
+  static const toneSea = [Color(0xFFE3ECE8), Color(0xFFAAC3B9)];
+  static const toneGreen = [Color(0xFFE8EBDC), Color(0xFFBCC6A2)];
+  static const toneSand = [Color(0xFFF2E7D8), Color(0xFFDCC5A6)];
 }
 
 class AppRadius {
@@ -21,7 +29,7 @@ class AppDecorations {
   static const heroGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFFF2E6), Color(0xFFFFFBF5)],
+    colors: [AppColors.primarySoft, AppColors.surface],
   );
 }
 

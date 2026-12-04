@@ -43,7 +43,7 @@ export default function SpotDetailPage() {
             <li key={tag}>
               <Link
                 href={`/explore${buildQuery({ theme: tag })}`}
-                className="rounded-pill bg-teal-50 px-3 py-1 text-sm font-medium text-secondary hover:underline"
+                className="rounded-pill bg-secondary-soft px-3 py-1 text-sm font-medium text-secondary hover:underline"
               >
                 #{tag}
               </Link>

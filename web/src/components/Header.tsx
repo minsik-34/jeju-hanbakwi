@@ -42,7 +42,7 @@ export function Header() {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={`rounded-pill px-4 py-2 text-sm font-semibold transition-colors ${
-                    active ? "bg-orange-50 text-primary-dark ring-1 ring-orange-200" : "text-ink hover:bg-sand"
+                    active ? "bg-primary-soft text-primary-dark ring-1 ring-primary-line" : "text-ink hover:bg-sand"
                   }`}
                 >
                   {item.label}

@@ -16,7 +16,7 @@ export function WeatherBanner({ weather }: { weather: Weather }) {
     <section
       aria-label="오늘의 제주 날씨"
       className={`space-y-3 rounded-card border p-5 ${
-        weather.rainy_today ? "border-teal-200 bg-teal-50" : "border-orange-200 bg-orange-50"
+        weather.rainy_today ? "border-secondary/25 bg-secondary-soft" : "border-primary-line bg-primary-soft"
       }`}
     >
       <p className="font-semibold">{weather.message}</p>

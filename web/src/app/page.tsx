@@ -35,13 +35,13 @@ export default function HomePage() {
 
   return (
     <div className="space-y-10">
-      <section className="relative isolate overflow-hidden rounded-[28px] border border-orange-200/70 bg-gradient-to-br from-orange-100 via-orange-50 to-amber-50 p-6 shadow-sm sm:p-10">
+      <section className="relative isolate overflow-hidden rounded-[28px] border border-primary-line/70 bg-gradient-to-br from-primary-soft via-sand to-surface p-6 shadow-sm sm:p-10">
         <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 size-64 rounded-full border-[32px] border-white/35 sm:right-6 sm:top-1/2 sm:size-72 sm:-translate-y-1/2" />
         <div aria-hidden="true" className="pointer-events-none absolute right-8 top-8 hidden size-16 items-center justify-center rounded-full bg-white/70 text-primary shadow-sm sm:flex">
           <Compass size={30} strokeWidth={1.5} />
         </div>
         <div className="relative max-w-2xl space-y-5">
-          <p className="inline-flex items-center gap-2 rounded-pill border border-orange-200 bg-white/70 px-3 py-1 text-xs font-bold tracking-wide text-primary-dark">
+          <p className="inline-flex items-center gap-2 rounded-pill border border-primary-line bg-white/70 px-3 py-1 text-xs font-bold tracking-wide text-primary-dark">
             <MapPin size={14} aria-hidden="true" /> JEJU ISLAND GUIDE
           </p>
           <div className="space-y-2">
@@ -127,7 +127,7 @@ export default function HomePage() {
         )}
       </section>
 
-      <section aria-labelledby="seasonal-heading" className="space-y-3 rounded-card border border-orange-200 bg-orange-50 p-5">
+      <section aria-labelledby="seasonal-heading" className="space-y-3 rounded-card border border-primary-line bg-primary-soft p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-bold tracking-widest text-primary-dark">JEJU IN SEASON</p>
