@@ -58,7 +58,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
   },
   {
     title: "7. 개인정보 보호 책임자",
-    items: ["제주 한 바퀴 개발자 (수업 프로젝트) — GitHub 저장소 이슈로 연락해 주세요."],
+    items: ["제주 한 모금 개발자 (수업 프로젝트) — GitHub 저장소 이슈로 연락해 주세요."],
   },
   {
     title: "8. 바뀌는 경우",

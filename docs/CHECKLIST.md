@@ -409,6 +409,13 @@ Docker 가 DB 를 처음 만들 때 `seed_step2.sql`(관광지 12건)과 `seed_l
 | 배포 주소에서 구글 로그인 · 찜 · 상담 저장 | ⏳ Supabase Redirect URLs 에 웹 주소 등록 필요 |
 | 배포 서버의 AI 답변(Gemini) | ⏳ Vercel 환경 변수에 `GEMINI_API_KEY` 가 보이지 않음 |
 
+## 이름 바꾸기: 제주 한 모금 (2026-12-04)
+
+| 항목 | 확인 |
+|---|---|
+| 웹: `brand.ts` 이름 · 인사말, 개인정보 화면 문구, README | ✅ `tsc` · `lint` · `npm test`(50개) 통과, 로컬 화면 헤더 · 인사말 확인 |
+| 웹 `npm run build` | ⏳ 문구만 바뀌어 돌리지 않음(개발 서버와 `.next` 를 같이 써서) |
+
 ## 확인하다 찾아 고친 것
 
 | 날짜 | 문제 | 원인과 수정 |
