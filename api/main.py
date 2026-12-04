@@ -18,7 +18,7 @@ from pathlib import Path
 from config import settings
 from routers import agent, local, me, spots, system, weather
 
-app = FastAPI(title="제주 한 바퀴 API", version="1.1.0")
+app = FastAPI(title="제주 한 모금 API", version="1.1.0")
 app.mount("/photos", StaticFiles(directory=Path(__file__).parent / "static" / "photos"), name="photos")
 
 # 다른 주소의 화면(웹·앱)이 이 서버를 부를 수 있게 허락합니다.
