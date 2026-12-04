@@ -51,3 +51,8 @@ body {
   cursor: pointer;
   transform: rotate(-45deg);
 }
+
+/* 고른 술과 상관없는 양조장 핀은 흐리게 (양조장 지도) */
+.jeju-pin.is-dim {
+  opacity: 0.35;
+}

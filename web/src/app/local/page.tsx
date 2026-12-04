@@ -6,12 +6,13 @@
 import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Info, MapPin } from "lucide-react";
+import { BreweryMapView } from "@/components/BreweryMapView";
 import { SpotImage } from "@/components/SpotImage";
 import { Empty, ErrorState, Loading } from "@/components/States";
 import { card, chip } from "@/components/ui";
 import { useBreweries, useDrinks, useSeason } from "@/hooks/useLocal";
 import { buildQuery } from "@/lib/format";
-import { breweriesFor, currentMonth, formatMonths, MONTHS } from "@/lib/local";
+import { breweriesFor, breweryPins, currentMonth, formatMonths, MONTHS } from "@/lib/local";
 import type { Brewery } from "@/lib/types";
 
 // useSearchParams 를 쓰는 화면은 Suspense 로 감싸야 빌드가 통과합니다.
@@ -143,7 +144,11 @@ function Local() {
                 <button
                   type="button"
                   className="mt-auto self-start text-sm font-semibold text-secondary hover:underline"
-                  onClick={() => update({ drink: d.name })}
+                  onClick={() => {
+                    update({ drink: d.name });
+                    // 지도가 그 양조장으로 옮겨 가는 것이 보이도록 양조장 칸으로 내려갑니다.
+                    document.getElementById("visit")?.scrollIntoView({ behavior: "smooth" });
+                  }}
                 >
                   이 술을 빚는 곳 보기 →
                 </button>
@@ -167,7 +172,10 @@ function Local() {
         ) : breweries.error ? (
           <ErrorState message={breweries.error} onRetry={breweries.retry} />
         ) : (
-          <BreweryList items={breweriesFor(breweries.data?.items ?? [], drink)} drink={drink} />
+          <>
+            <BreweryMapView pins={breweryPins(breweries.data?.items ?? [], drink)} className="h-80 w-full rounded-card border border-line" />
+            <BreweryList items={breweriesFor(breweries.data?.items ?? [], drink)} drink={drink} />
+          </>
         )}
       </section>
     </div>

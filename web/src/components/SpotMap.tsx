@@ -1,11 +1,25 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { Map as MapLibreMap, Marker, Popup } from "maplibre-gl";
+import { Map as MapLibreMap, Marker, Popup, type StyleSpecification } from "maplibre-gl";
 import { useEffect, useMemo, useRef } from "react";
 import { boundsOf } from "@/lib/map3d";
 import { withLocation } from "@/lib/mapSpots";
 import type { Spot } from "@/lib/types";
+
+// 오픈스트리트맵 바탕 지도. 양조장 지도(BreweryMap)도 같은 바탕을 씁니다.
+export const OSM_STYLE: StyleSpecification = {
+  version: 8,
+  sources: {
+    osm: {
+      type: "raster",
+      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+      tileSize: 256,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    },
+  },
+  layers: [{ id: "osm", type: "raster", source: "osm" }],
+};
 
 export default function SpotMap({ spots, className = "" }: { spots: Spot[]; className?: string }) {
   const container = useRef<HTMLDivElement>(null);
@@ -15,18 +29,7 @@ export default function SpotMap({ spots, className = "" }: { spots: Spot[]; clas
     if (!container.current) return;
     const map = new MapLibreMap({
       container: container.current,
-      style: {
-        version: 8,
-        sources: {
-          osm: {
-            type: "raster",
-            tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-            tileSize: 256,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-          },
-        },
-        layers: [{ id: "osm", type: "raster", source: "osm" }],
-      },
+      style: OSM_STYLE,
       center: [126.55, 33.38],
       zoom: 8.5,
       cooperativeGestures: true,

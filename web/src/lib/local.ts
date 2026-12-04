@@ -18,3 +18,12 @@ export function formatMonths(months: number[]): string {
 export function breweriesFor<T extends { drinks: string[] }>(breweries: T[], drink: string): T[] {
   return drink ? breweries.filter((b) => b.drinks.includes(drink)) : breweries;
 }
+
+export type BreweryPin = { id: string; name: string; lat: number; lng: number; focused: boolean };
+
+/** 지도에 꽂을 양조장 핀. 위치 없는 곳은 빼고, 고른 술을 빚는 곳만 focused(지도가 그곳으로 이동). 술을 안 골랐으면 모두 focused. */
+export function breweryPins(breweries: { id: string; name: string; lat: number | null; lng: number | null; drinks: string[] }[], drink: string): BreweryPin[] {
+  return breweries.flatMap((b) =>
+    b.lat !== null && b.lng !== null ? [{ id: b.id, name: b.name, lat: b.lat, lng: b.lng, focused: !drink || b.drinks.includes(drink) }] : [],
+  );
+}

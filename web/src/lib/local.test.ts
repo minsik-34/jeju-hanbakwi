@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breweriesFor, currentMonth, formatMonths } from "./local";
+import { breweriesFor, breweryPins, currentMonth, formatMonths } from "./local";
 
 describe("currentMonth", () => {
   it("한국 시간으로 달을 센다 (UTC 12월 31일 16시 = 한국 1월 1일 새벽 1시)", () => {
@@ -24,5 +24,20 @@ describe("breweriesFor", () => {
     expect(breweriesFor(rows, "감귤 와인")).toEqual([rows[1]]);
     expect(breweriesFor(rows, "")).toEqual(rows);
     expect(breweriesFor(rows, "없는 술")).toEqual([]);
+  });
+});
+
+describe("breweryPins", () => {
+  const list = [
+    { id: "a", name: "가", lat: 33.4, lng: 126.3, drinks: ["오메기술"] },
+    { id: "b", name: "나", lat: 33.2, lng: 126.6, drinks: ["고소리술"] },
+    { id: "c", name: "다", lat: null, lng: 126.5, drinks: ["오메기술"] },
+  ];
+  it("위치 없는 양조장은 지도에서 뺀다", () => {
+    expect(breweryPins(list, "").map((p) => p.id)).toEqual(["a", "b"]);
+  });
+  it("술을 안 고르면 모두, 고르면 그 술을 빚는 곳만 focused", () => {
+    expect(breweryPins(list, "").every((p) => p.focused)).toBe(true);
+    expect(breweryPins(list, "고소리술").map((p) => p.focused)).toEqual([false, true]);
   });
 });
