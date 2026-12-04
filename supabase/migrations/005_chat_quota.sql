@@ -12,18 +12,31 @@ alter table public.chat_usage enable row level security;
 revoke all on public.chat_usage from anon, authenticated;
 grant all on public.chat_usage to service_role;
 
-create or replace function public.reserve_chat_request(p_user_id uuid)
-returns table (allowed boolean, free_remaining integer)
+-- 돌려주는 칸을 바꿀 때 create or replace 로는 안 되므로 먼저 지웁니다.
+drop function if exists public.reserve_chat_request(uuid);
+
+-- used_free: 이번 요청이 무료 횟수를 썼는지. 남은 횟수(free_remaining)만으로는
+-- "방금 마지막 무료를 썼다"와 "무료가 이미 없었다"를 구분할 수 없어서 따로 돌려줍니다.
+create function public.reserve_chat_request(p_user_id uuid)
+returns table (allowed boolean, free_remaining integer, used_free boolean)
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
   current_free_used integer;
+  previous_free_used integer;
 begin
   insert into public.chat_usage (user_id)
   values (p_user_id)
   on conflict (user_id) do nothing;
+
+  -- 같은 사용자의 요청이 동시에 와도 한 번씩 세도록 줄을 잠급니다.
+  select chat_usage.free_used
+    into previous_free_used
+    from public.chat_usage
+    where chat_usage.user_id = p_user_id
+    for update;
 
   update public.chat_usage
   set
@@ -46,9 +59,9 @@ begin
       into current_free_used
       from public.chat_usage
       where chat_usage.user_id = p_user_id;
-    return query select false, greatest(0, 3 - current_free_used);
+    return query select false, greatest(0, 3 - current_free_used), false;
   else
-    return query select true, greatest(0, 3 - current_free_used);
+    return query select true, greatest(0, 3 - current_free_used), previous_free_used < 3;
   end if;
 end;
 $$;

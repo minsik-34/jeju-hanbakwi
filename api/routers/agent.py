@@ -33,11 +33,12 @@ def create_chat_reply(
 ):
     if personal_api_key is not None and len(personal_api_key) > 256:
         raise HTTPException(status_code=422, detail="개인 Gemini 키가 너무 깁니다.")
-    allowed, free_remaining = repo.reserve_chat_request(str(user.id))
+    allowed, free_remaining, used_free = repo.reserve_chat_request(str(user.id))
     if not allowed:
         raise HTTPException(status_code=429, detail="잠시 후 다시 이용해 주세요. 분당 상담 횟수를 초과했습니다.")
 
-    used_personal_key = free_remaining == 0
+    # 남은 횟수가 0 이어도 방금 마지막 무료(3번째)를 쓴 요청이면 서버 키로 답합니다.
+    used_personal_key = not used_free
     api_key = personal_api_key if used_personal_key else settings.gemini_api_key
     if not api_key:
         if used_personal_key:

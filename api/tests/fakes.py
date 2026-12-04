@@ -91,8 +91,9 @@ class FakeRepo:
 
     def reserve_chat_request(self, user_id):
         if self.chat_request_count >= self.chat_minute_limit:
-            return False, max(0, 3 - self.chat_free_used)
+            return False, max(0, 3 - self.chat_free_used), False
         self.chat_request_count += 1
-        if self.chat_free_used < 3:
+        used_free = self.chat_free_used < 3
+        if used_free:
             self.chat_free_used += 1
-        return True, 3 - self.chat_free_used
+        return True, 3 - self.chat_free_used, used_free

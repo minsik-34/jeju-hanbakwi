@@ -22,9 +22,9 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 
 | 확인 | 단위 테스트 | 로컬 기능 확인 | 실측·화면 확인 |
 |---|---|---|---|
-| API `POST /agent/chat` | ✅ API 전체 59건 통과 (무료 사용량·인증·개인 키 포함) | ✅ | ✅ 실제 Gemini 한국어 상담 HTTP 200 (등록 자료 fixture 사용). 신규 키에서 사용할 수 없는 `gemini-2.5-flash` 를 `gemini-3.5-flash-lite` 로 변경 · ⏳ Supabase 마이그레이션과 실제 사용자 토큰 확인 필요 |
+| API `POST /agent/chat` | ✅ API 전체 60건 통과 (12-04: 3번째 요청도 무료인지 테스트 추가) | ✅ 12-04 로컬 Docker DB 에 005 를 두 번 적용해도 오류 없음. 무료 횟수 버그(3번째부터 개인 키 요구) 발견 → 함수가 `used_free` 를 돌려주도록 고침 | ✅ 12-04 로컬(HTTP → 서버 → DB → 실제 Gemini, 로그인 흉내 토큰): 1~3회 200 · 남은 횟수 2→1→0, 4회째 402 · ⏳ 진짜 Supabase 에 005 적용과 실제 구글 토큰은 미확인 (`api/.env` 가 로컬 주소, 서버 비밀 키 없음) |
 | 웹 `/chat` | ✅ 31건 · lint · 타입 검사 통과 (12-04 다시 확인) | ✅ 프로덕션 빌드에서 `/chat` · `/planner` 생성. 12-04 서버가 꺼진 상태에서 `/chat` 로그인 안내 · `/planner` 입력 화면이 콘솔 오류 없이 표시됨 | ✅ API 를 통한 실제 Gemini 응답 확인 · ⏳ 실제 Google 로그인 및 브라우저 모바일·데스크톱 확인 안 함 (Supabase 웹 설정 미제공) |
-| 앱 챗봇 · 로그인/사용량 제한 · 개인 키 | ✅ Flutter 테스트 57건 (12-04) | ✅ 화면·로그아웃 초기화 동작 구현 | ⏳ 실제 Google 로그인·Supabase quota 확인 필요 · `flutter analyze` 는 12-04 에 중괄호 · `@override` 6건을 고쳐 17건 남음. 모두 `package:flutter/material.dart` 사용 중단 안내(Flutter 3.47+)라 새 패키지 `material_ui` 로 옮겨야 함 — 패키지 추가 결정 전이라 보류 |
+| 앱 챗봇 · 로그인/사용량 제한 · 개인 키 | ✅ Flutter 테스트 57건 (12-04) | ✅ 화면·로그아웃 초기화 동작 구현 | ✅ 12-04 에뮬레이터(API 37): 홈(로컬 API 관광지·사진) · AI 플래너 입력 화면 · 주제 상담(Supabase 설정 없음 안내) 표시 · ⏳ 실제 Google 로그인·Supabase quota 확인 필요 (`app/env.json` 에 Supabase 공개 URL·키 없음) · `flutter analyze` 는 12-04 에 중괄호 · `@override` 6건을 고쳐 17건 남음. 모두 `package:flutter/material.dart` 사용 중단 안내(Flutter 3.47+)라 새 패키지 `material_ui` 로 옮겨야 함 — 패키지 추가 결정 전이라 보류 |
 
 ## Vercel 배포 상태 (2026-12-02, `my-jeju`)
 

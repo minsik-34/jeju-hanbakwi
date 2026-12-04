@@ -77,6 +77,31 @@ def test_chat_endpoint_rejects_invalid_messages(client, messages):
     assert response.status_code == 422
 
 
+def test_chat_endpoint_third_request_is_still_free(client, repo, monkeypatch):
+    # 남은 횟수가 0 이 되는 3번째 요청도 무료여야 합니다(무료 3회).
+    from routers import agent
+
+    _authenticate(client)
+    repo.chat_free_used = 2
+    monkeypatch.setattr(settings, "gemini_api_key", "server-key")
+    captured = {}
+
+    def fake_reply(body, repo, api_key):
+        captured["api_key"] = api_key
+        return ChatResponse(answer="답")
+
+    monkeypatch.setattr(agent, "reply_to_chat", fake_reply)
+    response = client.post(
+        "/agent/chat",
+        json={"messages": [{"role": "user", "content": "세 번째 질문"}]},
+    )
+
+    assert response.status_code == 200
+    assert captured["api_key"] == "server-key"
+    assert response.json()["free_remaining"] == 0
+    assert response.json()["used_personal_key"] is False
+
+
 def test_chat_endpoint_requires_personal_key_after_free_uses(client, repo, monkeypatch):
     _authenticate(client)
     repo.chat_free_used = 3

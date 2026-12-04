@@ -64,8 +64,8 @@ class SupabaseRepo:
     def list_local_breweries(self):
         return self._list_by_order("local_breweries")
 
-    def reserve_chat_request(self, user_id: str) -> tuple[bool, int]:
-        """분당 요청 수를 제한하고, 남은 무료 상담 횟수를 원자적으로 계산합니다."""
+    def reserve_chat_request(self, user_id: str) -> tuple[bool, int, bool]:
+        """분당 요청 수를 제한하고, 남은 무료 상담 횟수와 이번 요청이 무료였는지를 원자적으로 계산합니다."""
         result = self.db.rpc("reserve_chat_request", {"p_user_id": user_id}).execute()
         rows = result.data
         if not isinstance(rows, list) or len(rows) != 1:
@@ -76,7 +76,9 @@ class SupabaseRepo:
         remaining = row.get("free_remaining")
         if type(remaining) is not int or not 0 <= remaining <= 3:
             raise RuntimeError("reserve_chat_request 응답 모양이 올바르지 않습니다.")
-        return row["allowed"], remaining
+        if type(row.get("used_free")) is not bool:
+            raise RuntimeError("reserve_chat_request 응답 모양이 올바르지 않습니다.")
+        return row["allowed"], remaining, row["used_free"]
 
 
 def get_repo() -> SupabaseRepo:
