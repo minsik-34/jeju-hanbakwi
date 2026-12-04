@@ -30,3 +30,26 @@ on conflict (source, source_id) do update set
   theme_tags = excluded.theme_tags,
   indoor     = excluded.indoor,
   updated_at = now();
+
+-- 사진 연결: api/static/photos 의 사진(출처는 docs/photo-credits.md)을 관광지에 붙입니다.
+-- 위 insert 가 image_url 을 null 로 덮어도 이 update 가 다시 채웁니다. 몇 번 실행해도 결과가 같습니다.
+-- 흑돼지거리(S059)는 알맞은 공개 사진이 없어 대체 그림으로 둡니다.
+update public.spots as s
+set image_url        = v.image_url,
+    image_credit     = v.image_credit,
+    image_source_url = v.image_source_url,
+    updated_at       = now()
+from (values
+  ('S001', '/photos/S001.jpg', 'Korea.net / Korean Culture and Information Service · CC BY-SA 2.0', 'https://commons.wikimedia.org/wiki/File:Seongsan_Ilchulbong_from_the_air.jpg'),
+  ('S003', '/photos/S003.jpg', 'Gary Cycles · CC BY 2.0', 'https://commons.wikimedia.org/wiki/File:Manjanggul_Lava_tube.jpg'),
+  ('S004', '/photos/S004.jpg', 'Lcarrion88 · CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:Hyeopjae_Beach_Scenery.jpg'),
+  ('S006', '/photos/S006.jpg', 'Martin Chen · CC BY 2.0', 'https://commons.wikimedia.org/wiki/File:Korea-Jeju-Cheonjiyeon_Waterfall-01.jpg'),
+  ('S009', '/photos/S009.jpg', '골뱅이 · CC BY-SA 3.0', 'https://commons.wikimedia.org/wiki/File:O%27Sulloc_Tea_Museum,_Jeju_(%EC%98%A4%EC%84%A4%EB%A1%9D_%EB%85%B9%EC%B0%A8%EB%B0%95%EB%AC%BC%EA%B4%80,_%EC%A0%9C%EC%A3%BC)_-_panoramio.jpg'),
+  ('S010', '/photos/S010.jpg', 'Camodr25 · CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:Hanwha_Aquaplanet_Jeju_Island_Entrance.JPG'),
+  ('S012', '/photos/S012.jpg', 'Republic of Korea from Seoul, Republic of Korea · CC BY-SA 2.0', 'https://commons.wikimedia.org/wiki/File:Jeju_Island_20141129_10_(15926202611).jpg'),
+  ('S014', '/photos/S014.jpg', '기나ㅏㄴ · CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:%EC%82%AC%EB%A0%A4%EB%8B%88%EC%88%B2%EA%B8%B8_%EC%99%B8%EB%B6%80_%EB%AA%A8%EC%8A%B5.jpg'),
+  ('S016', '/photos/S016.jpg', 'Grapesurgeon · CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:Saebyeol_Oreum_03.jpg'),
+  ('S018', '/photos/S018.jpg', '골뱅이 · CC BY-SA 3.0', 'https://commons.wikimedia.org/wiki/File:Waterfall,_Camellia_Hill,_Jeju_(%ED%8F%AD%ED%8F%AC,_%EC%A0%9C%EC%A3%BC_%EC%B9%B4%EB%A9%9C%EB%A6%AC%EC%95%84%ED%9E%90)_-_panoramio.jpg'),
+  ('S019', '/photos/S019.jpg', 'thddbwnd · CC BY 3.0', 'https://commons.wikimedia.org/wiki/File:Jeju_dongmun_market_4.JPG')
+) as v(source_id, image_url, image_credit, image_source_url)
+where s.source = 'sample' and s.source_id = v.source_id;
