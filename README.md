@@ -56,6 +56,17 @@
 
 오랜만에 이 프로젝트를 다시 열었을 때 이 순서대로 하면 됩니다.
 
+**빠른 명령** — 저장소 폴더의 PowerShell 에서:
+
+| 하는 일 | 명령 |
+|---|---|
+| 처음 한 번 설치 (api · web · 설정 파일 틀) | `powershell -ExecutionPolicy Bypass -File scripts\setup.ps1` |
+| 서버(8000) + 웹(3000) 켜기 | `powershell -ExecutionPolicy Bypass -File scripts\start.ps1` |
+| 끄기 | `powershell -ExecutionPolicy Bypass -File scripts\stop.ps1` |
+| 로컬 Docker DB 까지 함께 켜기 · 끄기 | 위 명령 뒤에 `-LocalDb` |
+
+`start.ps1` 은 서버와 웹을 각각 새 창으로 엽니다. 이미 켜져 있으면 다시 켜지 않습니다. 아래 0~6은 같은 일을 손으로 하는 방법입니다.
+
 ### 0. 준비물 (처음 한 번)
 
 | 도구 | 확인 명령 |
