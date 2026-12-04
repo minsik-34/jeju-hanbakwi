@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../i18n/i18n.dart';
 import '../models/spot.dart';
 import '../theme.dart';
 
@@ -18,10 +19,10 @@ class SpotMapView extends StatelessWidget {
         .where((spot) => spot.lat != null && spot.lng != null)
         .toList();
     if (located.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
-          '지도에 표시할 위치 정보가 없어요',
-          style: TextStyle(color: AppColors.muted),
+          context.t('explore.mapEmpty'),
+          style: const TextStyle(color: AppColors.muted),
         ),
       );
     }
@@ -82,7 +83,7 @@ class SpotMapView extends StatelessWidget {
                   );
                   if (!opened && context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('지도 출처 페이지를 열 수 없어요')),
+                      SnackBar(content: Text(context.t('explore.mapSourceFail'))),
                     );
                   }
                 },

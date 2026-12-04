@@ -1,3 +1,5 @@
+import '../i18n/i18n.dart';
+
 class ChatTurn {
   const ChatTurn({required this.role, required this.content});
 
@@ -66,8 +68,12 @@ bool canSaveChat(List<ChatTurn> messages, bool loading) =>
 
 /// "2026-12-04T04:40:17Z" → "12월 4일 13:40" (한국 시간).
 /// 서버 시각은 UTC 이고, 한국은 서머타임이 없어 9시간을 더하면 됩니다(시간대 자료 없이 동작).
-String formatSavedAt(String iso) {
+String formatSavedAt(String iso, {AppLang lang = AppLang.ko}) {
   final t = DateTime.parse(iso).toUtc().add(const Duration(hours: 9));
   String two(int n) => n.toString().padLeft(2, '0');
-  return '${t.month}월 ${t.day}일 ${two(t.hour)}:${two(t.minute)}';
+  return translate(lang, 'chat.savedAt', params: {
+    'month': t.month,
+    'day': t.day,
+    'time': '${two(t.hour)}:${two(t.minute)}',
+  });
 }

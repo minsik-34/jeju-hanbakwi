@@ -7,6 +7,7 @@ import '../brand.dart';
 import '../controllers/chat_controller.dart';
 import '../controllers/chat_logs_controller.dart';
 import '../controllers/consent_controller.dart';
+import '../i18n/i18n.dart';
 import '../models/chat.dart';
 import '../theme.dart';
 import '../widgets/state_views.dart';
@@ -19,11 +20,7 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
-  static const _examples = [
-    '오메기술과 고소리술의 차이는 뭐야?',
-    '빙떡과 어울리는 제주 전통주를 추천해 줘',
-    '겨울에 나는 제주 특산품은 뭐야?',
-  ];
+  static const _examples = ['chat.ex1', 'chat.ex2', 'chat.ex3'];
 
   final _input = TextEditingController();
   final _personalApiKey = TextEditingController();
@@ -91,6 +88,7 @@ class _ChatScreenState extends State<ChatScreen> {
       personalApiKey: _personalApiKey.text.trim().isEmpty
           ? null
           : _personalApiKey.text.trim(),
+      lang: context.lang,
     );
   }
 
@@ -113,9 +111,9 @@ class _ChatScreenState extends State<ChatScreen> {
     children: [
       _intro(),
       const SizedBox(height: 12),
-      const Text(
-        'Supabase 공개 URL과 공개 키를 앱 설정에 추가해야 Google 로그인을 사용할 수 있어요.',
-        style: TextStyle(color: AppColors.muted),
+      Text(
+        context.t('chat.needSupabase'),
+        style: const TextStyle(color: AppColors.muted),
       ),
     ],
   );
@@ -125,12 +123,12 @@ class _ChatScreenState extends State<ChatScreen> {
     children: [
       _intro(),
       const SizedBox(height: 12),
-      const Text('무료 상담을 시작하려면 Google 계정으로 로그인해 주세요.'),
+      Text(context.t('chat.needLogin')),
       if (_auth.error case final error?)
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Text(
-            error,
+            context.tx(error),
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         ),
@@ -138,7 +136,9 @@ class _ChatScreenState extends State<ChatScreen> {
       FilledButton.icon(
         onPressed: _auth.busy ? null : _auth.signInWithGoogle,
         icon: const Icon(Icons.login),
-        label: Text(_auth.busy ? '로그인 화면을 여는 중...' : 'Google로 로그인'),
+        label: Text(
+          context.t(_auth.busy ? 'chat.signInOpening' : 'chat.signInGoogle'),
+        ),
       ),
     ],
   );
@@ -148,9 +148,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final status = _consent.status;
     if (status == null) {
       if (_consent.error case final error? when !_consent.loading) {
-        return ErrorView(message: error, onRetry: _consent.reload);
+        return ErrorView(message: context.tx(error), onRetry: _consent.reload);
       }
-      return const LoadingView(message: '동의 상태를 확인하고 있어요...');
+      return LoadingView(message: context.t('chat.checkingConsent'));
     }
     return status.agreed ? _chatBody() : _consentForm(status.version);
   }
@@ -158,13 +158,21 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _consentForm(String version) => ListView(
     padding: const EdgeInsets.all(16),
     children: [
+      // 동의서 본문은 한국어 원문 그대로(동의서 버전과 맞아야 함). 다른 언어에는 그 사실만 알립니다.
+      if (context.lang != AppLang.ko) ...[
+        Text(
+          context.t('chat.consentKoNotice'),
+          style: const TextStyle(color: AppColors.muted, fontSize: 12),
+        ),
+        const SizedBox(height: 6),
+      ],
       const Text(
         Brand.consentTitle,
         style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
       ),
       const SizedBox(height: 6),
       Text(
-        'AI 상담을 쓰려면 아래 내용에 동의해 주세요. (동의서 버전 $version)',
+        context.t('chat.consentLead', params: {'version': version}),
         style: const TextStyle(color: AppColors.muted),
       ),
       const SizedBox(height: 12),
@@ -195,9 +203,9 @@ class _ChatScreenState extends State<ChatScreen> {
       CheckboxListTile(
         value: _consent.canAgree,
         onChanged: (_) => _consent.toggleAll(),
-        title: const Text(
-          '모두 동의합니다',
-          style: TextStyle(fontWeight: FontWeight.w700),
+        title: Text(
+          context.t('chat.agreeAll'),
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         controlAffinity: ListTileControlAffinity.leading,
       ),
@@ -217,14 +225,14 @@ class _ChatScreenState extends State<ChatScreen> {
         alignment: Alignment.centerLeft,
         child: TextButton(
           onPressed: _openPrivacyPolicy,
-          child: const Text('개인정보 처리방침 전체 보기'),
+          child: Text(context.t('chat.privacyFull')),
         ),
       ),
       if (_consent.error case final error?)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(
-            error,
+            context.tx(error),
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         ),
@@ -232,16 +240,19 @@ class _ChatScreenState extends State<ChatScreen> {
         onPressed: _consent.canAgree && !_consent.saving
             ? _consent.agree
             : null,
-        child: Text(_consent.saving ? '저장하고 있어요...' : '동의하고 시작하기'),
+        child: Text(
+          context.t(_consent.saving ? 'chat.saving' : 'chat.agreeStart'),
+        ),
       ),
       TextButton(
         onPressed: _auth.busy ? null : _auth.signOut,
-        child: const Text('동의하지 않고 로그아웃'),
+        child: Text(context.t('chat.declineSignOut')),
       ),
     ],
   );
 
   Future<void> _openPrivacyPolicy() async {
+    final failText = context.t('chat.policyOpenFail');
     final opened = await launchUrl(
       Uri.parse(Brand.privacyPolicyUrl),
       mode: LaunchMode.externalApplication,
@@ -249,24 +260,29 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!opened && mounted) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('처리방침 화면을 열지 못했어요.')));
+      ).showSnackBar(SnackBar(content: Text(failText)));
     }
   }
 
   Future<void> _confirmWithdraw() async {
+    // 다이얼로그는 화면 아래 새 길(route)이라 문구는 지금 언어로 미리 뽑아 둡니다.
+    final title = context.t('chat.withdraw');
+    final body = context.t('chat.withdrawBody');
+    final cancel = context.t('chat.cancel');
+    final withdraw = context.t('chat.withdrawBtn');
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('동의 철회'),
-        content: const Text('동의를 철회하면 AI 상담을 쓸 수 없어요. 철회할까요?'),
+        title: Text(title),
+        content: Text(body),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('취소'),
+            child: Text(cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('철회'),
+            child: Text(withdraw),
           ),
         ],
       ),
@@ -278,14 +294,18 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _confirmDeleteLog(ChatLogSummary log) async {
+    final title = context.t('chat.deleteLog');
+    final body = context.t('chat.deleteLogBody');
+    final cancel = context.t('chat.cancel');
+    final delete = context.t('chat.deleteBtn');
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('기록 지우기'),
-        content: const Text('이 기록을 지울까요? 지우면 되돌릴 수 없어요.'),
+        title: Text(title),
+        content: Text(body),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('지우기')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(cancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(delete)),
         ],
       ),
     );
@@ -304,10 +324,10 @@ class _ChatScreenState extends State<ChatScreen> {
               ? () => _logs.save(List.of(_controller.messages))
               : null,
           icon: const Icon(Icons.bookmark_add_outlined),
-          label: const Text('대화 저장'),
+          label: Text(context.t('chat.saveChat')),
         ),
-        if (_logs.notice case final notice?) Text(notice, style: const TextStyle(color: AppColors.muted)),
-        if (_logs.error case final error?) Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        if (_logs.notice case final notice?) Text(context.tx(notice), style: const TextStyle(color: AppColors.muted)),
+        if (_logs.error case final error?) Text(context.tx(error), style: TextStyle(color: Theme.of(context).colorScheme.error)),
       ],
     ),
   );
@@ -322,30 +342,30 @@ class _ChatScreenState extends State<ChatScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.history, size: 18, color: AppColors.primary),
-                SizedBox(width: 6),
-                Text('저장한 상담 기록', style: TextStyle(fontWeight: FontWeight.w700)),
+                const Icon(Icons.history, size: 18, color: AppColors.primary),
+                const SizedBox(width: 6),
+                Text(context.t('chat.savedTitle'), style: const TextStyle(fontWeight: FontWeight.w700)),
               ],
             ),
             const SizedBox(height: 8),
             if (_logs.loading)
-              const LoadingView(message: '기록을 불러오는 중이에요...')
+              LoadingView(message: context.t('chat.logsLoading'))
             else if (_logs.listError case final error?)
-              ErrorView(message: error, onRetry: _logs.reload)
+              ErrorView(message: context.tx(error), onRetry: _logs.reload)
             else if (_logs.logs.isEmpty)
-              const Text('아직 저장한 대화가 없어요. 대화한 뒤 "대화 저장"을 눌러 보세요.', style: TextStyle(color: AppColors.muted))
+              Text(context.t('chat.logsEmpty'), style: const TextStyle(color: AppColors.muted))
             else
               for (final log in _logs.logs)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   enabled: !_logs.busy,
                   title: Text(log.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(formatSavedAt(log.createdAt)),
+                  subtitle: Text(formatSavedAt(log.createdAt, lang: context.lang)),
                   onTap: () => _logs.open(log.id),
                   trailing: IconButton(
-                    tooltip: '${log.title} 지우기',
+                    tooltip: context.t('chat.deleteTooltip', params: {'title': log.title}),
                     onPressed: _logs.busy ? null : () => _confirmDeleteLog(log),
                     icon: const Icon(Icons.delete_outline),
                   ),
@@ -365,7 +385,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     Row(
                       children: [
                         Expanded(child: Text(opened.title, style: const TextStyle(fontWeight: FontWeight.w700))),
-                        TextButton(onPressed: _logs.close, child: const Text('닫기')),
+                        TextButton(onPressed: _logs.close, child: Text(context.t('chat.close'))),
                       ],
                     ),
                     for (final message in opened.messages) _message(message),
@@ -390,16 +410,16 @@ class _ChatScreenState extends State<ChatScreen> {
               children: [
                 TextButton(
                   onPressed: _consent.saving ? null : _confirmWithdraw,
-                  child: const Text('동의 철회'),
+                  child: Text(context.t('chat.withdraw')),
                 ),
                 TextButton(
                   onPressed: _auth.busy ? null : _auth.signOut,
-                  child: const Text('로그아웃'),
+                  child: Text(context.t('chat.signOut')),
                 ),
               ],
             ),
             Text(
-              '무료 상담 남은 횟수: ${_controller.freeRemaining}회',
+              context.t('chat.freeLeft', params: {'count': _controller.freeRemaining}),
               style: const TextStyle(color: AppColors.muted),
             ),
             if (_controller.requiresPersonalKey) ...[
@@ -408,10 +428,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 controller: _personalApiKey,
                 obscureText: true,
                 autocorrect: false,
-                decoration: const InputDecoration(
-                  labelText: 'AI Studio 개인 API 키',
-                  helperText: '키는 현재 화면에만 보관하며 서버에 저장하지 않습니다.',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.t('chat.keyLabel'),
+                  helperText: context.t('chat.keyHelper'),
+                  border: const OutlineInputBorder(),
                 ),
               ),
             ],
@@ -419,35 +439,36 @@ class _ChatScreenState extends State<ChatScreen> {
             if (_controller.messages.isEmpty) _greeting(),
             for (final message in _controller.messages) _message(message),
             if (_controller.loading)
-              const Padding(
-                padding: EdgeInsets.all(12),
-                child: LoadingView(message: '답변을 생각하고 있어요...'),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: LoadingView(message: context.t('chat.thinking')),
               ),
             if (_controller.error case final error?)
               ErrorView(
-                message: error,
+                message: context.tx(error),
                 onRetry: () => _controller.retry(
                   personalApiKey: _personalApiKey.text.trim().isEmpty
                       ? null
                       : _personalApiKey.text.trim(),
+                  lang: context.lang,
                 ),
               ),
             _saveRow(),
             if (_controller.messages.isEmpty) ...[
               const SizedBox(height: 12),
-              const Text(
-                '예시 질문',
-                style: TextStyle(fontWeight: FontWeight.w700),
+              Text(
+                context.t('chat.exampleTitle'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
-              for (final example in _examples)
+              for (final exampleKey in _examples)
                 Align(
                   alignment: Alignment.centerLeft,
                   child: ActionChip(
-                    label: Text(example),
+                    label: Text(context.t(exampleKey)),
                     onPressed: _controller.loading
                         ? null
-                        : () => _send(example),
+                        : () => _send(context.t(exampleKey)),
                   ),
                 ),
             ],
@@ -467,36 +488,36 @@ class _ChatScreenState extends State<ChatScreen> {
       borderRadius: BorderRadius.circular(AppRadius.card),
       border: Border.all(color: AppColors.primary.withValues(alpha: 0.12)),
     ),
-    child: const Column(
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          Brand.chatIntro,
-          style: TextStyle(
+          context.t('chat.intro'),
+          style: const TextStyle(
             color: AppColors.primaryDark,
             fontWeight: FontWeight.w700,
           ),
         ),
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
         Text(
-          Brand.chatTitle,
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          context.t('chat.title'),
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
         ),
-        SizedBox(height: 6),
+        const SizedBox(height: 6),
         Text(
-          Brand.chatDisclaimer,
-          style: TextStyle(color: AppColors.muted, height: 1.5),
+          context.t('chat.disclaimer'),
+          style: const TextStyle(color: AppColors.muted, height: 1.5),
         ),
       ],
     ),
   );
 
-  Widget _greeting() => const Align(
+  Widget _greeting() => Align(
     alignment: Alignment.centerLeft,
     child: Card(
       child: Padding(
-        padding: EdgeInsets.all(14),
-        child: Text(Brand.chatGreeting),
+        padding: const EdgeInsets.all(14),
+        child: Text(context.t('chat.greeting')),
       ),
     ),
   );
@@ -536,16 +557,16 @@ class _ChatScreenState extends State<ChatScreen> {
             maxLength: 500,
             textInputAction: TextInputAction.send,
             onSubmitted: (_) => _send(),
-            decoration: const InputDecoration(
-              hintText: '전통주·특산품에 관해 물어보세요',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              hintText: context.t('chat.inputHint'),
+              border: const OutlineInputBorder(),
               counterText: '',
             ),
           ),
         ),
         const SizedBox(width: 8),
         IconButton.filled(
-          tooltip: '질문 보내기',
+          tooltip: context.t('chat.send'),
           onPressed: _controller.loading ? null : _send,
           icon: const Icon(Icons.send),
         ),

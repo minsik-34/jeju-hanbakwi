@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../brand.dart';
+import '../i18n/i18n.dart';
 import '../theme.dart';
+import '../widgets/language_menu.dart';
 import 'explore_screen.dart';
 import 'home_screen.dart';
 import 'chat_screen.dart';
@@ -13,26 +15,35 @@ import 'planner_screen.dart';
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key});
 
-  // 순서는 ShellController 의 탭 번호와 같습니다.
+  // 순서는 ShellController 의 탭 번호와 같습니다. label 은 번역 키입니다.
   static const _tabs = [
-    (icon: Icons.home_outlined, selected: Icons.home, label: '홈'),
-    (icon: Icons.explore_outlined, selected: Icons.explore, label: '탐색'),
+    (icon: Icons.home_outlined, selected: Icons.home, label: 'common.tabHome'),
+    (
+      icon: Icons.explore_outlined,
+      selected: Icons.explore,
+      label: 'common.tabExplore',
+    ),
     (
       icon: Icons.auto_awesome_outlined,
       selected: Icons.auto_awesome,
-      label: 'AI 플래너',
+      label: 'common.tabPlanner',
     ),
     (
       icon: Icons.chat_bubble_outline,
       selected: Icons.chat_bubble,
-      label: Brand.chatTab,
+      label: 'common.tabChat',
     ),
-    (icon: Icons.wine_bar_outlined, selected: Icons.wine_bar, label: '술 · 특산품'),
+    (
+      icon: Icons.wine_bar_outlined,
+      selected: Icons.wine_bar,
+      label: 'common.tabLocal',
+    ),
   ];
 
   @override
   Widget build(BuildContext context) {
     final shell = AppScope.of(context).shell;
+    final language = LanguageScope.maybeOf(context);
     return ListenableBuilder(
       listenable: shell,
       builder: (context, _) {
@@ -67,12 +78,23 @@ class HomeShell extends StatelessWidget {
                       ),
                     ),
                   ),
+                  trailing: language == null
+                      ? null
+                      : Expanded(
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: LanguageMenu(controller: language),
+                            ),
+                          ),
+                        ),
                   destinations: [
                     for (final t in _tabs)
                       NavigationRailDestination(
                         icon: Icon(t.icon),
                         selectedIcon: Icon(t.selected),
-                        label: Text(t.label),
+                        label: Text(context.t(t.label)),
                       ),
                   ],
                 ),
@@ -83,7 +105,18 @@ class HomeShell extends StatelessWidget {
           );
         }
         return Scaffold(
-          body: body,
+          // 좁은 화면: 언어 버튼을 오른쪽 위에 띄웁니다.
+          body: Stack(
+            children: [
+              body,
+              if (language != null)
+                Positioned(
+                  top: 0,
+                  right: 8,
+                  child: SafeArea(child: LanguageMenu(controller: language)),
+                ),
+            ],
+          ),
           bottomNavigationBar: DecoratedBox(
             decoration: const BoxDecoration(
               border: Border(top: BorderSide(color: AppColors.line)),
@@ -98,7 +131,7 @@ class HomeShell extends StatelessWidget {
                     NavigationDestination(
                       icon: Icon(t.icon),
                       selectedIcon: Icon(t.selected),
-                      label: t.label,
+                      label: context.t(t.label),
                     ),
                 ],
               ),

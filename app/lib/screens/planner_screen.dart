@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../controllers/planner_controller.dart';
+import '../i18n/i18n.dart';
 import '../models/plan.dart';
 import '../models/spot.dart';
 import '../theme.dart';
@@ -16,13 +17,20 @@ class PlannerScreen extends StatefulWidget {
 }
 
 class _PlannerScreenState extends State<PlannerScreen> {
-  static const _companions = ['혼자', '친구', '연인', '아이와', '부모님'];
+  // 값은 서버로 보내는 한국어 그대로, 화면에 보이는 이름만 번역합니다.
+  static const _companions = [
+    ('혼자', 'planner.companionAlone'),
+    ('친구', 'planner.companionFriends'),
+    ('연인', 'planner.companionCouple'),
+    ('아이와', 'planner.companionKids'),
+    ('부모님', 'planner.companionParents'),
+  ];
   // 내 주제(술 · 특산품)를 일정에 넣는 선택 칸. 서버가 DB 의 양조장 · 시장만 넣습니다.
   static const _includes = [
-    ('brewery', '🍶 양조장 들르기'),
-    ('season', '🍊 제철 특산품 맛보기'),
+    ('brewery', 'planner.incBrewery'),
+    ('season', 'planner.incSeason'),
   ];
-  static const _examples = ['비 오는 날 실내 위주', '부모님과 많이 걷지 않는 코스', '아이와 바다·체험 여행'];
+  static const _examples = ['planner.ex1', 'planner.ex2', 'planner.ex3'];
 
   final _message = TextEditingController();
   late final PlannerController _controller;
@@ -53,6 +61,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
     companions: _companion.isEmpty ? null : _companion,
     startDate: _startDate,
     include: _include.toList(),
+    lang: context.lang,
   );
 
   @override
@@ -69,11 +78,14 @@ class _PlannerScreenState extends State<PlannerScreen> {
               _requestForm(),
               if (_controller.loading) ...[
                 const SizedBox(height: 12),
-                const LoadingView(message: '제주 여행 일정을 짜고 있어요...'),
+                LoadingView(message: context.t('planner.loading')),
               ],
               if (_controller.error != null) ...[
                 const SizedBox(height: 12),
-                ErrorView(message: _controller.error!, onRetry: _submit),
+                ErrorView(
+                  message: context.tx(_controller.error!),
+                  onRetry: _submit,
+                ),
               ],
               if (_controller.result case final result?) ...[
                 const SizedBox(height: 20),
@@ -96,13 +108,13 @@ class _PlannerScreenState extends State<PlannerScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
-            Icon(Icons.auto_awesome, color: AppColors.primary),
-            SizedBox(width: 8),
+            const Icon(Icons.auto_awesome, color: AppColors.primary),
+            const SizedBox(width: 8),
             Text(
-              '제주 여행 길잡이',
-              style: TextStyle(
+              context.t('planner.guide'),
+              style: const TextStyle(
                 color: AppColors.primaryDark,
                 fontWeight: FontWeight.w700,
               ),
@@ -111,15 +123,15 @@ class _PlannerScreenState extends State<PlannerScreen> {
         ),
         const SizedBox(height: 10),
         Text(
-          'AI 플래너',
+          context.t('planner.title'),
           style: Theme.of(
             context,
           ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 6),
-        const Text(
-          '원하는 여행을 적으면 제주에 등록된 장소만 골라 일정을 만들어 드려요.',
-          style: TextStyle(color: AppColors.muted, height: 1.5),
+        Text(
+          context.t('planner.intro'),
+          style: const TextStyle(color: AppColors.muted, height: 1.5),
         ),
       ],
     ),
@@ -137,17 +149,17 @@ class _PlannerScreenState extends State<PlannerScreen> {
             maxLines: 5,
             maxLength: 500,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: '어떤 여행을 원하세요?',
-              hintText: '예: 부모님과 많이 걷지 않고 바다를 보고 싶어요',
+            decoration: InputDecoration(
+              labelText: context.t('planner.msgLabel'),
+              hintText: context.t('planner.msgHint'),
               alignLabelWithHint: true,
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            '며칠 일정인가요?',
-            style: TextStyle(fontWeight: FontWeight.w700),
+          Text(
+            context.t('planner.daysQ'),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -155,25 +167,25 @@ class _PlannerScreenState extends State<PlannerScreen> {
             children: [
               for (var day = 1; day <= 3; day++)
                 ChoiceChip(
-                  label: Text('$day일'),
+                  label: Text(context.t('planner.daysN', params: {'day': day})),
                   selected: _days == day,
                   onSelected: (_) => setState(() => _days = day),
                 ),
             ],
           ),
           const SizedBox(height: 16),
-          const Text(
-            '누구와 가나요? · 선택',
-            style: TextStyle(fontWeight: FontWeight.w700),
+          Text(
+            context.t('planner.withWho'),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 4,
             children: [
-              for (final companion in _companions)
+              for (final (companion, labelKey) in _companions)
                 ChoiceChip(
-                  label: Text(companion),
+                  label: Text(context.t(labelKey)),
                   selected: _companion == companion,
                   onSelected: (_) => setState(
                     () => _companion = _companion == companion ? '' : companion,
@@ -182,18 +194,18 @@ class _PlannerScreenState extends State<PlannerScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          const Text(
-            '술 · 특산품도 넣을까요? · 선택',
-            style: TextStyle(fontWeight: FontWeight.w700),
+          Text(
+            context.t('planner.includeQ'),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 4,
             children: [
-              for (final (value, label) in _includes)
+              for (final (value, labelKey) in _includes)
                 FilterChip(
-                  label: Text(label),
+                  label: Text(context.t(labelKey)),
                   selected: _include.contains(value),
                   onSelected: (on) => setState(
                     () => on ? _include.add(value) : _include.remove(value),
@@ -202,11 +214,11 @@ class _PlannerScreenState extends State<PlannerScreen> {
             ],
           ),
           if (_include.contains('brewery'))
-            const Padding(
-              padding: EdgeInsets.only(top: 4),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
               child: Text(
-                '방문 · 시음 여부는 가기 전에 확인하고, 술을 마신 날에는 운전하지 마세요.',
-                style: TextStyle(color: AppColors.muted, fontSize: 12),
+                context.t('planner.breweryNote'),
+                style: const TextStyle(color: AppColors.muted, fontSize: 12),
               ),
             ),
           const SizedBox(height: 16),
@@ -214,7 +226,9 @@ class _PlannerScreenState extends State<PlannerScreen> {
             onPressed: _chooseDate,
             icon: const Icon(Icons.calendar_today_outlined, size: 18),
             label: Text(
-              _startDate == null ? '시작 날짜 선택 · 선택' : _formatDate(_startDate!),
+              _startDate == null
+                  ? context.t('planner.pickDate')
+                  : _formatDate(_startDate!),
             ),
           ),
           if (_startDate != null)
@@ -222,7 +236,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: () => setState(() => _startDate = null),
-                child: const Text('날짜 지우기'),
+                child: Text(context.t('planner.clearDate')),
               ),
             ),
           const SizedBox(height: 8),
@@ -231,22 +245,27 @@ class _PlannerScreenState extends State<PlannerScreen> {
                 ? null
                 : _submit,
             icon: const Icon(Icons.auto_awesome),
-            label: Text(_controller.loading ? '일정을 만드는 중...' : '일정 만들기'),
+            label: Text(
+              context.t(
+                _controller.loading ? 'planner.submitting' : 'planner.submit',
+              ),
+            ),
           ),
           const SizedBox(height: 10),
-          const Text(
-            '예시를 눌러 빠르게 시작해 보세요',
-            style: TextStyle(color: AppColors.muted, fontSize: 12),
+          Text(
+            context.t('planner.exampleHint'),
+            style: const TextStyle(color: AppColors.muted, fontSize: 12),
           ),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
             runSpacing: 4,
             children: [
-              for (final example in _examples)
+              for (final exampleKey in _examples)
                 ActionChip(
-                  label: Text(example),
-                  onPressed: () => setState(() => _message.text = example),
+                  label: Text(context.t(exampleKey)),
+                  onPressed: () =>
+                      setState(() => _message.text = context.t(exampleKey)),
                 ),
             ],
           ),
@@ -279,17 +298,23 @@ class _PlannerScreenState extends State<PlannerScreen> {
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        '여행 일정',
-                        style: TextStyle(
+                        context.t('planner.result'),
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
                     Chip(
-                      label: Text(result.mode == 'ai' ? 'AI 맞춤 추천' : '간단 추천'),
+                      label: Text(
+                        context.t(
+                          result.mode == 'ai'
+                              ? 'planner.modeAi'
+                              : 'planner.modeSimple',
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -324,7 +349,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
               ),
               const SizedBox(width: 8),
               Text(
-                '${day.day}일 차',
+                context.t('planner.dayN', params: {'day': day.day}),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               if (day.date != null) ...[
@@ -345,11 +370,11 @@ class _PlannerScreenState extends State<PlannerScreen> {
           ),
         ),
         if (day.items.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(16),
+          Padding(
+            padding: const EdgeInsets.all(16),
             child: Text(
-              '등록된 장소가 없어요',
-              style: TextStyle(color: AppColors.muted),
+              context.t('planner.noPlaces'),
+              style: const TextStyle(color: AppColors.muted),
             ),
           )
         else
@@ -391,7 +416,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                 borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
               child: Text(
-                item.time,
+                context.tx(item.time),
                 style: const TextStyle(
                   color: AppColors.secondary,
                   fontSize: 12,
@@ -424,6 +449,8 @@ class _PlannerScreenState extends State<PlannerScreen> {
     );
   }
 
-  String _formatDate(DateTime date) =>
-      '${date.year}년 ${date.month}월 ${date.day}일';
+  String _formatDate(DateTime date) => context.t(
+    'planner.date',
+    params: {'year': date.year, 'month': date.month, 'day': date.day},
+  );
 }

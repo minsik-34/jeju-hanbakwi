@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
-import '../brand.dart';
+import '../i18n/i18n.dart';
 import '../controllers/explore_controller.dart';
 import '../models/spot.dart';
 import '../spots.dart';
@@ -84,11 +84,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('탐색', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          Text(context.t('explore.title'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
-          SearchPill(controller: _search, hint: Brand.searchHint, onSubmitted: c.search),
+          SearchPill(controller: _search, hint: context.t('home.searchHint'), onSubmitted: c.search),
           const SizedBox(height: 12),
-          ChipRow(labels: themes, selected: c.theme, onSelect: c.toggleTheme),
+          ChipRow(labels: themes, display: context.tx, selected: c.theme, onSelect: c.toggleTheme),
         ],
       ),
     );
@@ -99,7 +99,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     if (c.loading) return const LoadingView();
     if (c.error != null) return ErrorView(message: c.error!, onRetry: c.load);
     final spots = c.visible;
-    if (spots.isEmpty) return const EmptyView(message: '조건에 맞는 장소가 없어요', hint: '검색어나 테마를 바꿔 보세요.');
+    if (spots.isEmpty) return EmptyView(message: context.t('explore.empty'), hint: context.t('explore.emptyHint'));
     return Column(
       children: [
         Padding(
@@ -108,15 +108,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
             children: [
               Expanded(
                 child: Text(
-                  '총 ${spots.length}곳',
+                  context.t('explore.total', params: {'n': spots.length}),
                   style: const TextStyle(color: AppColors.muted),
                 ),
               ),
               SegmentedButton<bool>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: false, label: Text('목록'), icon: Icon(Icons.list)),
-                  ButtonSegment(value: true, label: Text('지도'), icon: Icon(Icons.map_outlined)),
+                segments: [
+                  ButtonSegment(value: false, label: Text(context.t('explore.list')), icon: const Icon(Icons.list)),
+                  ButtonSegment(value: true, label: Text(context.t('explore.map')), icon: const Icon(Icons.map_outlined)),
                 ],
                 selected: {_showMap},
                 onSelectionChanged: (selection) => setState(() => _showMap = selection.single),

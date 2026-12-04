@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../controllers/loader.dart';
+import '../i18n/i18n.dart';
 import '../models/spot.dart';
 import '../theme.dart';
 import '../widgets/spot_card.dart';
@@ -66,7 +67,7 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
                 if (loader.error != null) return ErrorView(message: loader.error!, onRetry: loader.load);
                 final spot = loader.data;
                 if (spot == null) {
-                  return const EmptyView(message: '이 장소를 찾을 수 없어요', hint: '번호가 틀렸거나 사라진 장소일 수 있어요.');
+                  return EmptyView(message: context.t('explore.notFound'), hint: context.t('explore.notFoundHint'));
                 }
                 return _content(spot);
               },
@@ -96,14 +97,14 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                '사진: ${spot.imageCredit!.trim()}',
+                context.t('explore.photoCredit', params: {'credit': spot.imageCredit!.trim()}),
                 style: const TextStyle(fontSize: 12, color: AppColors.muted),
               ),
             ),
           const SizedBox(height: 16),
           Row(
             children: [
-              Text('${spot.category} · ${spot.area}', style: const TextStyle(color: AppColors.muted)),
+              Text('${context.tx(spot.category)} · ${context.tx(spot.area)}', style: const TextStyle(color: AppColors.muted)),
               const SizedBox(width: 8),
               IndoorBadge(indoor: spot.indoor),
             ],
@@ -120,7 +121,7 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
               children: [
                 for (final tag in spot.themeTags)
                   ActionChip(
-                    label: Text('#$tag'),
+                    label: Text('#${context.tx(tag)}'),
                     labelStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 13, color: AppColors.secondary),
                     visualDensity: VisualDensity.compact,
                     onPressed: () => _searchTheme(tag),

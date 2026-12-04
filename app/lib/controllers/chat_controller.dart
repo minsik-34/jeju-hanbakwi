@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 
 import '../api/api_client.dart';
 import '../auth/chat_auth.dart';
+import '../i18n/i18n.dart';
+import '../i18n/lang_hint.dart';
 import '../models/chat.dart';
 
 class ChatController extends ChangeNotifier {
@@ -32,7 +34,11 @@ class ChatController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> send(String content, {String? personalApiKey}) async {
+  Future<void> send(
+    String content, {
+    String? personalApiKey,
+    AppLang lang = AppLang.ko,
+  }) async {
     final question = content.trim();
     if (loading || question.isEmpty) return;
     await _ask(
@@ -41,16 +47,25 @@ class ChatController extends ChangeNotifier {
         ChatTurn(role: 'user', content: question),
       ].take(10).toList(),
       personalApiKey: personalApiKey,
+      lang: lang,
     );
   }
 
-  Future<void> retry({String? personalApiKey}) async {
+  Future<void> retry({String? personalApiKey, AppLang lang = AppLang.ko}) async {
     if (!loading && messages.isNotEmpty && messages.last.role == 'user') {
-      await _ask(messages.take(10).toList(), personalApiKey: personalApiKey);
+      await _ask(
+        messages.take(10).toList(),
+        personalApiKey: personalApiKey,
+        lang: lang,
+      );
     }
   }
 
-  Future<void> _ask(List<ChatTurn> history, {String? personalApiKey}) async {
+  Future<void> _ask(
+    List<ChatTurn> history, {
+    String? personalApiKey,
+    AppLang lang = AppLang.ko,
+  }) async {
     final accessToken = _auth.accessToken;
     if (accessToken == null) {
       error = 'Google 로그인 후 상담을 이용해 주세요.';
@@ -66,7 +81,7 @@ class ChatController extends ChangeNotifier {
 
     try {
       final result = await _api.sendChatMessage(
-        messages: history,
+        messages: _withHint(history, lang),
         accessToken: accessToken,
         personalApiKey: personalApiKey,
       );
@@ -87,5 +102,17 @@ class ChatController extends ChangeNotifier {
       loading = false;
       notifyListeners();
     }
+  }
+
+  /// 답 언어 안내는 서버로 보내는 마지막 사용자 글에만 붙입니다. messages(화면 · 저장)는 그대로 둡니다.
+  List<ChatTurn> _withHint(List<ChatTurn> history, AppLang lang) {
+    final hint = langHint(lang);
+    if (hint.isEmpty || history.isEmpty || history.last.role != 'user') {
+      return history;
+    }
+    return [
+      ...history.take(history.length - 1),
+      ChatTurn(role: 'user', content: '${history.last.content}$hint'),
+    ];
   }
 }

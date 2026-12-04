@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../i18n/i18n.dart';
 import '../theme.dart';
 
 /// 불러오는 중. 화면 전체에도, 한 부분(섹션) 안에도 씁니다.
@@ -18,7 +19,7 @@ class LoadingView extends StatelessWidget {
             const CircularProgressIndicator(),
             if (message != null) ...[
               const SizedBox(height: 16),
-              Text(message!, style: const TextStyle(color: AppColors.muted)),
+              Text(context.tx(message!), style: const TextStyle(color: AppColors.muted)),
             ],
           ],
         ),
@@ -43,9 +44,9 @@ class ErrorView extends StatelessWidget {
           children: [
             const Icon(Icons.cloud_off, size: 48, color: AppColors.muted),
             const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
+            Text(context.tx(message), textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            FilledButton(onPressed: onRetry, child: const Text('다시 시도')),
+            FilledButton(onPressed: onRetry, child: Text(context.t('common.retry'))),
           ],
         ),
       ),
@@ -71,14 +72,14 @@ class EmptyView extends StatelessWidget {
             Icon(icon, size: 48, color: AppColors.muted),
             const SizedBox(height: 12),
             Text(
-              message,
+              context.tx(message),
               textAlign: TextAlign.center,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             if (hint != null) ...[
               const SizedBox(height: 4),
               Text(
-                hint!,
+                context.tx(hint!),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AppColors.muted),
               ),
@@ -129,7 +130,7 @@ class SearchPill extends StatelessWidget {
           child: FilledButton(
             style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16))),
             onPressed: () => onSubmitted(controller.text.trim()),
-            child: const Text('검색'),
+            child: Text(context.t('explore.search')),
           ),
         ),
       ),

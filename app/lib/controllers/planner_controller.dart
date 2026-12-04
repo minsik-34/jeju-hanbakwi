@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 import '../api/api_client.dart';
+import '../i18n/i18n.dart';
+import '../i18n/lang_hint.dart';
 import '../models/plan.dart';
 import 'safe_notifier.dart';
 
@@ -18,6 +20,7 @@ class PlannerController extends ChangeNotifier with SafeNotifier {
     String? companions,
     DateTime? startDate,
     List<String> include = const [],
+    AppLang lang = AppLang.ko,
   }) async {
     if (loading) return;
     loading = true;
@@ -27,7 +30,8 @@ class PlannerController extends ChangeNotifier with SafeNotifier {
 
     try {
       result = await _api.createPlan(
-        message: message,
+        // 안내 글은 서버로 보내는 요청에만 붙입니다(화면 · 저장 글에는 없음).
+        message: '$message${langHint(lang)}',
         days: days,
         companions: companions,
         startDate: startDate,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../i18n/i18n.dart';
 import '../local.dart';
 import '../theme.dart';
 
@@ -56,10 +57,10 @@ class _BreweryMapViewState extends State<BreweryMapView> {
   Widget build(BuildContext context) {
     final pins = widget.pins;
     if (pins.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
-          '지도에 표시할 위치 정보가 없어요',
-          style: TextStyle(color: AppColors.muted),
+          context.t('local.mapEmpty'),
+          style: const TextStyle(color: AppColors.muted),
         ),
       );
     }
@@ -86,7 +87,7 @@ class _BreweryMapViewState extends State<BreweryMapView> {
                   width: 44,
                   height: 48,
                   child: Tooltip(
-                    message: '${pin.name} (대략의 위치)',
+                    message: context.t('local.pinTooltip', params: {'name': pin.name}),
                     child: Icon(
                       Icons.location_pin,
                       // 고른 술과 상관없는 양조장은 흐리게
@@ -94,7 +95,7 @@ class _BreweryMapViewState extends State<BreweryMapView> {
                           ? AppColors.primary
                           : AppColors.primary.withValues(alpha: 0.35),
                       size: 40,
-                      semanticLabel: '${pin.name} 위치',
+                      semanticLabel: context.t('local.pinLabel', params: {'name': pin.name}),
                     ),
                   ),
                 ),

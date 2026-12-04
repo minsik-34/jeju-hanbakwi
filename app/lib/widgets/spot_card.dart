@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../i18n/i18n.dart';
 import '../models/spot.dart';
 import '../theme.dart';
 import 'spot_image.dart';
@@ -10,7 +11,7 @@ class IndoorBadge extends StatelessWidget {
   final bool indoor;
 
   @override
-  Widget build(BuildContext context) => Pill(indoor ? '실내' : '실외');
+  Widget build(BuildContext context) => Pill(context.t(indoor ? 'explore.indoor' : 'explore.outdoor'));
 }
 
 /// 작은 알약 뱃지(틸 글자). 실내/실외 · 어울리는 음식 등에 씁니다.
@@ -68,7 +69,7 @@ class SpotCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            '${spot.category} · ${spot.area}',
+                            '${context.tx(spot.category)} · ${context.tx(spot.area)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
-import '../brand.dart';
+import '../i18n/i18n.dart';
 import '../controllers/loader.dart';
 import '../local.dart' as local;
 import '../models/local.dart';
@@ -68,12 +68,13 @@ class _HomeScreenState extends State<HomeScreen> {
               _plannerLink(shell),
               const SizedBox(height: 24),
               Text(
-                '테마로 찾기',
+                context.t('home.themeTitle'),
                 style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 12),
               ChipRow(
                 labels: themes,
+                display: context.tx,
                 onSelect: (theme) => shell.goExplore(theme: theme),
               ),
               const SizedBox(height: 28),
@@ -81,7 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      '지금 가기 좋은 곳',
+                      context.t('home.nowTitle'),
                       style: text.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -89,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   TextButton(
                     onPressed: () => shell.goExplore(),
-                    child: const Text('전체 보기'),
+                    child: Text(context.t('home.viewAll')),
                   ),
                 ],
               ),
@@ -168,7 +169,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      Brand.tagline,
+                      context.t('home.tagline'),
                       style: const TextStyle(
                         color: AppColors.primaryDark,
                         fontSize: 13,
@@ -177,7 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      Brand.greeting,
+                      context.t('home.greeting'),
                       style: text.headlineSmall?.copyWith(
                         height: 1.2,
                         fontWeight: FontWeight.w800,
@@ -204,9 +205,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
-            '오늘의 날씨부터 숨은 명소까지, 내 취향에 맞는 제주를 찾아보세요.',
-            style: TextStyle(
+          Text(
+            context.t('home.heroDesc'),
+            style: const TextStyle(
               color: AppColors.muted,
               height: 1.45,
               fontSize: 13,
@@ -215,7 +216,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 18),
           SearchPill(
             controller: _search,
-            hint: Brand.searchHint,
+            hint: context.t('home.searchHint'),
             onSubmitted: (q) => shell.goExplore(q: q),
           ),
         ],
@@ -247,13 +248,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'AI에게 일정 맡기기',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                    context.t('home.plannerTitle'),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
-                    '여행 스타일에 맞는 코스를 만들어 드려요',
-                    style: TextStyle(color: AppColors.muted, fontSize: 12),
+                    context.t('home.plannerDesc'),
+                    style: const TextStyle(color: AppColors.muted, fontSize: 12),
                   ),
                 ],
               ),
@@ -273,7 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final spots = (_spots.data ?? const <Spot>[])
         .take(HomeScreen.recommendCount)
         .toList();
-    if (spots.isEmpty) return const EmptyView(message: '아직 보여 드릴 곳이 없어요');
+    if (spots.isEmpty) return EmptyView(message: context.t('home.noSpots'));
     return SizedBox(
       height: SpotCard.height,
       child: ListView.separated(
@@ -315,32 +316,32 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${local.currentMonth()}월의 제주 발견',
+                      context.t('home.seasonTitle', params: {'month': local.currentMonth()}),
                       style: text.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      '이번 달에 만나는 꽃과 제철 특산품',
-                      style: TextStyle(color: AppColors.muted, fontSize: 12),
+                    Text(
+                      context.t('home.seasonDesc'),
+                      style: const TextStyle(color: AppColors.muted, fontSize: 12),
                     ),
                   ],
                 ),
               ),
               TextButton(
                 onPressed: () => shell.goTab(ShellController.localTab),
-                child: const Text('더 보기'),
+                child: Text(context.t('home.more')),
               ),
             ],
           ),
           const SizedBox(height: 8),
           if (_season.loading)
-            const LoadingView(message: '이번 달의 제주를 살펴보는 중이에요...')
+            LoadingView(message: context.t('home.seasonLoading'))
           else if (_season.error != null)
             ErrorView(message: _season.error!, onRetry: _season.load)
           else if (season == null || season.isEmpty)
-            const EmptyView(message: '이번 달에 소개할 계절 자료가 아직 없어요')
+            EmptyView(message: context.t('home.seasonEmpty'))
           else
             Wrap(
               spacing: 8,
@@ -348,13 +349,13 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 for (final flower in season.flowers.take(2))
                   _SeasonTile(
-                    label: '이번 달의 꽃',
+                    label: context.t('home.flowerLabel'),
                     name: flower.name,
                     detail: flower.story,
                   ),
                 for (final product in season.products.take(2))
                   _SeasonTile(
-                    label: '제철 특산품 · ${product.area}',
+                    label: context.t('home.productLabel', params: {'area': context.tx(product.area)}),
                     name: product.name,
                     detail: product.note,
                   ),

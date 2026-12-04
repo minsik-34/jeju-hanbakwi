@@ -5,6 +5,7 @@ import '../brand.dart';
 import '../auth/chat_auth.dart';
 import '../controllers/local_controller.dart';
 import '../controllers/local_favorites_controller.dart';
+import '../i18n/i18n.dart';
 import '../local.dart';
 import '../models/local.dart';
 import '../theme.dart';
@@ -27,8 +28,12 @@ class LocalScreen extends StatefulWidget {
 }
 
 class _LocalScreenState extends State<LocalScreen> {
-  static final _monthLabels = [for (final m in months) '$m월'];
-  static const _budgets = [('small', '3만 원 안쪽'), ('mid', '3~7만 원'), ('big', '7만 원 넘게')];
+  // 서버로 보내는 값(small · 부모님 등)은 그대로 두고, 화면에 보이는 글만 번역합니다.
+  static const _budgets = [
+    ('small', 'local.budgetSmall'),
+    ('mid', 'local.budgetMid'),
+    ('big', 'local.budgetBig'),
+  ];
   static const _recipients = ['부모님', '친구', '동료', '아이'];
 
   late final LocalController _controller;
@@ -57,8 +62,12 @@ class _LocalScreenState extends State<LocalScreen> {
     if (_auth.accessToken == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('찜은 로그인한 뒤에 할 수 있어요.'),
-          action: SnackBarAction(label: '로그인하러 가기', onPressed: () => AppScope.of(context).shell.goTab(ShellController.chatTab)),
+          content: Text(context.t('local.favNeedLogin')),
+          action: SnackBarAction(
+            label: context.t('local.goLogin'),
+            onPressed: () =>
+                AppScope.of(context).shell.goTab(ShellController.chatTab),
+          ),
         ),
       );
       return;
@@ -80,7 +89,10 @@ class _LocalScreenState extends State<LocalScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final target = _visitKey.currentContext;
       if (target != null && target.mounted) {
-        Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 300));
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 300),
+        );
       }
     });
   }
@@ -95,50 +107,85 @@ class _LocalScreenState extends State<LocalScreen> {
           listenable: Listenable.merge([c.all, _favorites]),
           // ListView 대신 한 번에 다 그리는 Column 을 씁니다. 카드가 30장 남짓이라 부담이 없고,
           // ListView 는 화면 밖 아래쪽을 아직 만들지 않아 "양조장 부분으로 내려가기"가 동작하지 않습니다.
-          builder: (context, _) => SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  Brand.localTitle,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                // 기업의 조건: 학습용 표시와 음주 안내를 늘 맨 위에. 글은 서버가 보내 준 그대로 씁니다.
-                if (c.notice != null) ...[const SizedBox(height: 16), _Notice(c.notice!)],
-                if (_favorites.error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(_favorites.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                ],
-                const SizedBox(height: 28),
-                _heading('알기 — ${c.month}월의 꽃과 제철'),
-                ChipRow(
-                  labels: _monthLabels,
-                  selected: '${c.month}월',
-                  onSelect: (label) => c.setMonth(months[_monthLabels.indexOf(label)]),
-                ),
-                const SizedBox(height: 12),
-                _season(c),
-                const SizedBox(height: 28),
-                _heading('찾기 — 제주 전통주'),
-                _drinks(c),
-                const SizedBox(height: 28),
-                KeyedSubtree(key: _visitKey, child: _heading('경험하기 — 양조장${c.drink.isEmpty ? '' : ' (${c.drink})'}')),
-                if (c.drink.isNotEmpty)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: ActionChip(label: const Text('모든 양조장 보기'), onPressed: () => c.setDrink('')),
+          builder: (context, _) {
+            // 달은 바뀔 때마다 다시 그려야 하므로 builder 안에서 구합니다.
+            final monthLabels = [
+              for (final m in months) context.t('local.month.$m'),
+            ];
+            final monthName = context.t('local.month.${c.month}');
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    context.tx(Brand.localTitle),
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                _breweries(c),
-                const SizedBox(height: 28),
-                _heading('🎁 선물 고르기 — ${c.month}월'),
-                _giftHelper(c),
-              ],
-            ),
-          ),
+                  // 기업의 조건: 학습용 표시와 음주 안내를 늘 맨 위에. 글은 서버가 보내 준 그대로 씁니다.
+                  if (c.notice != null) ...[
+                    const SizedBox(height: 16),
+                    _Notice(c.notice!),
+                  ],
+                  if (_favorites.error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      context.tx(_favorites.error!),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 28),
+                  _heading(
+                    context.t('local.headKnow', params: {'month': monthName}),
+                  ),
+                  ChipRow(
+                    labels: monthLabels,
+                    selected: monthName,
+                    onSelect: (label) =>
+                        c.setMonth(months[monthLabels.indexOf(label)]),
+                  ),
+                  const SizedBox(height: 12),
+                  _season(c),
+                  const SizedBox(height: 28),
+                  _heading(context.t('local.headFind')),
+                  _drinks(c),
+                  const SizedBox(height: 28),
+                  KeyedSubtree(
+                    key: _visitKey,
+                    child: _heading(
+                      c.drink.isEmpty
+                          ? context.t('local.headVisit')
+                          : context.t(
+                              'local.headVisitDrink',
+                              params: {'drink': c.drink},
+                            ),
+                    ),
+                  ),
+                  if (c.drink.isNotEmpty)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: ActionChip(
+                          label: Text(context.t('local.showAllBreweries')),
+                          onPressed: () => c.setDrink(''),
+                        ),
+                      ),
+                    ),
+                  _breweries(c),
+                  const SizedBox(height: 28),
+                  _heading(
+                    context.t('local.headGift', params: {'month': monthName}),
+                  ),
+                  _giftHelper(c),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
@@ -146,35 +193,59 @@ class _LocalScreenState extends State<LocalScreen> {
 
   Widget _heading(String label) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: Text(label, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+    child: Text(
+      label,
+      style: Theme.of(
+        context,
+      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+    ),
   );
 
   Widget _season(LocalController c) {
     final s = c.season;
-    if (s.loading) return const LoadingView();
-    if (s.error != null) return ErrorView(message: s.error!, onRetry: s.load);
+    if (s.loading) return LoadingView(message: context.t('common.loading'));
+    if (s.error != null) {
+      return ErrorView(message: context.tx(s.error!), onRetry: s.load);
+    }
     final data = s.data;
     if (data == null || data.isEmpty) {
-      return EmptyView(message: '${c.month}월에 맞는 꽃과 특산품이 없어요', hint: '다른 달을 골라 보세요.');
+      return EmptyView(
+        message: context.t(
+          'local.emptySeason',
+          params: {'month': context.t('local.month.${c.month}')},
+        ),
+        hint: context.t('local.pickOtherMonth'),
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final f in data.flowers) _FlowerCard(f),
         for (final p in data.products)
-          _ProductCard(p, favorite: _favorites.isFavorite('product', p.id), onFavorite: () => _toggleFavorite('product', p.id)),
+          _ProductCard(
+            p,
+            favorite: _favorites.isFavorite('product', p.id),
+            onFavorite: () => _toggleFavorite('product', p.id),
+          ),
         if (data.products.any((p) => p.imageUrl != null))
-          const Text('사진은 그 지역에서 찍은 것이 아니라 같은 종류의 예시 사진입니다.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          Text(
+            context.t('local.photoNote'),
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
       ],
     );
   }
 
   Widget _drinks(LocalController c) {
     final d = c.drinks;
-    if (d.loading) return const LoadingView();
-    if (d.error != null) return ErrorView(message: d.error!, onRetry: d.load);
+    if (d.loading) return LoadingView(message: context.t('common.loading'));
+    if (d.error != null) {
+      return ErrorView(message: context.tx(d.error!), onRetry: d.load);
+    }
     final items = d.data?.items ?? const <Drink>[];
-    if (items.isEmpty) return const EmptyView(message: '아직 소개할 술이 없어요');
+    if (items.isEmpty) {
+      return EmptyView(message: context.t('local.emptyDrinks'));
+    }
     return Column(
       children: [
         for (final drink in items)
@@ -190,16 +261,27 @@ class _LocalScreenState extends State<LocalScreen> {
 
   Widget _breweries(LocalController c) {
     final b = c.breweries;
-    if (b.loading) return const LoadingView();
-    if (b.error != null) return ErrorView(message: b.error!, onRetry: b.load);
+    if (b.loading) return LoadingView(message: context.t('common.loading'));
+    if (b.error != null) {
+      return ErrorView(message: context.tx(b.error!), onRetry: b.load);
+    }
     final items = c.visibleBreweries;
     if (items.isEmpty) {
-      return EmptyView(message: c.drink.isEmpty ? '양조장 정보가 없어요' : '${c.drink}을(를) 빚는 곳을 찾지 못했어요');
+      return EmptyView(
+        message: c.drink.isEmpty
+            ? context.t('local.emptyBreweries')
+            : context.t('local.emptyBreweriesOf', params: {'drink': c.drink}),
+      );
     }
     return Column(
       children: [
         // 지도는 모든 양조장을 그리고, 고른 술을 빚는 곳으로 옮겨 갑니다.
-        SizedBox(height: 260, child: BreweryMapView(pins: breweryPins(b.data?.items ?? const [], c.drink))),
+        SizedBox(
+          height: 260,
+          child: BreweryMapView(
+            pins: breweryPins(b.data?.items ?? const [], c.drink),
+          ),
+        ),
         const SizedBox(height: 12),
         for (final brewery in items) _BreweryCard(brewery),
       ],
@@ -216,8 +298,12 @@ class _LocalScreenState extends State<LocalScreen> {
           spacing: 8,
           runSpacing: 4,
           children: [
-            for (final (value, label) in _budgets)
-              ChoiceChip(label: Text(label), selected: c.giftBudget == value, onSelected: (_) => c.setGift(budget: value)),
+            for (final (value, key) in _budgets)
+              ChoiceChip(
+                label: Text(context.t(key)),
+                selected: c.giftBudget == value,
+                onSelected: (_) => c.setGift(budget: value),
+              ),
           ],
         ),
         Wrap(
@@ -225,7 +311,11 @@ class _LocalScreenState extends State<LocalScreen> {
           runSpacing: 4,
           children: [
             for (final r in _recipients)
-              ChoiceChip(label: Text(r), selected: c.giftRecipient == r, onSelected: (_) => c.setGift(recipient: r)),
+              ChoiceChip(
+                label: Text(context.tx(r)),
+                selected: c.giftRecipient == r,
+                onSelected: (_) => c.setGift(recipient: r),
+              ),
           ],
         ),
         CheckboxListTile(
@@ -233,25 +323,42 @@ class _LocalScreenState extends State<LocalScreen> {
           controlAffinity: ListTileControlAffinity.leading,
           value: c.giftDrink,
           onChanged: (on) => c.setGift(drink: on ?? false),
-          title: const Text('전통주도 함께 (만 19세 이상에게만)', style: TextStyle(fontSize: 14)),
+          title: Text(
+            context.t('local.giftWithLiquor'),
+            style: const TextStyle(fontSize: 14),
+          ),
         ),
         if (g.loading)
-          const LoadingView()
+          LoadingView(message: context.t('common.loading'))
         else if (g.error != null)
-          ErrorView(message: g.error!, onRetry: g.load)
+          ErrorView(message: context.tx(g.error!), onRetry: g.load)
         else if (g.data != null) ...[
           if (g.data!.items.isEmpty)
-            const EmptyView(message: '고를 수 있는 선물이 없어요', hint: '다른 달을 골라 보세요.')
+            EmptyView(
+              message: context.t('local.emptyGift'),
+              hint: context.t('local.pickOtherMonth'),
+            )
           else
             for (final item in g.data!.items)
               _InfoCard(
                 children: [
-                  Text('${item.isDrink ? '🍶 전통주' : '🎁 특산품'} · ${item.kind}', style: _muted),
+                  Text(
+                    context.t(
+                      item.isDrink
+                          ? 'local.giftKindDrink'
+                          : 'local.giftKindProduct',
+                      params: {'kind': context.tx(item.kind)},
+                    ),
+                    style: _muted,
+                  ),
                   Text(item.name, style: _bold),
                   Text(item.reason, style: _muted),
                 ],
               ),
-          Text(g.data!.note, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+          Text(
+            g.data!.note,
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
         ],
       ],
     );
@@ -298,16 +405,35 @@ class _InfoCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: SizedBox(
         width: double.infinity,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: children),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: children,
+        ),
       ),
     );
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Card(
-        child: top == null ? body : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [top!, body]),
+        child: top == null
+            ? body
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [top!, body],
+              ),
       ),
     );
   }
+}
+
+/// 제철 달 글. 한국어는 "12 · 1 · 2월" 모양을 그대로 두려고 formatMonths 를 쓰고,
+/// 다른 언어는 달 이름(Dec · Jan)을 이어 붙입니다. 열두 달 모두면 "연중".
+String _monthsText(BuildContext context, List<int> list) {
+  if (list.isEmpty) return '';
+  if (context.lang == AppLang.ko) return formatMonths(list);
+  if (months.every(list.contains)) return context.t('local.yearRound');
+  final names = list.map((m) => context.t('local.month.$m')).join(' · ');
+  return context.t('local.monthsList', params: {'months': names});
 }
 
 const _bold = TextStyle(fontWeight: FontWeight.w700, fontSize: 16);
@@ -322,7 +448,13 @@ class _FlowerCard extends StatelessWidget {
   Widget build(BuildContext context) => _InfoCard(
     children: [
       Text('🌼 ${flower.name}', style: _bold),
-      Text('피는 달 ${formatMonths(flower.months)}', style: _muted),
+      Text(
+        context.t(
+          'local.bloomMonths',
+          params: {'months': _monthsText(context, flower.months)},
+        ),
+        style: _muted,
+      ),
       Text(flower.story, style: _body),
     ],
   );
@@ -330,7 +462,11 @@ class _FlowerCard extends StatelessWidget {
 
 /// 카드 오른쪽 위의 ♡. 찜했으면 꽉 찬 하트.
 class _FavoriteButton extends StatelessWidget {
-  const _FavoriteButton({required this.name, required this.favorite, required this.onPressed});
+  const _FavoriteButton({
+    required this.name,
+    required this.favorite,
+    required this.onPressed,
+  });
   final String name;
   final bool favorite;
   final VoidCallback onPressed;
@@ -338,14 +474,24 @@ class _FavoriteButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
     visualDensity: VisualDensity.compact,
-    tooltip: favorite ? '$name 찜 빼기' : '$name 찜하기',
+    tooltip: context.t(
+      favorite ? 'local.favRemove' : 'local.favAdd',
+      params: {'name': name},
+    ),
     onPressed: onPressed,
-    icon: Icon(favorite ? Icons.favorite : Icons.favorite_border, color: AppColors.primary),
+    icon: Icon(
+      favorite ? Icons.favorite : Icons.favorite_border,
+      color: AppColors.primary,
+    ),
   );
 }
 
 class _ProductCard extends StatelessWidget {
-  const _ProductCard(this.product, {required this.favorite, required this.onFavorite});
+  const _ProductCard(
+    this.product, {
+    required this.favorite,
+    required this.onFavorite,
+  });
   final Product product;
   final bool favorite;
   final VoidCallback onFavorite;
@@ -355,31 +501,50 @@ class _ProductCard extends StatelessWidget {
     final credit = product.imageCredit?.trim() ?? '';
     return _InfoCard(
       // 사진은 카드 위쪽 끝까지 붙여 보여 줍니다(웹과 같은 모양).
-      top: product.imageUrl == null ? null : NetworkPhoto(url: product.imageUrl, height: 180),
+      top: product.imageUrl == null
+          ? null
+          : NetworkPhoto(url: product.imageUrl, height: 180),
       children: [
         Row(
           children: [
-            Expanded(child: Text('${product.kind} · ${product.area}', style: _muted)),
-            Text(formatMonths(product.months), style: _muted),
+            Expanded(
+              child: Text(
+                '${context.tx(product.kind)} · ${product.area}',
+                style: _muted,
+              ),
+            ),
+            Text(_monthsText(context, product.months), style: _muted),
           ],
         ),
         Row(
           children: [
             Expanded(child: Text(product.name, style: _bold)),
-            _FavoriteButton(name: product.name, favorite: favorite, onPressed: onFavorite),
+            _FavoriteButton(
+              name: product.name,
+              favorite: favorite,
+              onPressed: onFavorite,
+            ),
           ],
         ),
         Text(product.note, style: _muted),
         // 사진이 있을 때만 출처를 밝힙니다.
         if (product.imageUrl != null && credit.isNotEmpty)
-          Text('사진: $credit', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+          Text(
+            context.t('local.photoCredit', params: {'credit': credit}),
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
       ],
     );
   }
 }
 
 class _DrinkCard extends StatelessWidget {
-  const _DrinkCard(this.drink, {required this.onBreweries, required this.favorite, required this.onFavorite});
+  const _DrinkCard(
+    this.drink, {
+    required this.onBreweries,
+    required this.favorite,
+    required this.onFavorite,
+  });
   final Drink drink;
   final VoidCallback onBreweries;
   final bool favorite;
@@ -391,17 +556,33 @@ class _DrinkCard extends StatelessWidget {
       Row(
         children: [
           Expanded(child: Text(drink.name, style: _bold)),
-          Text(drink.kind, style: _muted),
-          _FavoriteButton(name: drink.name, favorite: favorite, onPressed: onFavorite),
+          Text(context.tx(drink.kind), style: _muted),
+          _FavoriteButton(
+            name: drink.name,
+            favorite: favorite,
+            onPressed: onFavorite,
+          ),
         ],
       ),
       Text(drink.story, style: _body),
-      Text('맛: ${drink.taste}', style: _muted),
-      Text('어울리는 음식: ${drink.pairing.join(', ')}', style: _muted),
+      Text(
+        context.t('local.taste', params: {'taste': drink.taste}),
+        style: _muted,
+      ),
+      Text(
+        context.t('local.pairing', params: {'foods': drink.pairing.join(', ')}),
+        style: _muted,
+      ),
       TextButton(
-        style: TextButton.styleFrom(foregroundColor: AppColors.secondary, padding: EdgeInsets.zero),
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.secondary,
+          padding: EdgeInsets.zero,
+        ),
         onPressed: onBreweries,
-        child: const Text('이 술을 빚는 곳 보기 →', style: TextStyle(fontWeight: FontWeight.w700)),
+        child: Text(
+          context.t('local.seeBreweries'),
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
       ),
     ],
   );
@@ -420,7 +601,15 @@ class _BreweryCard extends StatelessWidget {
           const Icon(Icons.place_outlined, size: 16, color: AppColors.muted),
           const SizedBox(width: 4),
           // 위치는 대략이라 동네 이름까지만 보여 줍니다.
-          Expanded(child: Text('${brewery.area} ${brewery.town} (대략의 위치)', style: _muted)),
+          Expanded(
+            child: Text(
+              context.t(
+                'local.approxPlace',
+                params: {'area': brewery.area, 'town': brewery.town},
+              ),
+              style: _muted,
+            ),
+          ),
         ],
       ),
       Text(brewery.drinks.join(' · '), style: _body),
