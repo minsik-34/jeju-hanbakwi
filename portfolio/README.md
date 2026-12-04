@@ -2,7 +2,7 @@
 
 | 파일 | 내용 | 상태 |
 |---|---|---|
-| `jeju_portfolio.pptx` | 포트폴리오 PPT | ⏳ 만든 파일을 이 이름으로 넣어 주세요 |
+| `jeju_portfolio.pptx` | 포트폴리오 PPT — 문제, 기능, 화면, 구조, AI 상담과 동의, 테스트, 배운 점 (10장) | ✅ |
 | `jeju_intro.mp4` | 기능 소개 영상 | ⏳ 만든 파일을 이 이름으로 넣어 주세요 |
 | `qr_web.png` | 배포 웹(<https://my-jeju-web.vercel.app>)으로 가는 QR 코드 | ✅ |
 

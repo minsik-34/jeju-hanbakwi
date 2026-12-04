@@ -33,7 +33,7 @@
 
 | 번호 | 무엇 | 어디 |
 |---|---|---|
-| 1 | 포트폴리오 PPT | [portfolio/jeju_portfolio.pptx](portfolio/jeju_portfolio.pptx) ⏳ 파일을 넣을 자리 |
+| 1 | 포트폴리오 PPT | [portfolio/jeju_portfolio.pptx](portfolio/jeju_portfolio.pptx) (10장, 받아서 PowerPoint 로 열기) |
 | 2 | 기능 소개 영상 | [portfolio/jeju_intro.mp4](portfolio/jeju_intro.mp4) ⏳ 파일을 넣을 자리 |
 | 3 | Vercel 배포 주소 | 웹 <https://my-jeju-web.vercel.app> · 서버 <https://my-jeju-api.vercel.app/docs> |
 | 4 | 웹 주소 QR 코드 | [portfolio/qr_web.png](portfolio/qr_web.png) |
