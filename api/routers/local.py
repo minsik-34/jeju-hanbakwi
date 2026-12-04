@@ -7,8 +7,9 @@ from fastapi import APIRouter, Depends, Query
 
 from constants import LOCAL_NOTICE
 from repo import get_repo
-from schemas import BreweryList, DrinkList, ProductList, Season
-from services.local_topic import breweries_for, in_month
+from schemas import BreweryList, DrinkList, GiftList, ProductList, Season
+from services.gift import Budget, Recipient, pick_gifts
+from services.local_topic import breweries_for, current_month, in_month
 
 router = APIRouter(prefix="/local", tags=["제주 술 · 특산품"])
 
@@ -39,3 +40,24 @@ def season(month: int = Query(ge=1, le=12), repo=Depends(get_repo)):
         "flowers": in_month(repo.list_local_flowers(), month),
         "products": in_month(repo.list_local_products(), month),
     }
+
+
+@router.get("/gift", response_model=GiftList)
+def gift(
+    budget: Budget,
+    recipient: Recipient,
+    drink: bool = False,
+    month: int | None = Query(default=None, ge=1, le=12),
+    repo=Depends(get_repo),
+):
+    """선물 고르기. 고르는 일은 services/gift.py 의 순수 함수가 합니다."""
+    chosen_month = month or current_month()
+    result = pick_gifts(
+        repo.list_local_products(),
+        repo.list_local_drinks(),
+        budget=budget,
+        recipient=recipient,
+        with_drink=drink,
+        month=chosen_month,
+    )
+    return {"notice": LOCAL_NOTICE, "month": chosen_month, **result}

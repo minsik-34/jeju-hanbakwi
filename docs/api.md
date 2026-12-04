@@ -68,6 +68,7 @@
 | GET | `/local/products` | - | 내 주제: 특산품 (`month` 로 제철 거르기) |
 | GET | `/local/breweries` | - | 내 주제: 양조장 (`drink` 로 거르기) |
 | GET | `/local/season` | - | 내 주제: 고른 달의 꽃과 제철 특산품 |
+| GET | `/local/gift` | - | 내 주제: 선물 고르기 (제철 특산품 · 전통주 조합) |
 | GET | `/weather` | - | 제주시·서귀포시 오늘부터 4일 날씨 |
 | POST | `/agent/plan` | - | AI 일정 짜기 |
 | POST | `/agent/chat` | 필요 | 제주 전통주·특산품 상담 (사용자별 무료 3회, 이후 개인 키) |
@@ -296,3 +297,23 @@ X-Gemini-Api-Key: <개인 Gemini API 키>
 ```json
 { "notice": "…", "month": 4, "flowers": [ Flower, ... ], "products": [ Product, ... ] }
 ```
+
+### GET /local/gift
+
+쿼리: `budget`(**필수**, `small` 3만 원 안쪽 · `mid` 3~7만 원 · `big` 7만 원 넘게), `recipient`(**필수**, `부모님` · `친구` · `동료` · `아이`), `drink`(선택, `true`/`false`, 기본 `false`), `month`(선택, 1~12, 없으면 이번 달 · 한국 시간).
+
+```json
+{
+  "notice": "…",
+  "month": 12,
+  "note": "가격은 자료에 없어 예산은 고르는 개수(1~3개)로만 맞췄어요. …",
+  "items": [
+    { "type": "drink", "id": "omegi", "name": "오메기술", "kind": "맑은 술(약주)", "reason": "…" },
+    { "type": "product", "id": "okdom", "name": "옥돔", "kind": "수산물", "reason": "12월 제철 …" }
+  ]
+}
+```
+
+- DB 의 특산품 · 술만 씁니다. 예산은 개수(`small` 1 · `mid` 2 · `big` 3)로, 받는 사람은 좋아할 만한 종류를 먼저 고르는 데 씁니다.
+- 특산품은 그 달이 제철인 것만. `recipient` 가 `아이` 면 `drink=true` 여도 술을 넣지 않습니다(`note` 에 이유).
+- `budget`, `recipient` 가 목록에 없으면 422.

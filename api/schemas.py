@@ -214,3 +214,18 @@ class Season(BaseModel):
     month: int
     flowers: list[Flower]
     products: list[Product]
+
+
+class GiftItem(BaseModel):
+    type: Literal["product", "drink"]
+    id: str
+    name: str
+    kind: str = ""
+    reason: str
+
+
+class GiftList(BaseModel):
+    notice: str
+    month: int
+    note: str  # 가격이 없어 개수로만 맞췄다는 안내 등
+    items: list[GiftItem]
