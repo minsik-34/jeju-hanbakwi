@@ -172,3 +172,41 @@ class Season {
     products: (json['products'] as List).map((e) => Product.fromJson(e as Map<String, dynamic>)).toList(),
   );
 }
+
+/// `GET /local/gift` 의 한 줄 — 제철 특산품(product) 또는 전통주(drink).
+class GiftItem {
+  final String type;
+  final String id;
+  final String name;
+  final String kind;
+  final String reason;
+
+  const GiftItem({required this.type, required this.id, required this.name, required this.kind, required this.reason});
+
+  bool get isDrink => type == 'drink';
+
+  factory GiftItem.fromJson(Map<String, dynamic> json) => GiftItem(
+    type: json['type'] as String,
+    id: json['id'] as String,
+    name: json['name'] as String,
+    kind: (json['kind'] ?? '') as String,
+    reason: json['reason'] as String,
+  );
+}
+
+/// `GET /local/gift` — 가격 자료가 없어 예산은 고르는 개수(1~3개)입니다. note 에 그 안내가 옵니다.
+class GiftList {
+  final String notice;
+  final int month;
+  final String note;
+  final List<GiftItem> items;
+
+  const GiftList({required this.notice, required this.month, required this.note, required this.items});
+
+  factory GiftList.fromJson(Map<String, dynamic> json) => GiftList(
+    notice: (json['notice'] ?? '') as String,
+    month: (json['month'] as num).toInt(),
+    note: (json['note'] ?? '') as String,
+    items: (json['items'] as List).map((e) => GiftItem.fromJson(e as Map<String, dynamic>)).toList(),
+  );
+}

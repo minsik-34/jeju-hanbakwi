@@ -26,6 +26,8 @@ class LocalScreen extends StatefulWidget {
 
 class _LocalScreenState extends State<LocalScreen> {
   static final _monthLabels = [for (final m in months) '$m월'];
+  static const _budgets = [('small', '3만 원 안쪽'), ('mid', '3~7만 원'), ('big', '7만 원 넘게')];
+  static const _recipients = ['부모님', '친구', '동료', '아이'];
 
   late final LocalController _controller;
   final _visitKey = GlobalKey(); // "이 술을 빚는 곳 보기" 를 누르면 양조장 부분으로 내려가려고 둡니다.
@@ -100,6 +102,9 @@ class _LocalScreenState extends State<LocalScreen> {
                     ),
                   ),
                 _breweries(c),
+                const SizedBox(height: 28),
+                _heading('🎁 선물 고르기 — ${c.month}월'),
+                _giftHelper(c),
               ],
             ),
           ),
@@ -157,6 +162,57 @@ class _LocalScreenState extends State<LocalScreen> {
         SizedBox(height: 260, child: BreweryMapView(pins: breweryPins(b.data?.items ?? const [], c.drink))),
         const SizedBox(height: 12),
         for (final brewery in items) _BreweryCard(brewery),
+      ],
+    );
+  }
+
+  /// 선물 고르기 — 예산 · 받는 사람 · 술 포함을 고르면 서버가 DB 의 제철 특산품 · 술로 조합을 골라 줍니다.
+  Widget _giftHelper(LocalController c) {
+    final g = c.gift;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final (value, label) in _budgets)
+              ChoiceChip(label: Text(label), selected: c.giftBudget == value, onSelected: (_) => c.setGift(budget: value)),
+          ],
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final r in _recipients)
+              ChoiceChip(label: Text(r), selected: c.giftRecipient == r, onSelected: (_) => c.setGift(recipient: r)),
+          ],
+        ),
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: c.giftDrink,
+          onChanged: (on) => c.setGift(drink: on ?? false),
+          title: const Text('전통주도 함께 (만 19세 이상에게만)', style: TextStyle(fontSize: 14)),
+        ),
+        if (g.loading)
+          const LoadingView()
+        else if (g.error != null)
+          ErrorView(message: g.error!, onRetry: g.load)
+        else if (g.data != null) ...[
+          if (g.data!.items.isEmpty)
+            const EmptyView(message: '고를 수 있는 선물이 없어요', hint: '다른 달을 골라 보세요.')
+          else
+            for (final item in g.data!.items)
+              _InfoCard(
+                children: [
+                  Text('${item.isDrink ? '🍶 전통주' : '🎁 특산품'} · ${item.kind}', style: _muted),
+                  Text(item.name, style: _bold),
+                  Text(item.reason, style: _muted),
+                ],
+              ),
+          Text(g.data!.note, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+        ],
       ],
     );
   }

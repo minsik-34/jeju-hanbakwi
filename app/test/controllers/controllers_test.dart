@@ -89,6 +89,29 @@ void main() {
       expect(c.season.data?.flowers.single.name, '유채');
     });
 
+    test('선물: 처음은 친구 · 3~7만 원 · 술 없이, 고른 값과 달로 다시 부른다', () async {
+      final api = FakeApi();
+      final c = LocalController(api: api, month: 12);
+      await c.start();
+      expect(api.lastGift, {'budget': 'mid', 'recipient': '친구', 'drink': false, 'month': 12});
+      expect(c.gift.data?.items.single.name, '한라봉');
+
+      await c.setGift(recipient: '부모님', drink: true);
+      expect(api.lastGift, {'budget': 'mid', 'recipient': '부모님', 'drink': true, 'month': 12});
+      expect(c.gift.data?.items.first.isDrink, isTrue);
+
+      await c.setMonth(4);
+      expect(api.lastGift['month'], 4);
+    });
+
+    test('선물을 못 불러와도 나머지 부분은 그대로', () async {
+      final api = FakeApi()..failGift = true;
+      final c = LocalController(api: api, month: 12);
+      await c.start();
+      expect(c.gift.error, isNotNull);
+      expect(c.drinks.data?.items, hasLength(2));
+    });
+
     test('술을 고르면 그 술을 빚는 양조장만, 빈 글자면 전부', () async {
       final c = LocalController(api: FakeApi(), month: 11);
       await c.start();

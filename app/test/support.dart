@@ -182,6 +182,8 @@ class FakeApi extends ApiClient {
   bool failSeason = false;
   bool failDrinks = false;
   bool failBreweries = false;
+  bool failGift = false;
+  Map<String, Object> lastGift = const {};
   bool failPlan = false;
   List<String> lastInclude = const [];
   bool failChat = false;
@@ -279,6 +281,18 @@ class FakeApi extends ApiClient {
     if (failBreweries) throw offline;
     return BreweryList.fromJson(breweriesJson());
   }
+
+  @override
+  Future<GiftList> getGift({
+    required String budget,
+    required String recipient,
+    required bool drink,
+    required int month,
+  }) async {
+    lastGift = {'budget': budget, 'recipient': recipient, 'drink': drink, 'month': month};
+    if (failGift) throw offline;
+    return GiftList.fromJson(giftJson(drink: drink));
+  }
 }
 
 class FakeChatAuth extends ChatAuth {
@@ -339,3 +353,13 @@ class GatedSeasonApi extends FakeApi {
     return done.future;
   }
 }
+
+Map<String, dynamic> giftJson({bool drink = false}) => {
+  'notice': notice,
+  'month': 12,
+  'note': '가격은 자료에 없어 예산은 고르는 개수(1~3개)로만 맞췄어요.',
+  'items': [
+    if (drink) {'type': 'drink', 'id': 'omegi', 'name': '오메기술', 'kind': '맑은 술(약주)', 'reason': '만 19세 이상에게만 선물하세요.'},
+    {'type': 'product', 'id': 'hallabong', 'name': '한라봉', 'kind': '과일', 'reason': '12월 제철 과일이에요.'},
+  ],
+};

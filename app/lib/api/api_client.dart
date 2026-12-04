@@ -173,6 +173,25 @@ class ApiClient {
     await _get('/local/breweries') as Map<String, dynamic>,
   );
 
+  /// 선물 고르기. budget: small · mid · big, recipient: 부모님 · 친구 · 동료 · 아이
+  Future<GiftList> getGift({
+    required String budget,
+    required String recipient,
+    required bool drink,
+    required int month,
+  }) async => GiftList.fromJson(
+    await _get(
+          '/local/gift',
+          query: {
+            'budget': budget,
+            'recipient': recipient,
+            'drink': '$drink',
+            'month': '$month',
+          },
+        )
+        as Map<String, dynamic>,
+  );
+
   // ---- 공통 처리 ----
 
   Future<dynamic> _get(

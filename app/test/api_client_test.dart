@@ -216,6 +216,16 @@ void main() {
     );
   });
 
+  test('getGift 는 고른 값을 쿼리로 보내고 선물 조합을 읽는다', () async {
+    final seen = <Uri>[];
+    final api = clientWith((_) => jsonResponse(giftJson(drink: true)), seen);
+    final gift = await api.getGift(budget: 'big', recipient: '부모님', drink: true, month: 12);
+    expect(seen.single.path, '/local/gift');
+    expect(seen.single.queryParameters, {'budget': 'big', 'recipient': '부모님', 'drink': 'true', 'month': '12'});
+    expect(gift.items.map((i) => i.name), ['오메기술', '한라봉']);
+    expect(gift.note, contains('가격은 자료에 없어'));
+  });
+
   test('getSpot: 있으면 관광지, 없는 번호(404)는 null', () async {
     final seen = <Uri>[];
     final api = clientWith(
