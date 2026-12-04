@@ -19,6 +19,53 @@ export type Spot = {
 
 export type SpotList = { items: Spot[]; total: number; page: number; size: number };
 
+export type WeatherDay = {
+  date: string;
+  label: string;
+  icon: "sun" | "cloud" | "rain" | "snow" | "fog";
+  temp_min: number | null;
+  temp_max: number | null;
+  rain_prob: number | null;
+};
+
+export type Weather = {
+  rainy_today: boolean;
+  message: string;
+  areas: { area: string; days: WeatherDay[] }[];
+};
+
+export type PlanRequest = {
+  message: string;
+  days: 1 | 2 | 3;
+  companions?: string;
+  start_date?: string;
+};
+
+export type ItineraryItem = {
+  time: "오전" | "점심" | "오후" | "저녁";
+  spot_id: number;
+  title: string;
+  reason: string;
+};
+
+export type ItineraryDay = {
+  day: number;
+  date: string | null;
+  weather: string | null;
+  items: ItineraryItem[];
+};
+
+export type PlanResponse = {
+  mode: "ai" | "rule";
+  answer: string;
+  itinerary: ItineraryDay[];
+  sources: Spot[];
+};
+
+export type ChatTurn = { role: "user" | "assistant"; content: string };
+export type ChatRequest = { messages: ChatTurn[] };
+export type ChatResponse = { answer: string; free_remaining: number; used_personal_key: boolean };
+
 // ---------- 내 주제: 제주 술 · 특산품 (docs/api.md 의 "내 주제" 절) ----------
 
 export type Flower = { id: string; name: string; months: number[]; story: string };

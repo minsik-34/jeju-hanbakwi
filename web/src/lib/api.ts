@@ -1,6 +1,17 @@
 // 서버(api)를 부르는 곳은 이 파일 하나뿐입니다. 화면은 hooks/ 를 거쳐 여기 함수를 씁니다.
 // 주소와 응답 모양은 docs/api.md 와 같습니다.
-import type { BreweryList, DrinkList, Season, Spot, SpotList } from "./types";
+import type {
+  BreweryList,
+  ChatRequest,
+  ChatResponse,
+  DrinkList,
+  PlanRequest,
+  PlanResponse,
+  Season,
+  Spot,
+  SpotList,
+  Weather,
+} from "./types";
 
 // 배포할 때는 Vercel 의 환경변수 NEXT_PUBLIC_API_URL 에 서버 주소를 넣습니다.
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
@@ -15,10 +26,10 @@ export class ApiError extends Error {
   }
 }
 
-async function getJson<T>(path: string): Promise<T> {
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`);
+    res = await fetch(`${API_URL}${path}`, init);
   } catch {
     throw new ApiError("서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.", 0);
   }
@@ -31,9 +42,41 @@ async function getJson<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+async function getJson<T>(path: string): Promise<T> {
+  return requestJson<T>(path, { headers: { Accept: "application/json" } });
+}
+
+async function postJson<T>(path: string, body: unknown, extraHeaders: Record<string, string> = {}): Promise<T> {
+  return requestJson<T>(path, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json", ...extraHeaders },
+    body: JSON.stringify(body),
+  });
+}
+
 // ---------- 관광지 ----------
-// step-2 서버의 /spots 는 검색·테마 거르기가 없어서, 한 번에 받아 화면 쪽 순수 함수(lib/spots.ts)로 거릅니다.
-export const fetchSpots = () => getJson<SpotList>("/spots?size=50").then((body) => body.items);
+// 서버가 나눈 모든 쪽을 받아 화면 쪽 순수 함수(lib/spots.ts)로 거릅니다.
+export async function fetchSpots(): Promise<Spot[]> {
+  const first = await getJson<SpotList>("/spots?page=1&size=50");
+  const items = [...first.items];
+  for (let page = 2; items.length < first.total; page += 1) {
+    const next = await getJson<SpotList>(`/spots?page=${page}&size=50`);
+    if (next.items.length === 0) break;
+    items.push(...next.items);
+  }
+  return items;
+}
+
+export const fetchWeather = () => getJson<Weather>("/weather");
+
+export const createPlan = (request: PlanRequest) => postJson<PlanResponse>("/agent/plan", request);
+
+export const sendChatMessage = (request: ChatRequest, accessToken: string, personalApiKey?: string) =>
+  postJson<ChatResponse>("/agent/chat", request, {
+    Authorization: `Bearer ${accessToken}`,
+    ...(personalApiKey ? { "X-Gemini-Api-Key": personalApiKey } : {}),
+  });
+
 /** 없는 번호(404)나 숫자가 아닌 번호(422)는 오류가 아니라 null — 화면은 "찾을 수 없어요"를 보여 줍니다. */
 export async function fetchSpot(id: string): Promise<Spot | null> {
   try {

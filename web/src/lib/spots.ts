@@ -6,11 +6,16 @@ import type { Spot } from "./types";
 export const THEMES = ["바다", "오름", "숲", "폭포", "박물관", "체험", "카페", "시장", "역사", "아이와", "사진", "드라이브"];
 
 /** 검색어(q)가 이름·한 줄 소개에 들어 있고, 테마(theme)가 태그에 있는 관광지만 골라 돌려줍니다. 비어 있는 조건은 무시합니다. */
-export function findSpots(spots: Spot[], { q = "", theme = "" }: { q?: string; theme?: string } = {}): Spot[] {
+export function findSpots(
+  spots: Spot[],
+  { q = "", theme = "", area = "", indoor }: { q?: string; theme?: string; area?: string; indoor?: boolean } = {},
+): Spot[] {
   const word = q.trim().toLowerCase();
   return spots.filter((spot) => {
     if (word && !`${spot.title} ${spot.one_liner}`.toLowerCase().includes(word)) return false;
     if (theme && !spot.theme_tags.includes(theme)) return false;
+    if (area && spot.area !== area) return false;
+    if (indoor !== undefined && spot.indoor !== indoor) return false;
     return true;
   });
 }

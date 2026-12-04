@@ -25,4 +25,10 @@ describe("findSpots", () => {
   it("빈 목록이 오면 빈 목록", () => {
     expect(findSpots([], { q: "폭포" })).toEqual([]);
   });
+  it("지역과 실내 여부를 함께 거른다", () => {
+    const filtered = findSpots(SPOTS, { area: "동부", indoor: true });
+    expect(filtered.length).toBeGreaterThan(0);
+    expect(filtered.every((spot) => spot.area === "동부" && spot.indoor)).toBe(true);
+    expect(findSpots(SPOTS, { indoor: false }).every((spot) => !spot.indoor)).toBe(true);
+  });
 });
