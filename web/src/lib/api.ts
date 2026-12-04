@@ -6,6 +6,8 @@ import type {
   ChatResponse,
   ConsentStatus,
   DrinkList,
+  GiftList,
+  GiftRequest,
   PlanRequest,
   PlanResponse,
   Season,
@@ -13,6 +15,7 @@ import type {
   SpotList,
   Weather,
 } from "./types";
+import { buildQuery } from "./format";
 
 // 배포할 때는 Vercel 의 환경변수 NEXT_PUBLIC_API_URL 에 서버 주소를 넣습니다.
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
@@ -112,3 +115,4 @@ export async function fetchSpot(id: string): Promise<Spot | null> {
 export const fetchSeason = (month: number) => getJson<Season>(`/local/season?month=${month}`);
 export const fetchDrinks = () => getJson<DrinkList>("/local/drinks");
 export const fetchBreweries = () => getJson<BreweryList>("/local/breweries");
+export const fetchGift = (request: GiftRequest) => getJson<GiftList>(`/local/gift${buildQuery(request)}`);

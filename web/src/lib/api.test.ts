@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sample from "./sample-spots.json";
-import { agreeConsent, createPlan, fetchConsent, fetchSpots, sendChatMessage, withdrawConsent } from "./api";
+import { agreeConsent, createPlan, fetchConsent, fetchGift, fetchSpots, sendChatMessage, withdrawConsent } from "./api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -149,5 +149,22 @@ describe("개인정보 동의", () => {
     vi.stubGlobal("fetch", request);
     await expect(withdrawConsent("t")).resolves.toBeUndefined();
     expect(request).toHaveBeenCalledWith(expect.stringContaining("/me/consent"), expect.objectContaining({ method: "DELETE" }));
+  });
+});
+
+describe("fetchGift", () => {
+  it("고른 값을 쿼리로 실어 선물 조합을 불러온다", async () => {
+    const body = { notice: "안내", month: 12, note: "가격은 자료에 없어", items: [] };
+    const request = vi.fn((input: RequestInfo | URL) => {
+      void input;
+      return Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } }));
+    });
+    vi.stubGlobal("fetch", request);
+
+    const result = await fetchGift({ budget: "mid", recipient: "부모님", drink: true, month: 12 });
+
+    expect(result.note).toBe("가격은 자료에 없어");
+    const url = decodeURIComponent(String(request.mock.calls[0][0]));
+    expect(url).toContain("/local/gift?budget=mid&recipient=부모님&drink=true&month=12");
   });
 });

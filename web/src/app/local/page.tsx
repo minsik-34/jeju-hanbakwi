@@ -3,17 +3,24 @@
 // 내 주제: 제주 술 · 특산품 (탐라아라길 양조장 과제)
 // 맨 위 안내 → 알기(이달의 꽃 · 제철 특산품) → 찾기(전통주) → 경험하기(양조장)
 // 고른 달과 술은 주소(?month=&drink=)에 둡니다. → 새로고침 · 공유해도 같은 화면
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Info, MapPin } from "lucide-react";
+import { Gift, Info, MapPin } from "lucide-react";
 import { BreweryMapView } from "@/components/BreweryMapView";
 import { SpotImage } from "@/components/SpotImage";
 import { Empty, ErrorState, Loading } from "@/components/States";
 import { card, chip } from "@/components/ui";
-import { useBreweries, useDrinks, useSeason } from "@/hooks/useLocal";
+import { useBreweries, useDrinks, useGift, useSeason } from "@/hooks/useLocal";
 import { buildQuery } from "@/lib/format";
 import { breweriesFor, breweryPins, currentMonth, formatMonths, MONTHS } from "@/lib/local";
-import type { Brewery } from "@/lib/types";
+import type { Brewery, GiftBudget, GiftRecipient } from "@/lib/types";
+
+const BUDGETS: { value: GiftBudget; label: string }[] = [
+  { value: "small", label: "3만 원 안쪽" },
+  { value: "mid", label: "3~7만 원" },
+  { value: "big", label: "7만 원 넘게" },
+];
+const RECIPIENTS: GiftRecipient[] = ["부모님", "친구", "동료", "아이"];
 
 // useSearchParams 를 쓰는 화면은 Suspense 로 감싸야 빌드가 통과합니다.
 export default function LocalPage() {
@@ -178,6 +185,8 @@ function Local() {
           </>
         )}
       </section>
+
+      <GiftHelper month={month} />
     </div>
   );
 }
@@ -198,5 +207,70 @@ function BreweryList({ items, drink }: { items: Brewery[]; drink: string }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// 선물 고르기 — 예산 · 받는 사람 · 술 포함 여부를 고르면 서버가 DB 의 제철 특산품 · 술로 조합을 골라 줍니다.
+function GiftHelper({ month }: { month: number }) {
+  const [budget, setBudget] = useState<GiftBudget>("mid");
+  const [recipient, setRecipient] = useState<GiftRecipient>("친구");
+  const [drink, setDrink] = useState(false);
+  const gift = useGift({ budget, recipient, drink, month });
+
+  return (
+    <section aria-labelledby="gift" className="space-y-3">
+      <h2 id="gift" className="flex items-center gap-2 text-lg font-bold">
+        <Gift size={20} className="text-primary" aria-hidden="true" />
+        선물 고르기 — {month}월
+      </h2>
+      <div className={`${card} space-y-3 p-4`}>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="예산">
+          {BUDGETS.map((b) => (
+            <button key={b.value} type="button" className={chip(budget === b.value)} aria-pressed={budget === b.value} onClick={() => setBudget(b.value)}>
+              {b.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="받는 사람">
+          {RECIPIENTS.map((r) => (
+            <button key={r} type="button" className={chip(recipient === r)} aria-pressed={recipient === r} onClick={() => setRecipient(r)}>
+              {r}
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={drink} onChange={(e) => setDrink(e.target.checked)} />
+          전통주도 함께 (만 19세 이상에게만)
+        </label>
+      </div>
+      {gift.loading ? (
+        <Loading />
+      ) : gift.error ? (
+        <ErrorState message={gift.error} onRetry={gift.retry} />
+      ) : (
+        gift.data && (
+          <div className="space-y-2">
+            {gift.data.items.length === 0 ? (
+              <Empty title="고를 수 있는 선물이 없어요" hint="다른 달을 골라 보세요." />
+            ) : (
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {gift.data.items.map((item) => (
+                  <li key={`${item.type}-${item.id}`} className={`${card} space-y-1 p-4`}>
+                    <div className="flex items-center gap-2 text-xs text-muted">
+                      <span>{item.type === "drink" ? "🍶 전통주" : "🎁 특산품"}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{item.kind}</span>
+                    </div>
+                    <h3 className="font-bold">{item.name}</h3>
+                    <p className="text-sm text-muted">{item.reason}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="text-xs text-muted">{gift.data.note}</p>
+          </div>
+        )
+      )}
+    </section>
   );
 }

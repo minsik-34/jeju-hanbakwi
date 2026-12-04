@@ -117,3 +117,10 @@ export type Brewery = {
 export type DrinkList = { notice: string; items: Drink[] };
 export type BreweryList = { notice: string; drink: string | null; items: Brewery[] };
 export type Season = { notice: string; month: number; flowers: Flower[]; products: Product[] };
+
+// 선물 고르기 (GET /local/gift). 가격 자료가 없어 예산은 고르는 개수(1~3개)입니다.
+export type GiftBudget = "small" | "mid" | "big";
+export type GiftRecipient = "부모님" | "친구" | "동료" | "아이";
+export type GiftRequest = { budget: GiftBudget; recipient: GiftRecipient; drink: boolean; month: number };
+export type GiftItem = { type: "product" | "drink"; id: string; name: string; kind: string; reason: string };
+export type GiftList = { notice: string; month: number; note: string; items: GiftItem[] };
