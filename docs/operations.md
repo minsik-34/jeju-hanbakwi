@@ -30,7 +30,7 @@
 
 | 하고 싶은 일 | 방법 |
 |---|---|
-| 샘플 68건으로 되돌리기 | `python -m tools.sync_spots --sample` |
+| 샘플 69건으로 되돌리기 | `python -m tools.sync_spots --sample` |
 | TourAPI 최신 데이터 받기 | `python -m tools.sync_spots --dry-run` 으로 확인 후 `--dry-run` 을 빼고 실행 |
 | 받을 종류 바꾸기 | `--types 12,14` (12 관광지 · 14 문화시설 · 15 축제 · 28 레포츠 · 38 쇼핑 · 39 음식점) |
 | 한 곳의 분류가 틀림 | `api/transform.py` 의 `CORRECTIONS` 표에 한 줄 더하고 다시 넣기 |

@@ -66,6 +66,9 @@ BREWERIES = [
 class FakeRepo:
     def __init__(self):
         self.spots = [dict(spot) for spot in SPOTS]
+        self.chat_free_used = 0
+        self.chat_request_count = 0
+        self.chat_minute_limit = 10
 
     def list_spots(self, page=1, size=20):
         start = (page - 1) * size
@@ -85,3 +88,11 @@ class FakeRepo:
 
     def list_local_breweries(self):
         return [dict(x) for x in BREWERIES]
+
+    def reserve_chat_request(self, user_id):
+        if self.chat_request_count >= self.chat_minute_limit:
+            return False, max(0, 3 - self.chat_free_used)
+        self.chat_request_count += 1
+        if self.chat_free_used < 3:
+            self.chat_free_used += 1
+        return True, 3 - self.chat_free_used

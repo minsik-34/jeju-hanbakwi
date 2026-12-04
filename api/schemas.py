@@ -1,6 +1,9 @@
 """주고받는 자료의 모양. docs/api.md 와 같아야 합니다."""
 
-from pydantic import BaseModel, Field
+import datetime as dt
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
 
 
 class Spot(BaseModel):
@@ -31,6 +34,100 @@ class Meta(BaseModel):
     themes: list[str]
     areas: list[str]
     categories: list[str]
+
+
+class WeatherDay(BaseModel):
+    date: dt.date
+    label: str
+    icon: Literal["sun", "cloud", "rain", "snow", "fog"]
+    temp_min: float | None = None
+    temp_max: float | None = None
+    rain_prob: int | None = None
+
+
+class WeatherArea(BaseModel):
+    area: str
+    days: list[WeatherDay]
+
+
+class Weather(BaseModel):
+    rainy_today: bool
+    message: str
+    areas: list[WeatherArea]
+
+
+class Status(BaseModel):
+    database: Literal["ok", "error"]
+    spots: int | None = None
+    ai: Literal["ai", "rule"]
+    login: Literal["on", "off"]
+    photos: int
+
+
+class PlanRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=500)
+    days: int = Field(default=2, ge=1, le=3)
+    companions: str | None = Field(default=None, max_length=30)
+    start_date: dt.date | None = None
+
+    @field_validator("message")
+    @classmethod
+    def message_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("여행 요청을 입력해 주세요.")
+        return value
+
+
+class ItineraryItem(BaseModel):
+    time: Literal["오전", "점심", "오후", "저녁"]
+    spot_id: int
+    title: str
+    reason: str
+
+
+class ItineraryDay(BaseModel):
+    day: int
+    date: dt.date | None = None
+    weather: str | None = None
+    items: list[ItineraryItem]
+
+
+class PlanResponse(BaseModel):
+    mode: Literal["ai", "rule"]
+    answer: str
+    itinerary: list[ItineraryDay]
+    sources: list[Spot]
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=500)
+
+    @field_validator("content")
+    @classmethod
+    def content_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("메시지를 입력해 주세요.")
+        return value
+
+
+class ChatRequest(BaseModel):
+    messages: list[ChatMessage] = Field(min_length=1, max_length=10)
+
+    @field_validator("messages")
+    @classmethod
+    def last_message_must_be_from_user(cls, value: list[ChatMessage]) -> list[ChatMessage]:
+        if value[-1].role != "user":
+            raise ValueError("마지막 메시지는 사용자 질문이어야 합니다.")
+        return value
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    free_remaining: int = Field(default=3, ge=0, le=3)
+    used_personal_key: bool = False
 
 
 # ---------- 내 주제: 제주 술 · 특산품 ----------

@@ -40,6 +40,13 @@ class SupabaseRepo:
         result = self.db.table("spots").select("*").eq("id", spot_id).limit(1).execute()
         return result.data[0] if result.data else None
 
+    def upsert_spots(self, rows: list[dict]) -> int:
+        """원본 출처·번호가 같은 관광지는 갱신하고, 새 관광지는 추가합니다."""
+        if not rows:
+            return 0
+        self.db.table("spots").upsert(rows, on_conflict="source,source_id").execute()
+        return len(rows)
+
     # ---------- 내 주제: 제주 술 · 특산품 ----------
     # 몇십 줄뿐이라 통째로 읽고, 달 · 술 이름으로 거르는 일은 services/local_topic.py 가 합니다.
     def _list_by_order(self, table: str):
@@ -56,6 +63,20 @@ class SupabaseRepo:
 
     def list_local_breweries(self):
         return self._list_by_order("local_breweries")
+
+    def reserve_chat_request(self, user_id: str) -> tuple[bool, int]:
+        """분당 요청 수를 제한하고, 남은 무료 상담 횟수를 원자적으로 계산합니다."""
+        result = self.db.rpc("reserve_chat_request", {"p_user_id": user_id}).execute()
+        rows = result.data
+        if not isinstance(rows, list) or len(rows) != 1:
+            raise RuntimeError("reserve_chat_request 응답 모양이 올바르지 않습니다.")
+        row = rows[0]
+        if not isinstance(row, dict) or type(row.get("allowed")) is not bool:
+            raise RuntimeError("reserve_chat_request 응답 모양이 올바르지 않습니다.")
+        remaining = row.get("free_remaining")
+        if type(remaining) is not int or not 0 <= remaining <= 3:
+            raise RuntimeError("reserve_chat_request 응답 모양이 올바르지 않습니다.")
+        return row["allowed"], remaining
 
 
 def get_repo() -> SupabaseRepo:

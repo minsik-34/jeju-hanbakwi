@@ -57,9 +57,8 @@
 
 ### 1. DB 만들기
 
-Supabase 대시보드 > SQL Editor 에 [`supabase/migrations/`](supabase/migrations) 의 SQL 파일을 **번호 순서대로**(001 → 002) 붙여 넣고 실행합니다. 이어서 [`supabase/seed_step2.sql`](supabase/seed_step2.sql) 을 실행하면 임시 관광지 12건이 들어갑니다.
+Supabase 대시보드 > SQL Editor 에 [`supabase/migrations/`](supabase/migrations) 의 SQL 파일을 **번호 순서대로**(001 → 005) 실행합니다. 이어서 [`supabase/seed_step2.sql`](supabase/seed_step2.sql) 과 [`supabase/seed_local_topic.sql`](supabase/seed_local_topic.sql) 을 실행하면 관광지 12건과 내 주제 자료가 들어갑니다. 자세한 순서와 배포 확인은 [배포 안내](docs/deploy.md)를 참고하세요.
 
-내 주제(제주 술 · 특산품)는 `003_local_topic.sql` 다음에 [`supabase/seed_local_topic.sql`](supabase/seed_local_topic.sql) 을 실행합니다. 주소는 [api.md](docs/api.md) 의 "내 주제" 절에 있습니다.
 
 ### 2. 서버 (api)
 

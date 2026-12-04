@@ -1,0 +1,58 @@
+"""AI 일정 주소. 요청을 서비스에 전달하고 결과를 돌려줍니다."""
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+
+from auth import AuthenticatedUser, get_current_user
+from config import settings
+from repo import get_repo
+from schemas import ChatRequest, ChatResponse, PlanRequest, PlanResponse, Spot
+from services.chat import GeminiChatError, reply_to_chat
+from services.photos import with_photo_addresses
+from services.planner import plan_trip
+
+router = APIRouter(tags=["일정"])
+
+
+@router.post("/agent/plan", response_model=PlanResponse)
+def create_plan(body: PlanRequest, request: Request, repo=Depends(get_repo)):
+    result = plan_trip(body, repo, settings.gemini_api_key)
+    response = result.model_dump()
+    response["sources"] = with_photo_addresses(
+        [spot.model_dump() for spot in result.sources],
+        request,
+    )
+    return response
+
+
+@router.post("/agent/chat", response_model=ChatResponse)
+def create_chat_reply(
+    body: ChatRequest,
+    personal_api_key: str | None = Header(default=None, alias="X-Gemini-Api-Key"),
+    repo=Depends(get_repo),
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    if personal_api_key is not None and len(personal_api_key) > 256:
+        raise HTTPException(status_code=422, detail="개인 Gemini 키가 너무 깁니다.")
+    allowed, free_remaining = repo.reserve_chat_request(str(user.id))
+    if not allowed:
+        raise HTTPException(status_code=429, detail="잠시 후 다시 이용해 주세요. 분당 상담 횟수를 초과했습니다.")
+
+    used_personal_key = free_remaining == 0
+    api_key = personal_api_key if used_personal_key else settings.gemini_api_key
+    if not api_key:
+        if used_personal_key:
+            raise HTTPException(status_code=402, detail="무료 상담 3회를 모두 사용했습니다. 개인 Gemini 키를 입력해 주세요.")
+        raise HTTPException(status_code=503, detail="AI 상담을 사용할 수 없어요. 서버의 Gemini 설정을 확인해 주세요.")
+
+    try:
+        result = reply_to_chat(body, repo, api_key)
+    except GeminiChatError as error:
+        raise HTTPException(
+            status_code=503,
+            detail="AI 상담을 사용할 수 없어요. Gemini 키와 연결을 확인해 주세요.",
+        ) from error
+    return ChatResponse(
+        answer=result.answer,
+        free_remaining=free_remaining,
+        used_personal_key=used_personal_key,
+    )

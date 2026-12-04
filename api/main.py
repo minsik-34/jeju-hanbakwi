@@ -12,11 +12,14 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 
 from config import settings
-from routers import local, spots, system
+from routers import agent, local, spots, system, weather
 
 app = FastAPI(title="제주 한 바퀴 API", version="1.1.0")
+app.mount("/photos", StaticFiles(directory=Path(__file__).parent / "static" / "photos"), name="photos")
 
 # 다른 주소의 화면(웹·앱)이 이 서버를 부를 수 있게 허락합니다.
 app.add_middleware(
@@ -32,3 +35,5 @@ app.add_middleware(
 app.include_router(system.router)   # /health
 app.include_router(spots.router)    # /meta, /spots
 app.include_router(local.router)    # /local/... 내 주제: 제주 술 · 특산품
+app.include_router(weather.router)  # /weather
+app.include_router(agent.router)    # /agent/plan

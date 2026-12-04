@@ -1,0 +1,234 @@
+"""AI 일정 작성과 AI 사용 불가 시의 규칙 추천."""
+
+import json
+import logging
+from typing import Any
+
+import httpx
+from pydantic import ValidationError
+
+from schemas import PlanRequest, PlanResponse, Spot
+from services.plan_common import PlannedStop, Planner, PlanningInput, build_response
+
+logger = logging.getLogger(__name__)
+
+_TIMES = ("오전", "점심", "오후", "저녁")
+_THEMES = (
+    "바다",
+    "오름",
+    "숲",
+    "폭포",
+    "박물관",
+    "체험",
+    "카페",
+    "시장",
+    "역사",
+    "아이와",
+    "사진",
+    "드라이브",
+)
+
+
+class RulePlanner:
+    name = "rule"
+
+    def plan(self, request: PlanningInput) -> PlanResponse:
+        ranked = sorted(
+            request.spots,
+            key=lambda spot: (-_relevance(spot, request.request), spot.id),
+        )
+        chosen = ranked[: request.request.days * 3]
+        stops_by_day = []
+        for start in range(0, len(chosen), 3):
+            day_spots = chosen[start : start + 3]
+            stops_by_day.append(
+                [
+                    PlannedStop(
+                        spot_id=spot.id,
+                        time=_TIMES[index],
+                        reason=spot.one_liner or f"{spot.area}에서 둘러보기 좋은 장소예요.",
+                    )
+                    for index, spot in enumerate(day_spots)
+                ]
+            )
+
+        answer = (
+            f"요청하신 조건을 바탕으로 등록된 관광지에서 "
+            f"{request.request.days}일 일정을 골랐어요."
+        )
+        return build_response(
+            request,
+            mode=self.name,
+            answer=answer,
+            stops_by_day=stops_by_day,
+        )
+
+
+class GeminiPlanner:
+    name = "ai"
+    _endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+
+    def __init__(self, api_key: str):
+        self.api_key = api_key
+
+    def plan(self, request: PlanningInput) -> PlanResponse | None:
+        response_data: dict[str, Any]
+        try:
+            response = httpx.post(
+                self._endpoint,
+                params={"key": self.api_key},
+                json={
+                    "contents": [{"parts": [{"text": _prompt(request)}]}],
+                    "generationConfig": {"responseMimeType": "application/json"},
+                },
+                timeout=25,
+            )
+            response.raise_for_status()
+            response_data = response.json()
+            text = response_data["candidates"][0]["content"]["parts"][0]["text"]
+            generated = json.loads(_strip_code_fence(text))
+        except (
+            httpx.HTTPError,
+            ValueError,
+            KeyError,
+            IndexError,
+            TypeError,
+        ) as error:
+            logger.warning("Gemini 일정 작성 실패; 규칙 추천으로 전환합니다 (%s)", type(error).__name__)
+            return None
+
+        return _validated_ai_response(request, generated)
+
+
+def choose_planners(api_key: str) -> list[Planner]:
+    """키가 있으면 AI를 먼저 시도하고, 언제든 규칙 추천으로 이어집니다."""
+    planners: list[Planner] = []
+    if api_key:
+        planners.append(GeminiPlanner(api_key))
+    planners.append(RulePlanner())
+    return planners
+
+
+def plan_trip(request: PlanRequest, repo, api_key: str) -> PlanResponse:
+    """DB 관광지를 모두 불러와 작성기를 차례로 시도합니다."""
+    spots: list[dict] = []
+    page = 1
+    total = 0
+    while page == 1 or len(spots) < total:
+        items, total = repo.list_spots(page=page, size=50)
+        if not items:
+            break
+        spots.extend(items)
+        page += 1
+
+    context = PlanningInput(
+        request=request,
+        spots=[spot if isinstance(spot, Spot) else Spot.model_validate(spot) for spot in spots],
+    )
+    for planner in choose_planners(api_key):
+        result = planner.plan(context)
+        if result is not None:
+            return result
+    raise RuntimeError("사용할 수 있는 일정 작성기가 없습니다.")
+
+
+def _relevance(spot, request: PlanRequest) -> int:
+    text = f"{request.message} {request.companions or ''}".lower()
+    score = sum(2 for theme in spot.theme_tags if theme in text)
+    if any(word in text for word in ("비", "실내")) and spot.indoor:
+        score += 3
+    if "아이" in text and "아이와" in spot.theme_tags:
+        score += 2
+    if spot.area in request.message:
+        score += 1
+    return score
+
+
+def _prompt(request: PlanningInput) -> str:
+    spots = [
+        {
+            "id": spot.id,
+            "title": spot.title,
+            "area": spot.area,
+            "category": spot.category,
+            "one_liner": spot.one_liner,
+            "theme_tags": spot.theme_tags,
+            "indoor": spot.indoor,
+        }
+        for spot in request.spots
+    ]
+    return (
+        "제주 여행 일정을 한국어로 작성하세요. 제공된 관광지 목록에 있는 ID만 사용하고 "
+        "관광지를 새로 만들지 마세요. 요청 일수마다 장소를 최대 3곳 넣고, 하루 내 시간은 "
+        "오전, 점심, 오후 순으로 배치하세요. JSON 객체만 반환하세요. 형식: "
+        '{"answer":"요약","itinerary":[{"day":1,"items":'
+        '[{"spot_id":1,"time":"오전","reason":"추천 이유"}]}]}\n'
+        f"일수: {request.request.days}\n"
+        f"동행: {request.request.companions or '미정'}\n"
+        f"시작 날짜: {request.request.start_date or '미정'}\n"
+        f"여행 요청: {request.request.message}\n"
+        f"관광지 목록: {json.dumps(spots, ensure_ascii=False)}"
+    )
+
+
+def _strip_code_fence(text: str) -> str:
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.removeprefix("```json").removeprefix("```").strip()
+        if cleaned.endswith("```"):
+            cleaned = cleaned[:-3].strip()
+    return cleaned
+
+
+def _validated_ai_response(request: PlanningInput, generated: Any) -> PlanResponse | None:
+    if not isinstance(generated, dict):
+        return None
+    generated_days = generated.get("itinerary")
+    if not isinstance(generated_days, list):
+        return None
+
+    stops_by_day: list[list[PlannedStop]] = [[] for _ in range(request.request.days)]
+    allowed_ids = {spot.id for spot in request.spots}
+    for generated_day in generated_days:
+        if not isinstance(generated_day, dict):
+            continue
+        day_number = generated_day.get("day")
+        if type(day_number) is not int or not 1 <= day_number <= request.request.days:
+            continue
+        generated_items = generated_day.get("items")
+        if not isinstance(generated_items, list):
+            continue
+        for item in generated_items:
+            if len(stops_by_day[day_number - 1]) >= 3:
+                break
+            if not isinstance(item, dict):
+                continue
+            spot_id = item.get("spot_id")
+            if type(spot_id) is not int or spot_id not in allowed_ids:
+                continue
+            time = item.get("time")
+            reason = item.get("reason")
+            stops_by_day[day_number - 1].append(
+                PlannedStop(
+                    spot_id=spot_id,
+                    time=time if time in _TIMES else _TIMES[len(stops_by_day[day_number - 1])],
+                    reason=reason.strip()[:240] if isinstance(reason, str) and reason.strip() else "요청 조건에 맞는 장소예요.",
+                )
+            )
+
+    if not any(stops_by_day):
+        return None
+    answer = generated.get("answer")
+    if not isinstance(answer, str) or not answer.strip():
+        return None
+
+    try:
+        return build_response(
+            request,
+            mode="ai",
+            answer=answer.strip()[:500],
+            stops_by_day=stops_by_day,
+        )
+    except ValidationError:
+        logger.warning("Gemini 일정 응답 형식이 맞지 않아 규칙 추천으로 전환합니다")
+        return None

@@ -1,0 +1,83 @@
+import json
+
+import httpx
+
+from config import settings
+from schemas import PlanRequest, Spot
+from services.plan_common import PlanningInput
+from services.planner import GeminiPlanner
+
+
+def test_agent_plan_uses_database_spots_and_returns_requested_days(client, monkeypatch):
+    monkeypatch.setattr(settings, "gemini_api_key", "")
+    response = client.post(
+        "/agent/plan",
+        json={
+            "message": "부모님과 바다 여행",
+            "days": 2,
+            "companions": "부모님",
+            "start_date": "2026-12-03",
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["mode"] == "rule"
+    assert [day["day"] for day in body["itinerary"]] == [1, 2]
+    assert [day["date"] for day in body["itinerary"]] == ["2026-12-03", "2026-12-04"]
+    source_ids = {spot["id"] for spot in body["sources"]}
+    assert source_ids
+    assert all(item["spot_id"] in source_ids for day in body["itinerary"] for item in day["items"])
+
+
+def test_agent_plan_rejects_blank_message_and_invalid_days(client):
+    assert client.post("/agent/plan", json={"message": "  "}).status_code == 422
+    assert client.post("/agent/plan", json={"message": "제주", "days": 4}).status_code == 422
+
+
+def test_gemini_planner_discards_spot_ids_not_in_database(monkeypatch):
+    spot = Spot(
+        id=1,
+        title="성산일출봉",
+        category="관광지",
+        area="동부",
+        address="",
+        lat=33.4,
+        lng=126.9,
+        image_url=None,
+        overview="",
+        one_liner="바다 풍경",
+        theme_tags=["바다"],
+        indoor=False,
+    )
+    request = PlanningInput(
+        request=PlanRequest(message="바다 여행", days=1),
+        spots=[spot],
+    )
+    generated = {
+        "answer": "바다를 따라 둘러보는 일정입니다.",
+        "itinerary": [
+            {
+                "day": 1,
+                "items": [
+                    {"spot_id": 1, "time": "오전", "reason": "해안 풍경을 봅니다."},
+                    {"spot_id": 999, "time": "오후", "reason": "없는 장소"},
+                ],
+            }
+        ],
+    }
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"text": json.dumps(generated)}]}}]}
+
+    monkeypatch.setattr(httpx, "post", lambda *args, **kwargs: FakeResponse())
+    result = GeminiPlanner("test-key").plan(request)
+
+    assert result is not None
+    assert result.mode == "ai"
+    assert [source.id for source in result.sources] == [1]
+    assert [item.spot_id for item in result.itinerary[0].items] == [1]

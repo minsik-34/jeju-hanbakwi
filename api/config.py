@@ -22,6 +22,12 @@ class Settings:
     supabase_url = _env("SUPABASE_URL").rstrip("/")
     supabase_service_role_key = _env("SUPABASE_SERVICE_ROLE_KEY")
 
+    # TourAPI · AI. 키는 서버 환경변수에서만 읽고 응답에 담지 않습니다.
+    tour_api_key = _env("TOUR_API_KEY")
+    tour_api_base = _env("TOUR_API_BASE", "https://apis.data.go.kr/B551011/KorService2")
+    gemini_api_key = _env("GEMINI_API_KEY")
+    public_api_url = _env("PUBLIC_API_URL").rstrip("/")
+
     # 이 서버를 불러도 되는 화면 주소들(쉼표로 구분). 배포한 웹·앱 주소를 여기에 추가합니다.
     allowed_origins = [o.strip() for o in _env("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
 

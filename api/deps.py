@@ -7,3 +7,9 @@ FastAPI 의 Depends(...) 에 넣는 함수입니다. 주소는 "무엇이 필요
 
 앞으로 주소들이 함께 쓸 것이 생기면 여기에 함수를 더합니다.
 """
+
+from services.weather import get_weather
+
+
+def get_weather_service():
+    return get_weather

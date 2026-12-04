@@ -1,0 +1,44 @@
+"""Supabase 액세스 토큰을 확인해 신뢰할 수 있는 사용자 ID 를 얻습니다."""
+
+from dataclasses import dataclass
+from uuid import UUID
+
+import httpx
+from fastapi import Header, HTTPException
+
+from config import settings
+
+
+@dataclass(frozen=True)
+class AuthenticatedUser:
+    id: UUID
+
+
+def get_current_user(authorization: str | None = Header(default=None)) -> AuthenticatedUser:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Google 로그인 후 이용해 주세요.")
+    if not settings.supabase_url or not settings.supabase_service_role_key:
+        raise HTTPException(status_code=503, detail="로그인 확인 설정이 되어 있지 않습니다.")
+
+    try:
+        response = httpx.get(
+            f"{settings.supabase_url}/auth/v1/user",
+            headers={
+                "apikey": settings.supabase_service_role_key,
+                "Authorization": authorization,
+            },
+            timeout=8,
+        )
+    except httpx.HTTPError as error:
+        raise HTTPException(status_code=503, detail="로그인 확인 서버에 연결할 수 없습니다.") from error
+
+    if response.status_code in (401, 403):
+        raise HTTPException(status_code=401, detail="로그인 정보가 만료되었습니다. 다시 로그인해 주세요.")
+    if response.status_code != 200:
+        raise HTTPException(status_code=503, detail="로그인 확인 서버에서 오류가 발생했습니다.")
+
+    try:
+        user_id = UUID(response.json()["id"])
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(status_code=401, detail="로그인 정보를 확인할 수 없습니다.") from None
+    return AuthenticatedUser(id=user_id)

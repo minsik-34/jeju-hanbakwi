@@ -7,7 +7,7 @@
 
 ```
 [web  Next.js] ─┐                     ┌─ Supabase (PostgreSQL · 구글 로그인)
-                ├─→ [api  FastAPI] ───┼─ Gemini (AI 일정)
+                ├─→ [api  FastAPI] ───┼─ Gemini (AI 일정 · 제주 술/특산품 상담)
 [app  Flutter] ─┘                     └─ Open-Meteo (날씨)
 
 [api/tools/sync_spots.py]  한국관광공사 TourAPI → 우리 기준으로 고치기 → DB 에 넣기
@@ -43,7 +43,7 @@ routers/           주소 — 요청을 받아 넘기고 결과를 돌려주기�
   system.py          /health, /status
   spots.py           /meta, /spots, /spots/{id}
   weather.py         /weather
-  agent.py           /agent/plan
+  agent.py           /agent/plan, /agent/chat
   me.py              /me, /me/favorites, /me/trips   (로그인 필요)
 services/          일
   planner.py         일정 짜기의 입구 (어떤 방식을 어떤 순서로 시도할지)
@@ -108,13 +108,25 @@ tests/             테스트 (fakes.py = 가짜 DB)
 화면 ← { mode: "ai" | "rule", answer, itinerary, sources }
 ```
 
+### 여행 상담 대화
+
+```
+웹·앱 /chat → Supabase Google 로그인 → POST /agent/chat (Bearer 액세스 토큰)
+              → auth.get_current_user() → repo.reserve_chat_request(user.id)
+              → routers/agent.py → services/chat.py → repo.list_local_drinks/products/breweries/flowers()
+                                                       → Gemini (3회는 서버 키, 이후 개인 키)
+웹·앱 ← { answer, free_remaining, used_personal_key }
+```
+
+최근 대화는 최대 10개만 보냅니다. Gemini 에게 DB 의 전통주·특산품·양조장·계절 꽃 정보를 참고하도록 하고, 등록되지 않은 가격·운영·판매 여부는 추측하지 않습니다. Supabase 의 원자적 RPC 가 사용자별 무료 3회와 분당 10회를 제한합니다. 무료 사용 뒤 개인 API 키는 요청 헤더로만 전달되며 저장하지 않습니다.
+
 ### 로그인이 필요한 요청
 
 ```
-화면: Supabase 로 구글 로그인 → 액세스 토큰을 받음
-화면 → GET /me/favorites  (Authorization: Bearer 토큰)
+화면: Supabase 로 Google 로그인 → 액세스 토큰을 받음
+화면 → 보호된 API (Authorization: Bearer 토큰)
         → auth.get_current_user()  Supabase 에 "이 토큰 주인이 누구냐" 확인
-        → repo.list_favorites(user.id)   확인된 ID 로만 조회
+        → repo 는 확인된 user.id 만 사용
 ```
 
 화면이 보낸 사용자 ID 는 받지 않습니다. 서버가 확인한 ID 만 씁니다.
