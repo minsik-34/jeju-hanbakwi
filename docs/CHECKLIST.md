@@ -35,7 +35,10 @@ Vercel 웹과 API 는 배포되어 있습니다. 운영 로그에서 DB 의존 A
 | Vercel 웹 | ✅ HTTP 200 |
 | Vercel API `/health` · `/meta` · `/docs` | ✅ HTTP 200 |
 | Vercel API `/spots`, `/spots/1`, `/local/*` | ⏳ 모두 HTTP 500 · 배포 API의 DB 연결 설정 또는 런타임 추가 확인 필요 |
-| 실제 Supabase 의 스키마·자료 | ⏳ 미확인 · `api/.env` 는 로컬 주소이며 Vercel 변수에 실제 프로젝트 URL 과 서버 비밀 키를 다시 설정해야 함 |
+| 실제 Supabase 의 스키마·자료 | ✅ 12-04 빈 프로젝트였음 → SQL Editor 로 001~005 · seed_step2 · seed_local_topic 실행. 관광지 12 · 꽃 3 · 술 6 · 특산품 20(사진 20) · 양조장 6, 상담 함수 새 모양, 모든 표 RLS 켜짐 |
+| 로컬 API → 실제 Supabase | ✅ 12-04 `/spots` 12 · `/spots/1` · `/local/drinks` 6 · `/local/products` 20 · `/local/breweries` 6 모두 200, 가짜 토큰 `/agent/chat` 401 |
+| 실제 Google 로그인 | ⏳ Supabase Auth 에 Google 제공자가 꺼져 있음(`provider is not enabled`, 400). Google Cloud OAuth 클라이언트 ID · 비밀을 만들어 Supabase > Authentication > Providers 에 넣어야 함 |
+| Vercel API | ⏳ Vercel 환경 변수에 실제 URL · 서버 비밀 키를 다시 넣고 재배포 필요(이번에 확인 안 함) |
 
 ## 서버 기능
 
