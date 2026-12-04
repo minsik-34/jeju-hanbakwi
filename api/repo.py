@@ -112,6 +112,47 @@ class SupabaseRepo:
             .execute()
         )
 
+    # ---------- 저장한 상담 기록 ----------
+    # chat_logs 도 항상 user_id 조건을 붙입니다. 남의 id 를 넣어도 내 것만 찾습니다.
+    def list_chat_logs(self, user_id: str):
+        result = (
+            self.db.table("chat_logs")
+            .select("id, title, created_at")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return result.data
+
+    def count_chat_logs(self, user_id: str) -> int:
+        result = self.db.table("chat_logs").select("id", count="exact").eq("user_id", user_id).limit(1).execute()
+        return result.count or 0
+
+    def get_chat_log(self, user_id: str, log_id: int):
+        result = (
+            self.db.table("chat_logs")
+            .select("id, title, messages, created_at")
+            .eq("user_id", user_id)
+            .eq("id", log_id)
+            .limit(1)
+            .execute()
+        )
+        return result.data[0] if result.data else None
+
+    def add_chat_log(self, user_id: str, title: str, messages: list[dict]):
+        row = {"user_id": user_id, "title": title, "messages": messages}
+        result = self.db.table("chat_logs").insert(row).execute()
+        saved = result.data[0]
+        return {"id": saved["id"], "title": saved["title"], "created_at": saved["created_at"]}
+
+    def delete_chat_log(self, user_id: str, log_id: int) -> bool:
+        """지운 줄이 있으면 True (없거나 남의 것이면 False)."""
+        result = self.db.table("chat_logs").delete().eq("user_id", user_id).eq("id", log_id).execute()
+        return bool(result.data)
+
+    def delete_all_chat_logs(self, user_id: str) -> None:
+        self.db.table("chat_logs").delete().eq("user_id", user_id).execute()
+
     def reserve_chat_request(self, user_id: str) -> tuple[bool, int, bool]:
         """분당 요청 수를 제한하고, 남은 무료 상담 횟수와 이번 요청이 무료였는지를 원자적으로 계산합니다."""
         result = self.db.rpc("reserve_chat_request", {"p_user_id": user_id}).execute()

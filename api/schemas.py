@@ -118,6 +118,25 @@ class ChatMessage(BaseModel):
         return value
 
 
+class SavedChatMessage(ChatMessage):
+    # 저장할 때는 AI 답(최대 4000자)도 담으므로 상담 요청보다 길게 받습니다.
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class SavedChatRequest(BaseModel):
+    messages: list[SavedChatMessage] = Field(min_length=1, max_length=40)
+
+
+class ChatLogSummary(BaseModel):
+    id: int
+    title: str
+    created_at: dt.datetime
+
+
+class ChatLog(ChatLogSummary):
+    messages: list[SavedChatMessage]
+
+
 class ChatRequest(BaseModel):
     messages: list[ChatMessage] = Field(min_length=1, max_length=10)
 

@@ -70,6 +70,7 @@ class FakeRepo:
         self.chat_request_count = 0
         self.chat_minute_limit = 10
         self.consents = {}  # user_id → {version, agreed_at}
+        self.chat_logs = []  # {id, user_id, title, messages, created_at}
         self.local_favorites = []  # {user_id, item_type, item_id, created_at} — 뒤가 최근
 
     def list_spots(self, page=1, size=20):
@@ -101,6 +102,31 @@ class FakeRepo:
 
     def delete_consent(self, user_id):
         self.consents.pop(user_id, None)
+
+    def list_chat_logs(self, user_id):
+        rows = [r for r in reversed(self.chat_logs) if r["user_id"] == user_id]
+        return [{"id": r["id"], "title": r["title"], "created_at": r["created_at"]} for r in rows]
+
+    def count_chat_logs(self, user_id):
+        return sum(1 for r in self.chat_logs if r["user_id"] == user_id)
+
+    def get_chat_log(self, user_id, log_id):
+        row = next((r for r in self.chat_logs if r["user_id"] == user_id and r["id"] == log_id), None)
+        return {k: row[k] for k in ("id", "title", "messages", "created_at")} if row else None
+
+    def add_chat_log(self, user_id, title, messages):
+        row = {"id": len(self.chat_logs) + 1, "user_id": user_id, "title": title, "messages": messages,
+               "created_at": f"2026-12-04T0{len(self.chat_logs) % 10}:00:00+00:00"}
+        self.chat_logs.append(row)
+        return {"id": row["id"], "title": title, "created_at": row["created_at"]}
+
+    def delete_chat_log(self, user_id, log_id):
+        before = len(self.chat_logs)
+        self.chat_logs = [r for r in self.chat_logs if not (r["user_id"] == user_id and r["id"] == log_id)]
+        return len(self.chat_logs) < before
+
+    def delete_all_chat_logs(self, user_id):
+        self.chat_logs = [r for r in self.chat_logs if r["user_id"] != user_id]
 
     def list_local_favorites(self, user_id):
         return [dict(f) for f in reversed(self.local_favorites) if f["user_id"] == user_id]

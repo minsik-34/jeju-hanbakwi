@@ -177,6 +177,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(Brand.consentTitle), findsOneWidget);
+      // 동의서 글이 길어 휴대폰 화면에서는 버튼까지 내려야 보입니다.
+      await scrollTo(tester, find.widgetWithText(FilledButton, '동의하고 시작하기'));
       FilledButton agreeButton() => tester.widget<FilledButton>(
         find.widgetWithText(FilledButton, '동의하고 시작하기'),
       );
@@ -203,6 +205,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.chat_bubble_outline));
       await tester.pumpAndSettle();
 
+      await scrollTo(tester, find.widgetWithText(FilledButton, '동의하고 시작하기'));
       await tester.tap(find.text('모두 동의합니다'));
       await tester.pumpAndSettle();
       final agree = tester.widget<FilledButton>(

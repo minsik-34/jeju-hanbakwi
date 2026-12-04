@@ -9,7 +9,16 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 
 from auth import AuthenticatedUser, get_current_user
 from repo import get_repo
-from schemas import ConsentRequest, ConsentStatus, LocalFavoriteList, LocalFavoriteRequest
+from schemas import (
+    ChatLog,
+    ChatLogSummary,
+    ConsentRequest,
+    ConsentStatus,
+    LocalFavoriteList,
+    LocalFavoriteRequest,
+    SavedChatRequest,
+)
+from services.chat_logs import ChatLogNotFound, ConsentRequired, TooManyLogs, delete_log, get_log, list_logs, save_log
 from services.consent import ConsentVersionMismatch, consent_status, record_consent, withdraw_consent
 from services.local_favorites import LocalItemNotFound, add_favorite, list_favorites, remove_favorite
 
@@ -60,4 +69,37 @@ def remove_local_favorite(
     repo=Depends(get_repo),
 ):
     remove_favorite(repo, str(user.id), item_type, item_id)
+    return Response(status_code=204)
+
+
+# ---------- 저장한 상담 기록 ----------
+@router.get("/me/chats", response_model=list[ChatLogSummary])
+def my_chats(user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
+    return list_logs(repo, str(user.id))
+
+
+@router.post("/me/chats", status_code=201, response_model=ChatLogSummary)
+def save_chat(body: SavedChatRequest, user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
+    try:
+        return save_log(repo, str(user.id), body)
+    except ConsentRequired:
+        raise HTTPException(status_code=403, detail="개인정보 수집·이용에 동의한 뒤 대화를 저장할 수 있어요.") from None
+    except TooManyLogs:
+        raise HTTPException(status_code=409, detail="대화는 50개까지 저장할 수 있어요. 지난 기록을 지운 뒤 저장해 주세요.") from None
+
+
+@router.get("/me/chats/{log_id}", response_model=ChatLog)
+def open_chat(log_id: int, user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
+    try:
+        return get_log(repo, str(user.id), log_id)
+    except ChatLogNotFound:
+        raise HTTPException(status_code=404, detail="저장한 대화를 찾을 수 없어요.") from None
+
+
+@router.delete("/me/chats/{log_id}", status_code=204)
+def remove_chat(log_id: int, user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
+    try:
+        delete_log(repo, str(user.id), log_id)
+    except ChatLogNotFound:
+        raise HTTPException(status_code=404, detail="저장한 대화를 찾을 수 없어요.") from None
     return Response(status_code=204)

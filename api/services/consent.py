@@ -31,4 +31,6 @@ def record_consent(repo, user_id: str, version: str) -> ConsentStatus:
 
 
 def withdraw_consent(repo, user_id: str) -> None:
+    # 저장한 상담 기록은 동의를 근거로 모은 것이라 철회하면 함께 지웁니다(동의서 · 처리방침에 적음).
+    repo.delete_all_chat_logs(user_id)
     repo.delete_consent(user_id)

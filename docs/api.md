@@ -75,7 +75,11 @@
 | GET | `/me` | 필요 | 로그인한 사용자 |
 | GET | `/me/consent` | 필요 | 개인정보 수집·이용 동의 상태 (지금 버전에 동의했는지) |
 | POST | `/me/consent` | 필요 | 개인정보 수집·이용 동의 기록 |
-| DELETE | `/me/consent` | 필요 | 동의 철회 |
+| DELETE | `/me/consent` | 필요 | 동의 철회 (저장한 상담 기록도 모두 지움) |
+| GET | `/me/chats` | 필요 | 저장한 상담 기록 목록 |
+| POST | `/me/chats` | 필요 | 상담 대화 저장 ("대화 저장"을 누를 때만) |
+| GET | `/me/chats/{id}` | 필요 | 저장한 대화 열어 보기 |
+| DELETE | `/me/chats/{id}` | 필요 | 저장한 대화 지우기 |
 | GET | `/me/favorites` | 필요 | 찜한 관광지 목록 |
 | POST | `/me/favorites` | 필요 | 찜 추가 |
 | DELETE | `/me/favorites/{spot_id}` | 필요 | 찜 삭제 |
@@ -232,7 +236,18 @@ X-Gemini-Api-Key: <개인 Gemini API 키>
   - `version` 은 지금 동의서 버전, `agreed` 는 그 버전에 동의했는지입니다.
 - `POST /me/consent` 요청 `{ "version": "2026-12-04", "agree_privacy": true, "over_14": true }` → `200` `{ "version": "2026-12-04", "agreed": true, "agreed_at": "2026-12-04T01:00:00+00:00" }`
   - 두 항목이 모두 `true` 가 아니면 `422`, 화면이 가진 버전이 지금 버전과 다르면 `409` (화면을 새로 불러 다시 동의).
-- `DELETE /me/consent` → `204` (동의 철회. 이후 상담은 `403`)
+- `DELETE /me/consent` → `204` (동의 철회. 저장한 상담 기록도 모두 지우고, 이후 상담 · 저장은 `403`)
+- 지금 동의서 버전은 `2026-12-04-2` 입니다(저장한 상담 기록 · 찜이 수집 항목에 들어감). 이전 버전에 동의한 사용자는 `agreed: false` 가 되어 다시 동의합니다.
+
+### 저장한 상담 기록 (`supabase/migrations/008_chat_logs.sql`)
+
+- `POST /me/chats` 요청 `{ "messages": [ { "role": "user", "content": "오메기술은 어떤 술이야?" }, { "role": "assistant", "content": "…" } ] }` → `201` `{ "id": 7, "title": "오메기술은 어떤 술이야?", "created_at": "…" }`
+  - 메시지 1~40개, 한 메시지 4000자까지. 제목은 첫 질문 앞 30자.
+  - 지금 버전에 동의하지 않았으면 `403`, 이미 50개를 저장했으면 `409`.
+- `GET /me/chats` → `[ { "id": 7, "title": "…", "created_at": "…" } ]` (최근 순)
+- `GET /me/chats/7` → `{ "id": 7, "title": "…", "created_at": "…", "messages": [ … ] }` (없거나 남의 것이면 `404`)
+- `DELETE /me/chats/7` → `204` (없거나 남의 것이면 `404`)
+- 보기 · 지우기는 동의와 상관없이 본인 것만 할 수 있습니다.
 
 ### 찜
 
