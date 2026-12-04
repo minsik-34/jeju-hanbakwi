@@ -6,6 +6,7 @@ import '../controllers/local_controller.dart';
 import '../local.dart';
 import '../models/local.dart';
 import '../theme.dart';
+import '../widgets/brewery_map_view.dart';
 import '../widgets/chip_row.dart';
 import '../widgets/spot_image.dart';
 import '../widgets/state_views.dart';
@@ -150,7 +151,14 @@ class _LocalScreenState extends State<LocalScreen> {
     if (items.isEmpty) {
       return EmptyView(message: c.drink.isEmpty ? '양조장 정보가 없어요' : '${c.drink}을(를) 빚는 곳을 찾지 못했어요');
     }
-    return Column(children: [for (final brewery in items) _BreweryCard(brewery)]);
+    return Column(
+      children: [
+        // 지도는 모든 양조장을 그리고, 고른 술을 빚는 곳으로 옮겨 갑니다.
+        SizedBox(height: 260, child: BreweryMapView(pins: breweryPins(b.data?.items ?? const [], c.drink))),
+        const SizedBox(height: 12),
+        for (final brewery in items) _BreweryCard(brewery),
+      ],
+    );
   }
 }
 

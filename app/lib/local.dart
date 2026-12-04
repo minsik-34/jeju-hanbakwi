@@ -20,3 +20,20 @@ List<Brewery> breweriesFor(List<Brewery> breweries, String drink) {
   if (drink.isEmpty) return breweries;
   return breweries.where((b) => b.drinks.contains(drink)).toList();
 }
+
+/// 지도에 꽂을 양조장 핀 하나.
+class BreweryPin {
+  const BreweryPin({required this.id, required this.name, required this.lat, required this.lng, required this.focused});
+  final String id;
+  final String name;
+  final double lat;
+  final double lng;
+  final bool focused; // 고른 술을 빚는 곳(지도가 그곳으로 이동)
+}
+
+/// 위치 없는 곳은 빼고, 고른 술을 빚는 곳만 focused. 술을 안 골랐으면 모두 focused. (웹의 breweryPins 와 같음)
+List<BreweryPin> breweryPins(List<Brewery> breweries, String drink) => [
+  for (final b in breweries)
+    if (b.lat != null && b.lng != null)
+      BreweryPin(id: b.id, name: b.name, lat: b.lat!, lng: b.lng!, focused: drink.isEmpty || b.drinks.contains(drink)),
+];

@@ -57,6 +57,20 @@ void main() {
     });
   });
 
+  group('breweryPins', () {
+    final rows = BreweryList.fromJson(breweriesJson()).items;
+    test('술을 안 고르면 모두 focused, 고르면 그 술을 빚는 곳만', () {
+      expect(breweryPins(rows, '').every((p) => p.focused), isTrue);
+      final pins = breweryPins(rows, '감귤 와인');
+      expect(pins.where((p) => p.focused).map((p) => p.name), ['시트러스']);
+      expect(pins.length, rows.where((b) => b.lat != null && b.lng != null).length);
+    });
+    test('위치 없는 양조장은 지도에서 뺀다', () {
+      final noLocation = Brewery.fromJson({'id': 'x', 'name': '위치 없음', 'area': '제주시', 'lat': null, 'lng': null, 'drinks': <String>[]});
+      expect(breweryPins([noLocation], ''), isEmpty);
+    });
+  });
+
   group('응답 모양', () {
     test('Spot: 사진 · 출처가 null 이어도 읽는다', () {
       final spot = Spot.fromJson(spotJson());
