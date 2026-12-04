@@ -226,6 +226,43 @@ void main() {
     expect(gift.note, contains('가격은 자료에 없어'));
   });
 
+  test('술 · 특산품 찜: 목록 · 넣기 · 빼기 주소와 로그인 토큰', () async {
+    final seen = <http.Request>[];
+    final api = clientWith((request) {
+      seen.add(request);
+      if (request.method == 'GET') {
+        return jsonResponse({
+          'items': [
+            {'type': 'drink', 'id': 'omegi', 'name': '오메기술', 'kind': '맑은 술(약주)'},
+          ],
+        });
+      }
+      if (request.method == 'POST') return jsonResponse({'type': 'product', 'id': 'tangerine'}, 201);
+      return http.Response('', 204);
+    }, []);
+
+    final list = await api.getLocalFavorites('tok');
+    await api.addLocalFavorite('tok', 'product', 'tangerine');
+    await api.removeLocalFavorite('tok', 'product', 'tangerine');
+
+    expect(list.single.name, '오메기술');
+    expect(seen.map((r) => '${r.method} ${r.url.path}'), [
+      'GET /me/local-favorites',
+      'POST /me/local-favorites',
+      'DELETE /me/local-favorites/product/tangerine',
+    ]);
+    expect(seen.every((r) => r.headers['Authorization'] == 'Bearer tok'), isTrue);
+    expect(jsonDecode(seen[1].body), {'type': 'product', 'id': 'tangerine'});
+  });
+
+  test('찜 빼기가 실패하면 서버 안내로 오류를 낸다', () async {
+    final api = clientWith((_) => jsonResponse({'detail': '로그인이 필요해요.'}, 401), []);
+    expect(
+      () => api.removeLocalFavorite('tok', 'drink', 'omegi'),
+      throwsA(isA<ApiException>().having((e) => e.statusCode, 'statusCode', 401)),
+    );
+  });
+
   test('getSpot: 있으면 관광지, 없는 번호(404)는 null', () async {
     final seen = <Uri>[];
     final api = clientWith(

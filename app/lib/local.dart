@@ -37,3 +37,6 @@ List<BreweryPin> breweryPins(List<Brewery> breweries, String drink) => [
     if (b.lat != null && b.lng != null)
       BreweryPin(id: b.id, name: b.name, lat: b.lat!, lng: b.lng!, focused: drink.isEmpty || b.drinks.contains(drink)),
 ];
+
+/// 찜 하나를 가리키는 글자. 술과 특산품의 id 가 겹쳐도 헷갈리지 않게 종류를 앞에 붙입니다(웹 lib/local.ts 와 같음).
+String favoriteKey(String type, String id) => '$type:$id';

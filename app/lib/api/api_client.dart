@@ -145,6 +145,22 @@ class ApiClient {
     }
   }
 
+  // ---- 술 · 특산품 찜 (로그인 필요) ----
+
+  Future<List<LocalFavorite>> getLocalFavorites(String accessToken) async {
+    final json = await _get('/me/local-favorites', headers: _bearer(accessToken)) as Map<String, dynamic>;
+    return (json['items'] as List).map((e) => LocalFavorite.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// type: drink · product. 이미 찜했어도 서버는 201 로 답합니다.
+  Future<void> addLocalFavorite(String accessToken, String type, String id) async {
+    await _postJson('/me/local-favorites', {'type': type, 'id': id}, headers: _bearer(accessToken));
+  }
+
+  /// 찜하지 않았어도 서버는 204 로 답합니다.
+  Future<void> removeLocalFavorite(String accessToken, String type, String id) =>
+      _delete('/me/local-favorites/${Uri.encodeComponent(type)}/${Uri.encodeComponent(id)}', headers: _bearer(accessToken));
+
   Map<String, String> _bearer(String accessToken) => {
     'Authorization': 'Bearer $accessToken',
   };
@@ -255,6 +271,19 @@ class ApiClient {
       _detailOf(text, response.statusCode),
       statusCode: response.statusCode,
     );
+  }
+
+  /// 본문 없는 204 로 답하는 지우기 주소용.
+  Future<void> _delete(String path, {Map<String, String> headers = const {}}) async {
+    final http.Response response;
+    try {
+      response = await _client.delete(Uri.parse('$baseUrl$path'), headers: headers).timeout(const Duration(seconds: 30));
+    } catch (_) {
+      throw const ApiException('서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.');
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(_detailOf(utf8.decode(response.bodyBytes), response.statusCode), statusCode: response.statusCode);
+    }
   }
 
   /// 오류 본문 `{detail: "..."}` 에서 설명을 꺼냅니다.

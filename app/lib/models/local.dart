@@ -210,3 +210,15 @@ class GiftList {
     items: (json['items'] as List).map((e) => GiftItem.fromJson(e as Map<String, dynamic>)).toList(),
   );
 }
+
+/// `GET /me/local-favorites` — 찜한 술(drink) · 특산품(product). 최근에 찜한 순.
+class LocalFavorite {
+  final String type;
+  final String id;
+  final String name;
+
+  const LocalFavorite({required this.type, required this.id, required this.name});
+
+  factory LocalFavorite.fromJson(Map<String, dynamic> json) =>
+      LocalFavorite(type: json['type'] as String, id: json['id'] as String, name: (json['name'] ?? '') as String);
+}

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/controllers/explore_controller.dart';
 import 'package:jeju_hanbakwi/controllers/loader.dart';
 import 'package:jeju_hanbakwi/controllers/local_controller.dart';
+import 'package:jeju_hanbakwi/controllers/local_favorites_controller.dart';
 import 'package:jeju_hanbakwi/models/local.dart';
 
 import '../support.dart';
@@ -145,6 +146,54 @@ void main() {
       expect(c.season.loading, isFalse);
       // 처음 만들 때 요청은 없으므로(start 전) 남은 것이 없어야 함
       expect(api.pending.where((p) => !p.done.isCompleted), isEmpty);
+    });
+  });
+
+  group('LocalFavoritesController', () {
+    test('로그인 전에는 서버를 부르지 않고, 누르기도 무시한다', () async {
+      final api = FakeApi();
+      final c = LocalFavoritesController(api: api);
+      await c.loadFor(null);
+      await c.toggle('drink', 'omegi');
+      expect(api.lastFavoriteToken, isNull);
+      expect(c.keys, isEmpty);
+      expect(api.favorites, isEmpty);
+    });
+
+    test('로그인하면 그 사람 찜을 불러오고, 누르면 넣고 다시 누르면 뺀다', () async {
+      final api = FakeApi()..favorites.add('product:tangerine');
+      final c = LocalFavoritesController(api: api);
+      await c.loadFor('token-a');
+      expect(api.lastFavoriteToken, 'token-a');
+      expect(c.isFavorite('product', 'tangerine'), isTrue);
+
+      await c.toggle('drink', 'omegi');
+      expect(c.isFavorite('drink', 'omegi'), isTrue);
+      expect(api.favorites, contains('drink:omegi'));
+
+      await c.toggle('drink', 'omegi');
+      expect(c.isFavorite('drink', 'omegi'), isFalse);
+      expect(api.favorites, isNot(contains('drink:omegi')));
+    });
+
+    test('서버가 실패하면 누르기 전으로 되돌리고 안내를 남긴다', () async {
+      final api = FakeApi();
+      final c = LocalFavoritesController(api: api);
+      await c.loadFor('token-a');
+      api.failFavorites = true;
+      await c.toggle('drink', 'omegi');
+      expect(c.isFavorite('drink', 'omegi'), isFalse);
+      expect(c.error, isNotNull);
+    });
+
+    test('로그아웃하면 이전 사람의 찜을 지운다', () async {
+      final api = FakeApi()..favorites.add('drink:omegi');
+      final c = LocalFavoritesController(api: api);
+      await c.loadFor('token-a');
+      expect(c.keys, isNotEmpty);
+      await c.loadFor(null);
+      expect(c.keys, isEmpty);
+      expect(c.signedIn, isFalse);
     });
   });
 }

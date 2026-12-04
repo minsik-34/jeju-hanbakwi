@@ -183,6 +183,10 @@ class FakeApi extends ApiClient {
   bool failDrinks = false;
   bool failBreweries = false;
   bool failGift = false;
+  bool failFavorites = false;
+  // 찜한 것('type:id'). 테스트가 미리 넣어 두거나 add · remove 결과를 확인합니다.
+  final Set<String> favorites = {};
+  String? lastFavoriteToken;
   Map<String, Object> lastGift = const {};
   bool failPlan = false;
   List<String> lastInclude = const [];
@@ -280,6 +284,27 @@ class FakeApi extends ApiClient {
   Future<BreweryList> getBreweries() async {
     if (failBreweries) throw offline;
     return BreweryList.fromJson(breweriesJson());
+  }
+
+  @override
+  Future<List<LocalFavorite>> getLocalFavorites(String accessToken) async {
+    lastFavoriteToken = accessToken;
+    if (failFavorites) throw offline;
+    return [
+      for (final key in favorites) LocalFavorite(type: key.split(':').first, id: key.split(':').last, name: ''),
+    ];
+  }
+
+  @override
+  Future<void> addLocalFavorite(String accessToken, String type, String id) async {
+    if (failFavorites) throw offline;
+    favorites.add('$type:$id');
+  }
+
+  @override
+  Future<void> removeLocalFavorite(String accessToken, String type, String id) async {
+    if (failFavorites) throw offline;
+    favorites.remove('$type:$id');
   }
 
   @override

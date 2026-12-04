@@ -29,7 +29,7 @@ Future<void> pumpApp(
 }
 
 /// 화면 하나만 AppScope 와 함께 띄웁니다.
-Future<void> pumpScreen(WidgetTester tester, FakeApi api, Widget screen) async {
+Future<void> pumpScreen(WidgetTester tester, FakeApi api, Widget screen, {FakeChatAuth? auth}) async {
   tester.view.physicalSize = const Size(400, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -38,7 +38,7 @@ Future<void> pumpScreen(WidgetTester tester, FakeApi api, Widget screen) async {
   await tester.pumpWidget(
     AppScope(
       api: api,
-      auth: FakeChatAuth(),
+      auth: auth ?? FakeChatAuth(),
       shell: shell,
       child: MaterialApp(
         theme: buildTheme(),
@@ -316,6 +316,30 @@ void main() {
   });
 
   group('술 · 특산품', () {
+    testWidgets('로그인했으면 찜한 것은 꽉 찬 ♡, 누르면 찜하기', (tester) async {
+      final api = FakeApi()..favorites.add('product:tangerine');
+      await pumpScreen(tester, api, const LocalScreen(month: 11));
+      expect(find.byTooltip('노지 감귤 찜 빼기'), findsOneWidget);
+
+      final gosori = find.byTooltip('고소리술 찜하기');
+      await scrollTo(tester, gosori);
+      await tester.tap(gosori);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('고소리술 찜 빼기'), findsOneWidget);
+      expect(api.favorites.where((k) => k.startsWith('drink:')), hasLength(1));
+    });
+
+    testWidgets('로그인 전에 ♡ 를 누르면 찜하지 않고 로그인 안내', (tester) async {
+      final api = FakeApi();
+      await pumpScreen(tester, api, const LocalScreen(month: 11), auth: FakeChatAuth(token: null));
+      await tester.tap(find.byTooltip('노지 감귤 찜하기'));
+      await tester.pumpAndSettle();
+      expect(find.text('찜은 로그인한 뒤에 할 수 있어요.'), findsOneWidget);
+      expect(find.text('로그인하러 가기'), findsOneWidget);
+      expect(api.favorites, isEmpty);
+      expect(api.lastFavoriteToken, isNull);
+    });
+
     testWidgets('맨 위 안내 → 고른 달의 제철 → 전통주 → 양조장', (tester) async {
       await pumpScreen(tester, FakeApi(), const LocalScreen(month: 11));
       expect(find.text(notice), findsOneWidget);

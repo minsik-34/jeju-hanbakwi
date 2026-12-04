@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../brand.dart';
+import '../auth/chat_auth.dart';
 import '../controllers/local_controller.dart';
+import '../controllers/local_favorites_controller.dart';
 import '../local.dart';
 import '../models/local.dart';
 import '../theme.dart';
@@ -30,6 +32,8 @@ class _LocalScreenState extends State<LocalScreen> {
   static const _recipients = ['부모님', '친구', '동료', '아이'];
 
   late final LocalController _controller;
+  late final LocalFavoritesController _favorites;
+  late final ChatAuth _auth;
   final _visitKey = GlobalKey(); // "이 술을 빚는 곳 보기" 를 누르면 양조장 부분으로 내려가려고 둡니다.
   bool _started = false;
 
@@ -38,11 +42,34 @@ class _LocalScreenState extends State<LocalScreen> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    _controller = LocalController(api: AppScope.of(context).api, month: widget.month)..start();
+    final scope = AppScope.of(context);
+    _controller = LocalController(api: scope.api, month: widget.month)..start();
+    _favorites = LocalFavoritesController(api: scope.api);
+    _auth = scope.auth..addListener(_syncFavorites);
+    _syncFavorites();
+  }
+
+  // 로그인 · 로그아웃은 주제 상담 화면에서 하므로, 바뀔 때마다 찜을 그 사람 것으로 맞춥니다.
+  void _syncFavorites() => _favorites.loadFor(_auth.accessToken);
+
+  /// ♡ 누르기. 로그인 전이면 찜하지 않고 로그인 안내를 띄웁니다.
+  void _toggleFavorite(String type, String id) {
+    if (_auth.accessToken == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('찜은 로그인한 뒤에 할 수 있어요.'),
+          action: SnackBarAction(label: '로그인하러 가기', onPressed: () => AppScope.of(context).shell.goTab(ShellController.chatTab)),
+        ),
+      );
+      return;
+    }
+    _favorites.toggle(type, id);
   }
 
   @override
   void dispose() {
+    _auth.removeListener(_syncFavorites);
+    _favorites.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -65,7 +92,7 @@ class _LocalScreenState extends State<LocalScreen> {
       child: CenteredBody(
         maxWidth: 720,
         child: ListenableBuilder(
-          listenable: c.all,
+          listenable: Listenable.merge([c.all, _favorites]),
           // ListView 대신 한 번에 다 그리는 Column 을 씁니다. 카드가 30장 남짓이라 부담이 없고,
           // ListView 는 화면 밖 아래쪽을 아직 만들지 않아 "양조장 부분으로 내려가기"가 동작하지 않습니다.
           builder: (context, _) => SingleChildScrollView(
@@ -79,6 +106,10 @@ class _LocalScreenState extends State<LocalScreen> {
                 ),
                 // 기업의 조건: 학습용 표시와 음주 안내를 늘 맨 위에. 글은 서버가 보내 준 그대로 씁니다.
                 if (c.notice != null) ...[const SizedBox(height: 16), _Notice(c.notice!)],
+                if (_favorites.error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(_favorites.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ],
                 const SizedBox(height: 28),
                 _heading('알기 — ${c.month}월의 꽃과 제철'),
                 ChipRow(
@@ -130,7 +161,8 @@ class _LocalScreenState extends State<LocalScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final f in data.flowers) _FlowerCard(f),
-        for (final p in data.products) _ProductCard(p),
+        for (final p in data.products)
+          _ProductCard(p, favorite: _favorites.isFavorite('product', p.id), onFavorite: () => _toggleFavorite('product', p.id)),
         if (data.products.any((p) => p.imageUrl != null))
           const Text('사진은 그 지역에서 찍은 것이 아니라 같은 종류의 예시 사진입니다.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
       ],
@@ -144,7 +176,15 @@ class _LocalScreenState extends State<LocalScreen> {
     final items = d.data?.items ?? const <Drink>[];
     if (items.isEmpty) return const EmptyView(message: '아직 소개할 술이 없어요');
     return Column(
-      children: [for (final drink in items) _DrinkCard(drink, onBreweries: () => _showBreweriesOf(drink.name))],
+      children: [
+        for (final drink in items)
+          _DrinkCard(
+            drink,
+            onBreweries: () => _showBreweriesOf(drink.name),
+            favorite: _favorites.isFavorite('drink', drink.id),
+            onFavorite: () => _toggleFavorite('drink', drink.id),
+          ),
+      ],
     );
   }
 
@@ -288,9 +328,27 @@ class _FlowerCard extends StatelessWidget {
   );
 }
 
+/// 카드 오른쪽 위의 ♡. 찜했으면 꽉 찬 하트.
+class _FavoriteButton extends StatelessWidget {
+  const _FavoriteButton({required this.name, required this.favorite, required this.onPressed});
+  final String name;
+  final bool favorite;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    visualDensity: VisualDensity.compact,
+    tooltip: favorite ? '$name 찜 빼기' : '$name 찜하기',
+    onPressed: onPressed,
+    icon: Icon(favorite ? Icons.favorite : Icons.favorite_border, color: AppColors.primary),
+  );
+}
+
 class _ProductCard extends StatelessWidget {
-  const _ProductCard(this.product);
+  const _ProductCard(this.product, {required this.favorite, required this.onFavorite});
   final Product product;
+  final bool favorite;
+  final VoidCallback onFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -305,7 +363,12 @@ class _ProductCard extends StatelessWidget {
             Text(formatMonths(product.months), style: _muted),
           ],
         ),
-        Text(product.name, style: _bold),
+        Row(
+          children: [
+            Expanded(child: Text(product.name, style: _bold)),
+            _FavoriteButton(name: product.name, favorite: favorite, onPressed: onFavorite),
+          ],
+        ),
         Text(product.note, style: _muted),
         // 사진이 있을 때만 출처를 밝힙니다.
         if (product.imageUrl != null && credit.isNotEmpty)
@@ -316,19 +379,20 @@ class _ProductCard extends StatelessWidget {
 }
 
 class _DrinkCard extends StatelessWidget {
-  const _DrinkCard(this.drink, {required this.onBreweries});
+  const _DrinkCard(this.drink, {required this.onBreweries, required this.favorite, required this.onFavorite});
   final Drink drink;
   final VoidCallback onBreweries;
+  final bool favorite;
+  final VoidCallback onFavorite;
 
   @override
   Widget build(BuildContext context) => _InfoCard(
     children: [
       Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
         children: [
           Expanded(child: Text(drink.name, style: _bold)),
           Text(drink.kind, style: _muted),
+          _FavoriteButton(name: drink.name, favorite: favorite, onPressed: onFavorite),
         ],
       ),
       Text(drink.story, style: _body),
