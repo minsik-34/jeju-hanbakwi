@@ -27,3 +27,22 @@ export function itineraryHref(item: { kind?: string; spot_id: number | null }): 
   if (item.kind === "brewery" || item.spot_id === null) return "/local#visit";
   return `/spots/${item.spot_id}`;
 }
+
+/** 대화를 저장할 수 있는지: AI 답이 하나라도 있고, 답을 기다리는 중이 아닐 때. */
+export function canSaveChat(messages: { role: string }[], loading: boolean): boolean {
+  return !loading && messages.some((m) => m.role === "assistant");
+}
+
+/** "2026-12-04T04:40:17Z" → "12월 4일 13:40" (한국 시간). 서버 시각은 UTC 라서 시간대를 정해 둡니다. */
+export function formatSavedAt(iso: string): string {
+  const parts = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(iso));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("month")}월 ${get("day")}일 ${get("hour")}:${get("minute")}`;
+}

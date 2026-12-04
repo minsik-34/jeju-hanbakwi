@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildQuery, itineraryHref, pickFallbackTone } from "./format";
+import { buildQuery, canSaveChat, formatSavedAt, itineraryHref, pickFallbackTone } from "./format";
 
 describe("buildQuery", () => {
   it("값이 있는 항목만 쿼리로 만든다", () => {
@@ -27,5 +27,21 @@ describe("itineraryHref", () => {
   });
   it("양조장은 술 · 특산품 화면의 양조장 칸", () => {
     expect(itineraryHref({ kind: "brewery", spot_id: null })).toBe("/local#visit");
+  });
+});
+
+describe("canSaveChat", () => {
+  it("AI 답이 있고 기다리는 중이 아닐 때만 저장할 수 있다", () => {
+    expect(canSaveChat([], false)).toBe(false);
+    expect(canSaveChat([{ role: "user" }], false)).toBe(false);
+    expect(canSaveChat([{ role: "user" }, { role: "assistant" }], false)).toBe(true);
+    expect(canSaveChat([{ role: "user" }, { role: "assistant" }], true)).toBe(false);
+  });
+});
+
+describe("formatSavedAt", () => {
+  it("서버의 UTC 시각을 한국 시간으로 보여 준다", () => {
+    expect(formatSavedAt("2026-12-04T04:40:17Z")).toBe("12월 4일 13:40");
+    expect(formatSavedAt("2026-12-31T15:05:00Z")).toBe("1월 1일 00:05");
   });
 });

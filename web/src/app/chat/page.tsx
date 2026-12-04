@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { MessageCircle, Send, Sparkles } from "lucide-react";
+import { BookmarkPlus, History, MessageCircle, Send, Sparkles, Trash2 } from "lucide-react";
 import { ConsentForm } from "@/components/ConsentForm";
 import { ErrorState } from "@/components/States";
 import { card } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { useChat } from "@/hooks/useChat";
+import { useChatLogs } from "@/hooks/useChatLogs";
+import { canSaveChat, formatSavedAt } from "@/lib/format";
 import { useConsent } from "@/hooks/useConsent";
 import { BRAND } from "@/lib/brand";
 
@@ -103,6 +105,7 @@ function ChatConversation({
     accessToken,
     onConsentRequired,
   );
+  const logs = useChatLogs(accessToken);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -125,7 +128,7 @@ function ChatConversation({
             <button
               type="button"
               onClick={() => {
-                if (window.confirm("동의를 철회하면 AI 상담을 쓸 수 없어요. 철회할까요?")) onWithdraw();
+                if (window.confirm("동의를 철회하면 AI 상담을 쓸 수 없고, 저장한 상담 기록도 모두 지워져요. 철회할까요?")) onWithdraw();
               }}
               className="underline"
             >
@@ -200,6 +203,21 @@ function ChatConversation({
         )}
       </section>
 
+      {/* 자동으로 저장하지 않습니다. 사용자가 누를 때만 지금 대화를 저장합니다. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          disabled={!canSaveChat(messages, loading) || logs.busy}
+          onClick={() => void logs.save(messages)}
+          className="inline-flex items-center gap-2 rounded-pill border border-primary-line bg-surface px-4 py-2 text-sm font-semibold text-primary transition hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <BookmarkPlus size={16} aria-hidden="true" />
+          대화 저장
+        </button>
+        {logs.notice && <p role="status" className="text-sm text-muted">{logs.notice}</p>}
+        {logs.error && <p role="alert" className="text-sm text-primary">{logs.error}</p>}
+      </div>
+
       {messages.length === 0 && (
         <div className="flex flex-wrap gap-2" aria-label="질문 예시">
           {EXAMPLES.map((example) => (
@@ -235,6 +253,75 @@ function ChatConversation({
           <Send size={18} aria-hidden="true" />
         </button>
       </form>
+
+      <SavedChats logs={logs} />
     </>
+  );
+}
+
+/** 저장한 상담 기록: 목록 → 열어 보기(읽기만) · 지우기 */
+function SavedChats({ logs }: { logs: ReturnType<typeof useChatLogs> }) {
+  return (
+    <section aria-labelledby="saved-chats" className={`${card} space-y-3 p-4 sm:p-6`}>
+      <h2 id="saved-chats" className="flex items-center gap-2 font-bold">
+        <History size={18} className="text-primary" aria-hidden="true" />
+        저장한 상담 기록
+      </h2>
+      {logs.loading ? (
+        <p role="status" className="text-sm text-muted">기록을 불러오는 중이에요...</p>
+      ) : logs.listError ? (
+        <ErrorState message={logs.listError} onRetry={logs.reload} />
+      ) : logs.logs.length === 0 ? (
+        <p className="text-sm text-muted">아직 저장한 대화가 없어요. 대화한 뒤 &quot;대화 저장&quot;을 눌러 보세요.</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {logs.logs.map((log) => (
+            <li key={log.id} className="flex items-center gap-3 py-2">
+              <button
+                type="button"
+                disabled={logs.busy}
+                onClick={() => void logs.open(log.id)}
+                className="min-w-0 flex-1 text-left hover:text-primary"
+              >
+                <span className="block truncate text-sm font-semibold">{log.title}</span>
+                <span className="text-xs text-muted">{formatSavedAt(log.created_at)}</span>
+              </button>
+              <button
+                type="button"
+                disabled={logs.busy}
+                aria-label={`${log.title} 지우기`}
+                onClick={() => {
+                  if (window.confirm("이 기록을 지울까요? 지우면 되돌릴 수 없어요.")) void logs.remove(log.id);
+                }}
+                className="rounded-pill p-2 text-muted hover:bg-primary-soft hover:text-primary"
+              >
+                <Trash2 size={16} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {logs.opened && (
+        <article aria-label="열어 본 기록" className="space-y-3 rounded-card border border-primary-line bg-primary-soft p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold">{logs.opened.title}</h3>
+            <button type="button" onClick={logs.close} className="text-sm underline">
+              닫기
+            </button>
+          </div>
+          {logs.opened.messages.map((message, index) => (
+            <p
+              key={`${index}-${message.role}`}
+              className={`whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm leading-relaxed ${
+                message.role === "user" ? "ml-auto max-w-[85%] bg-primary text-white" : "max-w-[85%] bg-surface"
+              }`}
+            >
+              {message.content}
+            </p>
+          ))}
+        </article>
+      )}
+    </section>
   );
 }

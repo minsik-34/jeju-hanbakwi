@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sample from "./sample-spots.json";
-import { addLocalFavorite, agreeConsent, createPlan, fetchConsent, fetchGift, fetchSpots, removeLocalFavorite, sendChatMessage, withdrawConsent } from "./api";
+import { addLocalFavorite, agreeConsent, deleteChatLog, saveChatLog, createPlan, fetchConsent, fetchGift, fetchSpots, removeLocalFavorite, sendChatMessage, withdrawConsent } from "./api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -191,5 +191,27 @@ describe("술 · 특산품 찜", () => {
   it("빼기가 실패하면 ApiError", async () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(null, { status: 401 }))));
     await expect(removeLocalFavorite("token", "product", "x")).rejects.toThrow("찜을 빼지 못했어요");
+  });
+});
+
+describe("저장한 상담 기록", () => {
+  it("저장은 대화 글을 보내고, 지우기 실패는 서버가 적은 이유를 보여 준다", async () => {
+    const request = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      if (init?.method === "DELETE") {
+        return Promise.resolve(new Response(JSON.stringify({ detail: "저장한 대화를 찾을 수 없어요." }), { status: 404 }));
+      }
+      return Promise.resolve(new Response(JSON.stringify({ id: 1, title: "질문", created_at: "2026-12-04T00:00:00Z" }), { status: 201 }));
+    });
+    vi.stubGlobal("fetch", request);
+
+    const saved = await saveChatLog("token", [{ role: "user", content: "질문" }, { role: "assistant", content: "답" }]);
+    expect(saved.id).toBe(1);
+    const [url, init] = request.mock.calls[0];
+    expect(String(url)).toContain("/me/chats");
+    expect(JSON.parse(String(init?.body)).messages).toHaveLength(2);
+
+    await expect(deleteChatLog("token", 9)).rejects.toThrow("저장한 대화를 찾을 수 없어요.");
+    expect(String(request.mock.calls[1][0])).toContain("/me/chats/9");
   });
 });

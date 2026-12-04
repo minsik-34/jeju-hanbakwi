@@ -129,3 +129,7 @@ export type GiftList = { notice: string; month: number; note: string; items: Gif
 export type LocalItemType = "drink" | "product";
 export type LocalFavorite = { type: LocalItemType; id: string; name: string; kind: string };
 export type LocalFavoriteList = { items: LocalFavorite[] };
+
+// 저장한 상담 기록 (/me/chats, 로그인 · 동의 필요). "대화 저장"을 누를 때만 저장합니다.
+export type ChatLogSummary = { id: number; title: string; created_at: string };
+export type ChatLog = ChatLogSummary & { messages: ChatTurn[] };

@@ -6,6 +6,9 @@ import type {
   ChatResponse,
   ConsentStatus,
   DrinkList,
+  ChatLog,
+  ChatTurn,
+  ChatLogSummary,
   GiftList,
   LocalFavoriteList,
   LocalItemType,
@@ -138,4 +141,26 @@ export async function removeLocalFavorite(accessToken: string, type: LocalItemTy
     throw new ApiError("서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.", 0);
   }
   if (!res.ok) throw new ApiError(`찜을 빼지 못했어요. (${res.status})`, res.status);
+}
+
+// ---------- 저장한 상담 기록 (로그인 · 동의 필요) ----------
+export const fetchChatLogs = (accessToken: string) => getJson<ChatLogSummary[]>("/me/chats", bearer(accessToken));
+
+export const fetchChatLog = (accessToken: string, id: number) => getJson<ChatLog>(`/me/chats/${id}`, bearer(accessToken));
+
+export const saveChatLog = (accessToken: string, messages: ChatTurn[]) =>
+  postJson<ChatLogSummary>("/me/chats", { messages }, bearer(accessToken));
+
+/** 지우기는 본문 없는 204 라서 json 을 읽지 않습니다. 서버가 적어 준 이유(404 등)는 그대로 보여 줍니다. */
+export async function deleteChatLog(accessToken: string, id: number): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/me/chats/${id}`, { method: "DELETE", headers: bearer(accessToken) });
+  } catch {
+    throw new ApiError("서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.", 0);
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(typeof body?.detail === "string" ? body.detail : `기록을 지우지 못했어요. (${res.status})`, res.status);
+  }
 }
