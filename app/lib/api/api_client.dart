@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 
 import '../config.dart';
 import '../models/chat.dart';
+import '../models/consent.dart';
 import '../models/local.dart';
 import '../models/plan.dart';
 import '../models/spot.dart';
@@ -99,6 +100,52 @@ class ApiClient {
     return ChatResult.fromJson(response);
   }
 
+  // ---- 개인정보 동의 (로그인 필요) ----
+
+  Future<ConsentStatus> getConsent(String accessToken) async =>
+      ConsentStatus.fromJson(
+        await _get('/me/consent', headers: _bearer(accessToken))
+            as Map<String, dynamic>,
+      );
+
+  /// 필수 두 항목을 화면에서 모두 체크했을 때만 부릅니다. 서버도 true 만 받습니다.
+  Future<ConsentStatus> agreeConsent(
+    String accessToken,
+    String version,
+  ) async => ConsentStatus.fromJson(
+    await _postJson('/me/consent', {
+          'version': version,
+          'agree_privacy': true,
+          'over_14': true,
+        }, headers: _bearer(accessToken))
+        as Map<String, dynamic>,
+  );
+
+  /// 동의 철회. 서버는 본문 없는 204 로 답합니다.
+  Future<void> withdrawConsent(String accessToken) async {
+    final http.Response response;
+    try {
+      response = await _client
+          .delete(
+            Uri.parse('$baseUrl/me/consent'),
+            headers: _bearer(accessToken),
+          )
+          .timeout(const Duration(seconds: 30));
+    } catch (_) {
+      throw const ApiException('서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.');
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(
+        _detailOf(utf8.decode(response.bodyBytes), response.statusCode),
+        statusCode: response.statusCode,
+      );
+    }
+  }
+
+  Map<String, String> _bearer(String accessToken) => {
+    'Authorization': 'Bearer $accessToken',
+  };
+
   /// 관광지 한 곳. 없는 번호(404)는 오류가 아니라 null — 화면은 "찾을 수 없어요"를 보여 줍니다.
   Future<Spot?> getSpot(int id) async {
     try {
@@ -125,7 +172,11 @@ class ApiClient {
 
   // ---- 공통 처리 ----
 
-  Future<dynamic> _get(String path, {Map<String, String>? query}) async {
+  Future<dynamic> _get(
+    String path, {
+    Map<String, String>? query,
+    Map<String, String> headers = const {},
+  }) async {
     final uri = Uri.parse(
       '$baseUrl$path',
     ).replace(queryParameters: (query == null || query.isEmpty) ? null : query);
@@ -133,7 +184,7 @@ class ApiClient {
     final http.Response response;
     try {
       response = await _client
-          .get(uri, headers: {'Accept': 'application/json'})
+          .get(uri, headers: {'Accept': 'application/json', ...headers})
           .timeout(const Duration(seconds: 30));
     } catch (_) {
       // 서버가 꺼져 있거나 주소가 틀린 경우. 앱이 죽지 않고 안내 문구를 보여 주게 합니다.

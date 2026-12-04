@@ -26,6 +26,15 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | 웹 `/chat` | ✅ 31건 · lint · 타입 검사 통과 (12-04 다시 확인) | ✅ 프로덕션 빌드에서 `/chat` · `/planner` 생성. 12-04 서버가 꺼진 상태에서 `/chat` 로그인 안내 · `/planner` 입력 화면이 콘솔 오류 없이 표시됨 | ✅ API 를 통한 실제 Gemini 응답 확인 · ⏳ 실제 Google 로그인 및 브라우저 모바일·데스크톱 확인 안 함 (Supabase 웹 설정 미제공) |
 | 앱 챗봇 · 로그인/사용량 제한 · 개인 키 | ✅ Flutter 테스트 57건 (12-04) | ✅ 화면·로그아웃 초기화 동작 구현 | ✅ 12-04 에뮬레이터(API 37): 홈(로컬 API 관광지·사진) · AI 플래너 입력 화면 · 주제 상담(Supabase 설정 없음 안내) 표시 · ⏳ 실제 Google 로그인·Supabase quota 확인 필요 (`app/env.json` 에 Supabase 공개 URL·키 없음) · `flutter analyze` 는 12-04 에 중괄호 · `@override` 6건을 고쳐 17건 남음. 모두 `package:flutter/material.dart` 사용 중단 안내(Flutter 3.47+)라 새 패키지 `material_ui` 로 옮겨야 함 — 패키지 추가 결정 전이라 보류 |
 
+## 개인정보 수집 · 이용 동의 (2026-12-04)
+
+| 확인 | 단위 테스트 | 로컬 기능 확인 | 실측 · 화면 확인 |
+|---|---|---|---|
+| 문서 | — | ✅ `docs/privacy-policy.md` · `docs/privacy-consent.md` | — |
+| API `/me/consent` · 상담 403 | ✅ pytest 69건(동의 9건) | ✅ 로컬 DB 에 006 두 번 적용 | ✅ 로컬 HTTP → 서버 → DB: 동의 전 상담 403(횟수 안 셈) · 422 · 409 · 동의 200 · 상담 200(실제 Gemini) · 철회 204 · 다시 403 · ⏳ 진짜 Supabase 에 006 미적용 |
+| 웹 동의서 · `/privacy` | ✅ 38건 · lint · tsc · build | ✅ | ✅ 로컬 로그인 흉내 토큰으로 동의서 → 체크 전 버튼 꺼짐 → 동의 → 상담 답변 → 철회 → 동의서, 모바일 폭 · ⏳ 실제 Google 로그인 |
+| 앱 동의서 · 철회 | ✅ flutter test 63건(동의 6건) · analyze 새 안내 없음 | ✅ | ⏳ 에뮬레이터 화면 — 실제 로그인이 있어야 동의서까지 갈 수 있음(Google 제공자 미설정) |
+
 ## Vercel 배포 상태 (2026-12-02, `my-jeju`)
 
 Vercel 웹과 API 는 배포되어 있습니다. 운영 로그에서 DB 의존 API 가 `SUPABASE_URL` 또는 `SUPABASE_SERVICE_ROLE_KEY` 미설정 오류로 실패하는 것을 확인했습니다. Vercel 설정에 변수 이름은 보이지만, 현재 운영 함수가 값을 읽지 못합니다. 새 배포 후에도 같은 오류가 남아 있어 실제 Supabase 연결은 아직 확인되지 않았습니다.

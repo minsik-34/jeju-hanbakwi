@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_scope.dart';
 import '../auth/chat_auth.dart';
 import '../brand.dart';
 import '../controllers/chat_controller.dart';
+import '../controllers/consent_controller.dart';
 import '../models/chat.dart';
 import '../theme.dart';
 import '../widgets/state_views.dart';
@@ -25,6 +27,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _input = TextEditingController();
   final _personalApiKey = TextEditingController();
   late final ChatController _controller;
+  late final ConsentController _consent;
   late final ChatAuth _auth;
   bool _started = false;
 
@@ -35,9 +38,16 @@ class _ChatScreenState extends State<ChatScreen> {
     _started = true;
     final scope = AppScope.of(context);
     _auth = scope.auth;
-    _controller = ChatController(api: scope.api, auth: _auth);
+    _consent = ConsentController(api: scope.api);
+    _controller = ChatController(
+      api: scope.api,
+      auth: _auth,
+      onConsentRequired: _consent.reload,
+    );
     _auth.addListener(_clearOnSignOut);
     _lastAccessToken = _auth.accessToken;
+    // 로그인(= 가입) 상태면 동의했는지 서버에 묻습니다.
+    _consent.loadFor(_auth.accessToken);
   }
 
   String? _lastAccessToken;
@@ -48,6 +58,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _controller.clear();
       _personalApiKey.clear();
     }
+    if (accessToken != _lastAccessToken) _consent.loadFor(accessToken);
     _lastAccessToken = accessToken;
   }
 
@@ -57,6 +68,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _personalApiKey.dispose();
     _auth.removeListener(_clearOnSignOut);
     _controller.dispose();
+    _consent.dispose();
     super.dispose();
   }
 
@@ -76,12 +88,12 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) => SafeArea(
     child: CenteredBody(
       child: AnimatedBuilder(
-        animation: Listenable.merge([_controller, _auth]),
+        animation: Listenable.merge([_controller, _auth, _consent]),
         builder: (context, _) => !_auth.configured
             ? _configurationRequired()
             : _auth.accessToken == null
             ? _loginRequired()
-            : _chatBody(),
+            : _consentGate(),
       ),
     ),
   );
@@ -121,6 +133,140 @@ class _ChatScreenState extends State<ChatScreen> {
     ],
   );
 
+  /// 로그인 뒤: 동의 확인 중 → 오류 → 동의서 → 상담 순서로 보여 줍니다.
+  Widget _consentGate() {
+    final status = _consent.status;
+    if (status == null) {
+      if (_consent.error case final error? when !_consent.loading) {
+        return ErrorView(message: error, onRetry: _consent.reload);
+      }
+      return const LoadingView(message: '동의 상태를 확인하고 있어요...');
+    }
+    return status.agreed ? _chatBody() : _consentForm(status.version);
+  }
+
+  Widget _consentForm(String version) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      const Text(
+        Brand.consentTitle,
+        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        'AI 상담을 쓰려면 아래 내용에 동의해 주세요. (동의서 버전 $version)',
+        style: const TextStyle(color: AppColors.muted),
+      ),
+      const SizedBox(height: 12),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (label, value) in Brand.consentTable) ...[
+                Text(
+                  label,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                Text(value, style: const TextStyle(color: AppColors.muted)),
+                const SizedBox(height: 8),
+              ],
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
+      const Text(
+        Brand.consentRefusal,
+        style: TextStyle(color: AppColors.muted, height: 1.5),
+      ),
+      const SizedBox(height: 8),
+      CheckboxListTile(
+        value: _consent.canAgree,
+        onChanged: (_) => _consent.toggleAll(),
+        title: const Text(
+          '모두 동의합니다',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        controlAffinity: ListTileControlAffinity.leading,
+      ),
+      CheckboxListTile(
+        value: _consent.privacyChecked,
+        onChanged: (value) => _consent.setPrivacy(value ?? false),
+        title: const Text(Brand.consentPrivacyItem),
+        controlAffinity: ListTileControlAffinity.leading,
+      ),
+      CheckboxListTile(
+        value: _consent.over14Checked,
+        onChanged: (value) => _consent.setOver14(value ?? false),
+        title: const Text(Brand.consentOver14Item),
+        controlAffinity: ListTileControlAffinity.leading,
+      ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: _openPrivacyPolicy,
+          child: const Text('개인정보 처리방침 전체 보기'),
+        ),
+      ),
+      if (_consent.error case final error?)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            error,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
+      FilledButton(
+        onPressed: _consent.canAgree && !_consent.saving
+            ? _consent.agree
+            : null,
+        child: Text(_consent.saving ? '저장하고 있어요...' : '동의하고 시작하기'),
+      ),
+      TextButton(
+        onPressed: _auth.busy ? null : _auth.signOut,
+        child: const Text('동의하지 않고 로그아웃'),
+      ),
+    ],
+  );
+
+  Future<void> _openPrivacyPolicy() async {
+    final opened = await launchUrl(
+      Uri.parse(Brand.privacyPolicyUrl),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('처리방침 화면을 열지 못했어요.')));
+    }
+  }
+
+  Future<void> _confirmWithdraw() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('동의 철회'),
+        content: const Text('동의를 철회하면 AI 상담을 쓸 수 없어요. 철회할까요?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('철회'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      _controller.clear();
+      await _consent.withdraw();
+    }
+  }
+
   Widget _chatBody() => Column(
     children: [
       Expanded(
@@ -128,12 +274,18 @@ class _ChatScreenState extends State<ChatScreen> {
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
           children: [
             _intro(),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: _auth.busy ? null : _auth.signOut,
-                child: const Text('로그아웃'),
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: _consent.saving ? null : _confirmWithdraw,
+                  child: const Text('동의 철회'),
+                ),
+                TextButton(
+                  onPressed: _auth.busy ? null : _auth.signOut,
+                  child: const Text('로그아웃'),
+                ),
+              ],
             ),
             Text(
               '무료 상담 남은 횟수: ${_controller.freeRemaining}회',

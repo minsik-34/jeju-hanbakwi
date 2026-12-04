@@ -5,9 +5,15 @@ import '../auth/chat_auth.dart';
 import '../models/chat.dart';
 
 class ChatController extends ChangeNotifier {
-  ChatController({required ApiClient api, required ChatAuth auth})
-    : _api = api,
-      _auth = auth;
+  /// onConsentRequired: 서버가 403(동의 필요)으로 답하면 부릅니다. 동의가 철회·만료된 경우입니다.
+  ChatController({
+    required ApiClient api,
+    required ChatAuth auth,
+    this.onConsentRequired,
+  }) : _api = api,
+       _auth = auth;
+
+  final VoidCallback? onConsentRequired;
 
   final ApiClient _api;
   final ChatAuth _auth;
@@ -73,6 +79,9 @@ class ChatController extends ChangeNotifier {
       error = e is ApiException ? e.message : '답변을 가져오지 못했어요.';
       if (e is ApiException && e.statusCode == 402) {
         requiresPersonalKey = true;
+      }
+      if (e is ApiException && e.statusCode == 403) {
+        onConsentRequired?.call();
       }
     } finally {
       loading = false;

@@ -12,4 +12,23 @@ class Brand {
   static const String chatGreeting = '안녕하세요! 제주 전통주나 특산품에 관해 궁금한 점을 물어보세요.';
   static const String chatDisclaimer =
       '등록 자료로 술 비교, 음식 페어링, 제철 특산품과 양조장 정보를 안내해요. 수업용 정보이며 공식 안내가 아닙니다. 술은 만 19세부터, 음주 운전은 금지예요.';
+
+  // 개인정보 수집·이용 동의서. docs/privacy-consent.md · web/src/lib/consent.ts 와 같아야 합니다.
+  static const String consentTitle = '개인정보 수집·이용 동의';
+  static const List<(String, String)> consentTable = [
+    ('수집 항목', '이메일, 이름, 프로필 사진 주소, Google 계정 식별값, 동의 기록, 상담 이용 횟수'),
+    ('이용 목적', '로그인 사용자 구별, 무료 상담 횟수 관리, 제주 전통주·특산품 AI 상담 제공'),
+    ('보관 기간', '탈퇴(계정 삭제) 시까지'),
+    (
+      '처리 위탁 · 국외 이전',
+      'Supabase(로그인·DB), Vercel(호스팅), Google(로그인·Gemini 답변 생성 — 상담 내용 전송) — 모두 미국',
+    ),
+  ];
+  static const String consentRefusal =
+      '동의를 거부할 수 있어요. 거부하면 AI 상담만 이용할 수 없고, 관광지·술·특산품 보기와 AI 플래너는 그대로 쓸 수 있어요.';
+  static const String consentPrivacyItem = '위 개인정보 수집·이용에 동의합니다. (필수)';
+  static const String consentOver14Item = '만 14세 이상입니다. (필수)';
+  // 처리방침 전체는 웹 화면(/privacy)에서 보여 줍니다.
+  static const String privacyPolicyUrl =
+      'https://my-jeju-web.vercel.app/privacy';
 }

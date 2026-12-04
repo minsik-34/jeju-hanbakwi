@@ -170,6 +170,75 @@ void main() {
       expect(api.lastChatMessages.single.content, '오메기술은 어떤 술이야?');
     });
 
+    testWidgets('처음 로그인하면 동의서 → 두 항목 체크해야 버튼이 켜짐 → 동의 → 상담', (tester) async {
+      final api = FakeApi()..consentAgreed = false;
+      await pumpApp(tester, api);
+      await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Brand.consentTitle), findsOneWidget);
+      FilledButton agreeButton() => tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, '동의하고 시작하기'),
+      );
+      expect(agreeButton().onPressed, isNull);
+
+      await tester.tap(find.text(Brand.consentPrivacyItem));
+      await tester.pumpAndSettle();
+      expect(agreeButton().onPressed, isNull);
+
+      await tester.tap(find.text(Brand.consentOver14Item));
+      await tester.pumpAndSettle();
+      expect(agreeButton().onPressed, isNotNull);
+
+      await tester.tap(find.text('동의하고 시작하기'));
+      await tester.pumpAndSettle();
+      expect(api.agreeCalls, 1);
+      expect(find.text(Brand.consentTitle), findsNothing);
+      expect(find.byTooltip('질문 보내기'), findsOneWidget);
+    });
+
+    testWidgets('"모두 동의" 하나로 두 항목이 함께 체크된다', (tester) async {
+      final api = FakeApi()..consentAgreed = false;
+      await pumpApp(tester, api);
+      await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('모두 동의합니다'));
+      await tester.pumpAndSettle();
+      final agree = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, '동의하고 시작하기'),
+      );
+      expect(agree.onPressed, isNotNull);
+    });
+
+    testWidgets('동의 철회 → 확인하면 다시 동의서', (tester) async {
+      final api = FakeApi();
+      await pumpApp(tester, api);
+      await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('동의 철회'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, '철회'));
+      await tester.pumpAndSettle();
+
+      expect(api.withdrawCalls, 1);
+      expect(find.text(Brand.consentTitle), findsOneWidget);
+    });
+
+    testWidgets('동의 상태를 못 불러오면 오류 + 다시 시도', (tester) async {
+      final api = FakeApi()..failConsent = true;
+      await pumpApp(tester, api);
+      await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+      await tester.pumpAndSettle();
+      expect(find.text('다시 시도'), findsOneWidget);
+
+      api.failConsent = false;
+      await tester.tap(find.text('다시 시도'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('질문 보내기'), findsOneWidget);
+    });
+
     testWidgets('로그아웃 후 다시 로그인하면 이전 대화가 남지 않는다', (tester) async {
       final auth = FakeChatAuth();
       await pumpApp(tester, FakeApi(), auth: auth);

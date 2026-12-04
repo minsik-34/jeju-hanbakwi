@@ -128,6 +128,55 @@ void main() {
     expect(answer.usedPersonalKey, isTrue);
   });
 
+  test('동의: 조회 · 동의(버전과 필수 두 항목) · 철회(204) 모두 로그인 토큰을 보낸다', () async {
+    final seen = <Uri>[];
+    final api = clientWith((request) {
+      expect(request.headers['authorization'], 'Bearer t1');
+      expect(request.url.path, '/me/consent');
+      switch (request.method) {
+        case 'GET':
+          return jsonResponse({
+            'version': '2026-12-04',
+            'agreed': false,
+            'agreed_at': null,
+          });
+        case 'POST':
+          expect(jsonDecode(request.body), {
+            'version': '2026-12-04',
+            'agree_privacy': true,
+            'over_14': true,
+          });
+          return jsonResponse({
+            'version': '2026-12-04',
+            'agreed': true,
+            'agreed_at': '2026-12-04T01:00:00Z',
+          });
+        default:
+          return http.Response('', 204);
+      }
+    }, seen);
+
+    expect((await api.getConsent('t1')).agreed, isFalse);
+    expect((await api.agreeConsent('t1', '2026-12-04')).agreed, isTrue);
+    await api.withdrawConsent('t1');
+    expect(seen, hasLength(3));
+  });
+
+  test('동의서가 바뀌었으면(409) 서버 설명과 상태 코드를 오류로 낸다', () async {
+    final api = clientWith(
+      (_) => jsonResponse({'detail': '동의서가 바뀌었어요.'}, 409),
+      <Uri>[],
+    );
+    await expectLater(
+      api.agreeConsent('t1', 'old'),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.statusCode, 'statusCode', 409)
+            .having((e) => e.message, 'message', '동의서가 바뀌었어요.'),
+      ),
+    );
+  });
+
   test('getSpot: 있으면 관광지, 없는 번호(404)는 null', () async {
     final seen = <Uri>[];
     final api = clientWith(

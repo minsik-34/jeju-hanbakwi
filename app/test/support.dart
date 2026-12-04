@@ -5,6 +5,7 @@ import 'package:http/testing.dart';
 import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/auth/chat_auth.dart';
 import 'package:jeju_hanbakwi/models/chat.dart';
+import 'package:jeju_hanbakwi/models/consent.dart';
 import 'package:jeju_hanbakwi/models/local.dart';
 import 'package:jeju_hanbakwi/models/plan.dart';
 import 'package:jeju_hanbakwi/models/spot.dart';
@@ -189,6 +190,12 @@ class FakeApi extends ApiClient {
   final List<int> seasonMonths = [];
   List<ChatTurn> lastChatMessages = [];
 
+  // 개인정보 동의. 기본은 이미 동의한 사용자(기존 상담 테스트용).
+  bool consentAgreed = true;
+  bool failConsent = false;
+  int agreeCalls = 0;
+  int withdrawCalls = 0;
+
   @override
   Future<List<Spot>> getSpots() async {
     spotsCalls++;
@@ -233,6 +240,25 @@ class FakeApi extends ApiClient {
   }
 
   @override
+  Future<ConsentStatus> getConsent(String accessToken) async {
+    if (failConsent) throw offline;
+    return ConsentStatus(version: '2026-12-04', agreed: consentAgreed);
+  }
+
+  @override
+  Future<ConsentStatus> agreeConsent(String accessToken, String version) async {
+    agreeCalls++;
+    consentAgreed = true;
+    return ConsentStatus(version: version, agreed: true);
+  }
+
+  @override
+  Future<void> withdrawConsent(String accessToken) async {
+    withdrawCalls++;
+    consentAgreed = false;
+  }
+
+  @override
   Future<Season> getSeason(int month) async {
     seasonMonths.add(month);
     if (failSeason) throw offline;
@@ -260,7 +286,6 @@ class FakeChatAuth extends ChatAuth {
   String? token;
 
   @override
-
   @override
   bool get busy => false;
 
