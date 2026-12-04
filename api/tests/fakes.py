@@ -69,6 +69,7 @@ class FakeRepo:
         self.chat_free_used = 0
         self.chat_request_count = 0
         self.chat_minute_limit = 10
+        self.consents = {}  # user_id → {version, agreed_at}
 
     def list_spots(self, page=1, size=20):
         start = (page - 1) * size
@@ -88,6 +89,17 @@ class FakeRepo:
 
     def list_local_breweries(self):
         return [dict(x) for x in BREWERIES]
+
+    def get_consent(self, user_id):
+        row = self.consents.get(user_id)
+        return dict(row) if row else None
+
+    def save_consent(self, user_id, version):
+        self.consents[user_id] = {"version": version, "agreed_at": "2026-12-04T01:00:00+00:00"}
+        return dict(self.consents[user_id])
+
+    def delete_consent(self, user_id):
+        self.consents.pop(user_id, None)
 
     def reserve_chat_request(self, user_id):
         if self.chat_request_count >= self.chat_minute_limit:

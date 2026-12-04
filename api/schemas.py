@@ -130,6 +130,20 @@ class ChatResponse(BaseModel):
     used_personal_key: bool = False
 
 
+# ---------- 개인정보 수집 · 이용 동의 ----------
+
+class ConsentStatus(BaseModel):
+    version: str                      # 지금 동의서 버전
+    agreed: bool                      # 그 버전에 동의했는지
+    agreed_at: dt.datetime | None = None
+
+
+class ConsentRequest(BaseModel):
+    version: str = Field(min_length=1, max_length=20)  # 화면이 보여 준 동의서 버전
+    agree_privacy: Literal[True]      # 필수 항목이라 true 만 받습니다
+    over_14: Literal[True]
+
+
 # ---------- 내 주제: 제주 술 · 특산품 ----------
 
 class Flower(BaseModel):

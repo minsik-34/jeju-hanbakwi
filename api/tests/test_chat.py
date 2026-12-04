@@ -4,8 +4,18 @@ from uuid import UUID
 
 from auth import AuthenticatedUser, get_current_user
 from config import settings
+from constants import CONSENT_VERSION
 from schemas import ChatRequest, ChatResponse
 from services.chat import GeminiChatError, reply_to_chat
+
+
+USER_ID = "11111111-1111-4111-8111-111111111111"
+
+
+@pytest.fixture(autouse=True)
+def consented(repo):
+    # 상담 테스트는 동의를 마친 사용자를 기준으로 합니다. 동의 전 403 은 test_consent.py 에서 봅니다.
+    repo.consents[USER_ID] = {"version": CONSENT_VERSION, "agreed_at": "2026-12-04T01:00:00+00:00"}
 
 
 def _authenticate(client):
@@ -184,6 +194,8 @@ def test_chat_auth_verifies_token_and_uses_verified_user_id(client, repo, monkey
         "reply_to_chat",
         lambda body, repo, api_key: ChatResponse(answer="등록 자료를 안내할게요."),
     )
+    # 토큰에서 나온 사용자(2222…)가 동의한 상태여야 상담까지 갑니다.
+    repo.consents["22222222-2222-4222-8222-222222222222"] = {"version": CONSENT_VERSION, "agreed_at": "2026-12-04T01:00:00+00:00"}
 
     response = client.post(
         "/agent/chat",

@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
 from config import settings
-from routers import agent, local, spots, system, weather
+from routers import agent, local, me, spots, system, weather
 
 app = FastAPI(title="제주 한 바퀴 API", version="1.1.0")
 app.mount("/photos", StaticFiles(directory=Path(__file__).parent / "static" / "photos"), name="photos")
@@ -37,3 +37,4 @@ app.include_router(spots.router)    # /meta, /spots
 app.include_router(local.router)    # /local/... 내 주제: 제주 술 · 특산품
 app.include_router(weather.router)  # /weather
 app.include_router(agent.router)    # /agent/plan
+app.include_router(me.router)       # /me/consent 개인정보 동의

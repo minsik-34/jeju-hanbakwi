@@ -26,6 +26,7 @@ services:
       - ../supabase/seed_step2.sql:/docker-entrypoint-initdb.d/05_seed_step2.sql:ro                  # 2일차 임시 관광지 12건
       - ../supabase/seed_local_topic.sql:/docker-entrypoint-initdb.d/06_seed_local_topic.sql:ro      # 내 주제: 제주 술 · 특산품
       - ../supabase/migrations/005_chat_quota.sql:/docker-entrypoint-initdb.d/07_chat_quota.sql:ro   # AI 상담 무료 횟수
+      - ../supabase/migrations/006_user_consents.sql:/docker-entrypoint-initdb.d/08_user_consents.sql:ro # 개인정보 동의 기록
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 2s

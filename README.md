@@ -101,7 +101,7 @@ Supabase 값은 대시보드 > Project Settings > API Keys 에 있습니다. **�
 
 두 가지 중 하나를 고릅니다.
 
-- **진짜 Supabase:** 대시보드 > SQL Editor 에서 [`supabase/migrations/`](supabase/migrations) 의 SQL 을 번호 순서대로(001 → 005) 실행하고, 이어서 [`seed_step2.sql`](supabase/seed_step2.sql) · [`seed_local_topic.sql`](supabase/seed_local_topic.sql) 을 실행합니다. 이미 넣었다면 건너뜁니다.
+- **진짜 Supabase:** 대시보드 > SQL Editor 에서 [`supabase/migrations/`](supabase/migrations) 의 SQL 을 번호 순서대로(001 → 006) 실행하고, 이어서 [`seed_step2.sql`](supabase/seed_step2.sql) · [`seed_local_topic.sql`](supabase/seed_local_topic.sql) 을 실행합니다. 이미 넣었다면 건너뜁니다.
 - **로컬 연습용 DB(Docker):** `docker compose -f dev/docker-compose.yml up -d` — 처음 만들 때 표와 샘플 자료가 자동으로 들어갑니다. 이때 `api/.env` 는 `SUPABASE_URL=http://localhost:54321` 과 로컬 키 `SUPABASE_SERVICE_ROLE_KEY=local.dev.key` 를 씁니다(`dev/docker-compose.yml` 맨 위 주석 참고).
 
 ### 3. 서버 (api) — 처음 한 번 설치
@@ -170,6 +170,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "서버 + 웹 함께 
 | [배포 안내](docs/deploy.md) | Supabase + Vercel 무료 등급에 올리는 순서 |
 | [운영과 수정](docs/operations.md) | 올린 뒤 살펴보기, 데이터 바꾸기 |
 | [일차별 브랜치](docs/steps.md) | 강사 저장소의 `step-1` ~ `step-7` |
+| [개인정보 처리방침](docs/privacy-policy.md) · [수집·이용 동의서](docs/privacy-consent.md) | 가입(첫 Google 로그인) 때 받는 동의와 절차 |
 | [체크리스트](docs/CHECKLIST.md) | 무엇을 확인했고 무엇이 남았는지 |
 | [사진 출처](docs/photo-credits.md) | 샘플 사진의 저작자와 라이선스 |
 

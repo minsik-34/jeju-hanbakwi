@@ -7,8 +7,10 @@
   list_spots(page, size) → (목록, 전체 개수)
   get_spot(spot_id) → 한 곳 또는 None
   list_local_flowers() · list_local_drinks() · list_local_products() · list_local_breweries() → 목록
+  get_consent(user_id) → {version, agreed_at} 또는 None · save_consent(user_id, version) → 저장한 줄 · delete_consent(user_id)
 """
 
+from datetime import datetime, timezone
 from functools import lru_cache
 
 from supabase import Client, create_client
@@ -63,6 +65,23 @@ class SupabaseRepo:
 
     def list_local_breweries(self):
         return self._list_by_order("local_breweries")
+
+    # ---------- 개인정보 동의 ----------
+    # user_consents 는 사용자마다 한 줄. 항상 user_id 조건을 붙입니다(서버는 RLS 를 건너뜀).
+    def get_consent(self, user_id: str):
+        result = (
+            self.db.table("user_consents").select("version, agreed_at").eq("user_id", user_id).limit(1).execute()
+        )
+        return result.data[0] if result.data else None
+
+    def save_consent(self, user_id: str, version: str):
+        # 다시 동의하면 시각도 새로 적어야 해서 값을 직접 넣습니다(기본값은 처음 넣을 때만 쓰임).
+        row = {"user_id": user_id, "version": version, "agreed_at": datetime.now(timezone.utc).isoformat()}
+        result = self.db.table("user_consents").upsert(row, on_conflict="user_id").execute()
+        return result.data[0]
+
+    def delete_consent(self, user_id: str) -> None:
+        self.db.table("user_consents").delete().eq("user_id", user_id).execute()
 
     def reserve_chat_request(self, user_id: str) -> tuple[bool, int, bool]:
         """분당 요청 수를 제한하고, 남은 무료 상담 횟수와 이번 요청이 무료였는지를 원자적으로 계산합니다."""

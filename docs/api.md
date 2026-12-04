@@ -70,6 +70,9 @@
 | POST | `/agent/plan` | - | AI 일정 짜기 |
 | POST | `/agent/chat` | 필요 | 제주 전통주·특산품 상담 (사용자별 무료 3회, 이후 개인 키) |
 | GET | `/me` | 필요 | 로그인한 사용자 |
+| GET | `/me/consent` | 필요 | 개인정보 수집·이용 동의 상태 (지금 버전에 동의했는지) |
+| POST | `/me/consent` | 필요 | 개인정보 수집·이용 동의 기록 |
+| DELETE | `/me/consent` | 필요 | 동의 철회 |
 | GET | `/me/favorites` | 필요 | 찜한 관광지 목록 |
 | POST | `/me/favorites` | 필요 | 찜 추가 |
 | DELETE | `/me/favorites/{spot_id}` | 필요 | 찜 삭제 |
@@ -199,7 +202,7 @@ X-Gemini-Api-Key: <개인 Gemini API 키>
 
 - `messages` 는 1~10개, 각 `content` 는 공백이 아닌 1~500자입니다. 마지막 메시지는 `user` 여야 합니다.
 - 성공 응답은 `{ "answer": "...", "free_remaining": 2, "used_personal_key": false }` 입니다.
-- 로그인 토큰이 없거나 유효하지 않으면 `401`, 무료 사용을 다 썼고 개인 키가 없으면 `402`, 분당 10회를 넘으면 `429` 입니다.
+- 로그인 토큰이 없거나 유효하지 않으면 `401`, 지금 버전의 개인정보 수집·이용에 동의하지 않았으면 `403`, 무료 사용을 다 썼고 개인 키가 없으면 `402`, 분당 10회를 넘으면 `429` 입니다.
 - 개인 키는 HTTPS 요청 헤더로만 전달하고 저장하지 않습니다. 앱·웹도 키를 로컬 저장소에 보관하지 않습니다. 서버 키가 없거나 Gemini 호출이 실패하면 `503` 을 돌려줍니다.
 - 학습용 자료 기반 상담이며 공식 안내가 아닙니다. 음주는 성인에게만 권하고, 과음과 음주 운전을 권하지 않습니다.
 - 무료 3회에는 API 서버의 `GEMINI_API_KEY` 를 씁니다. 개인 키는 서버에서 저장하거나 로그로 남기지 않습니다.
@@ -209,6 +212,17 @@ X-Gemini-Api-Key: <개인 Gemini API 키>
 ```json
 { "id": "사용자 UUID", "email": "user@example.com" }
 ```
+
+### 개인정보 수집·이용 동의 `/me/consent`
+
+처음 Google 로그인(= 가입) 뒤 상담을 쓰기 전에 받는 동의입니다. 문서는 [개인정보 처리방침](privacy-policy.md) · [수집·이용 동의서](privacy-consent.md).
+동의서 내용이 바뀌면 서버의 `CONSENT_VERSION`(`api/constants.py`)을 올리고, 화면은 새 버전에 다시 동의를 받습니다.
+
+- `GET /me/consent` → `{ "version": "2026-12-04", "agreed": false, "agreed_at": null }`
+  - `version` 은 지금 동의서 버전, `agreed` 는 그 버전에 동의했는지입니다.
+- `POST /me/consent` 요청 `{ "version": "2026-12-04", "agree_privacy": true, "over_14": true }` → `200` `{ "version": "2026-12-04", "agreed": true, "agreed_at": "2026-12-04T01:00:00+00:00" }`
+  - 두 항목이 모두 `true` 가 아니면 `422`, 화면이 가진 버전이 지금 버전과 다르면 `409` (화면을 새로 불러 다시 동의).
+- `DELETE /me/consent` → `204` (동의 철회. 이후 상담은 `403`)
 
 ### 찜
 
