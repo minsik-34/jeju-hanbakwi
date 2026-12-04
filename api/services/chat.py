@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx
 
-from constants import LOCAL_NOTICE
+from constants import GEMINI_ENDPOINT, LOCAL_NOTICE
 from schemas import Brewery, ChatRequest, ChatResponse, Drink, Flower, Product
 
 logger = logging.getLogger(__name__)
@@ -16,7 +16,7 @@ class GeminiChatError(Exception):
     """Gemini 답변을 만들 수 없을 때 사용합니다."""
 
 
-_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+_ENDPOINT = GEMINI_ENDPOINT
 
 
 def reply_to_chat(request: ChatRequest, repo, api_key: str) -> ChatResponse:

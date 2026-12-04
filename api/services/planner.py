@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 from pydantic import ValidationError
 
+from constants import GEMINI_ENDPOINT
 from schemas import PlanRequest, PlanResponse, Spot
 from services.plan_common import PlannedStop, Planner, PlanningInput, build_response
 
@@ -66,7 +67,7 @@ class RulePlanner:
 
 class GeminiPlanner:
     name = "ai"
-    _endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+    _endpoint = GEMINI_ENDPOINT
 
     def __init__(self, api_key: str):
         self.api_key = api_key
@@ -76,12 +77,14 @@ class GeminiPlanner:
         try:
             response = httpx.post(
                 self._endpoint,
-                params={"key": self.api_key},
+                # 키를 주소(?key=)에 넣으면 로그에 남을 수 있어 머리글로 보냅니다.
+                headers={"x-goog-api-key": self.api_key},
                 json={
                     "contents": [{"parts": [{"text": _prompt(request)}]}],
                     "generationConfig": {"responseMimeType": "application/json"},
                 },
-                timeout=25,
+                # 관광지 목록 전체를 보내 답이 길어 25초로는 자주 모자랐습니다.
+                timeout=60,
             )
             response.raise_for_status()
             response_data = response.json()
@@ -94,7 +97,11 @@ class GeminiPlanner:
             IndexError,
             TypeError,
         ) as error:
-            logger.warning("Gemini 일정 작성 실패; 규칙 추천으로 전환합니다 (%s)", type(error).__name__)
+            # 상태 코드(404 모델 없음 · 429 할당량 · 403 키)를 남겨야 원인을 찾을 수 있습니다. 키는 남기지 않습니다.
+            status = error.response.status_code if isinstance(error, httpx.HTTPStatusError) else "-"
+            logger.warning(
+                "Gemini 일정 작성 실패; 규칙 추천으로 전환합니다 (%s, 상태 %s)", type(error).__name__, status
+            )
             return None
 
         return _validated_ai_response(request, generated)

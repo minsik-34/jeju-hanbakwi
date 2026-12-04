@@ -9,6 +9,10 @@ AREAS = ["제주시", "서귀포시", "동부", "서부"]
 
 CATEGORIES = ["관광지", "문화시설", "축제", "레포츠", "쇼핑", "음식점"]
 
+# Gemini 모델 주소. 구글이 옛 모델(gemini-2.5-flash)을 새 사용자에게 막아 일정이 늘 "간단 추천"으로 빠졌습니다.
+# 모델을 바꿀 때는 이 한 줄만 고치면 일정 · 채팅이 함께 바뀝니다.
+GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+
 # 내 주제(제주 술 · 특산품) 화면 맨 위에 늘 보여 줄 안내. 기업(탐라아라길)의 조건 — 학습용 표시 · 음주 나이 · 과음 · 운전.
 LOCAL_NOTICE = (
     "학습용 결과물입니다(공식 안내가 아닙니다). 제철은 대략의 시기이고, 양조장의 위치는 마을 수준의 대략 값입니다. "

@@ -81,3 +81,23 @@ def test_gemini_planner_discards_spot_ids_not_in_database(monkeypatch):
     assert result.mode == "ai"
     assert [source.id for source in result.sources] == [1]
     assert [item.spot_id for item in result.itinerary[0].items] == [1]
+
+
+def test_gemini_planner_uses_shared_model_and_header_key(monkeypatch):
+    """옛 모델(gemini-2.5-flash)이 막혀 일정이 늘 규칙 추천으로 빠졌던 문제를 막습니다."""
+    from constants import GEMINI_ENDPOINT
+
+    captured = {}
+
+    def fake_post(url, **kwargs):
+        captured["url"] = url
+        captured.update(kwargs)
+        raise httpx.ConnectError("off")
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    request = PlanningInput(request=PlanRequest(message="바다", days=1), spots=[])
+    assert GeminiPlanner("test-key").plan(request) is None
+    assert captured["url"] == GEMINI_ENDPOINT
+    assert "gemini-2.5-flash:" not in captured["url"]
+    assert captured["headers"] == {"x-goog-api-key": "test-key"}
+    assert "params" not in captured
