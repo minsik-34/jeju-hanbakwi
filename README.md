@@ -168,6 +168,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "서버 + 웹 함께 
 | [API 명세](docs/api.md) | 서버 주소와 응답 모양 (웹·앱이 함께 쓰는 약속) |
 | [화면·디자인 기준](docs/design.md) | 디자인 토큰, 화면 구성 |
 | [배포 안내](docs/deploy.md) | Supabase + Vercel 무료 등급에 올리는 순서 |
+| [앱 스토어 배포](docs/store-deploy.md) | Google Play · App Store 조건, 비용, 업로드 키 · `.aab` 만들기 |
 | [운영과 수정](docs/operations.md) | 올린 뒤 살펴보기, 데이터 바꾸기 |
 | [일차별 브랜치](docs/steps.md) | 강사 저장소의 `step-1` ~ `step-7` |
 | [개인정보 처리방침](docs/privacy-policy.md) · [수집·이용 동의서](docs/privacy-consent.md) | 가입(첫 Google 로그인) 때 받는 동의와 절차 |

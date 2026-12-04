@@ -1,0 +1,6 @@
+# 복사해서 key.properties 로 저장하고 값을 채웁니다. key.properties 와 .jks 파일은 git 에 올리지 않습니다.
+# storeFile 은 app/android/app 폴더 기준 경로입니다. 저장소 밖(예: C:/keys/jeju-upload.jks)에 두는 것을 권합니다.
+storePassword=
+keyPassword=
+keyAlias=upload
+storeFile=

@@ -35,6 +35,16 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | 웹 동의서 · `/privacy` | ✅ 38건 · lint · tsc · build | ✅ | ✅ 로컬 로그인 흉내 토큰으로 동의서 → 체크 전 버튼 꺼짐 → 동의 → 상담 답변 → 철회 → 동의서, 모바일 폭 · ⏳ 실제 Google 로그인 |
 | 앱 동의서 · 철회 | ✅ flutter test 63건(동의 6건) · analyze 새 안내 없음 | ✅ | ⏳ 에뮬레이터 화면 — 실제 로그인이 있어야 동의서까지 갈 수 있음(Google 제공자 미설정) |
 
+## 앱 스토어 배포 준비 (2026-12-04)
+
+| 확인 | 결과 |
+|---|---|
+| 안내 문서 `docs/store-deploy.md` | ✅ |
+| 릴리스 서명(`key.properties` 있으면 업로드 키, 없으면 디버그 키) | ✅ 두 경우 모두 `flutter build appbundle --release` 성공, 임시 키로 서명 확인 |
+| 앱 이름 "제주 한 바퀴"(AndroidManifest) | ✅ |
+| Play Console 업로드 · 계정 삭제 기능 · 아이콘/스크린샷 | ⏳ 개발자 계정 없음, 탈퇴 기능 미구현 |
+| iOS | ⏳ Mac 없음 |
+
 ## Vercel 배포 상태 (2026-12-02, `my-jeju`)
 
 Vercel 웹과 API 는 배포되어 있습니다. 운영 로그에서 DB 의존 API 가 `SUPABASE_URL` 또는 `SUPABASE_SERVICE_ROLE_KEY` 미설정 오류로 실패하는 것을 확인했습니다. Vercel 설정에 변수 이름은 보이지만, 현재 운영 함수가 값을 읽지 못합니다. 새 배포 후에도 같은 오류가 남아 있어 실제 Supabase 연결은 아직 확인되지 않았습니다.
