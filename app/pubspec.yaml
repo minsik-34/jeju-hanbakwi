@@ -1,5 +1,5 @@
 name: jeju_hanbakwi
-description: "제주 한 바퀴 — 관광지와 제주 술 · 특산품을 보는 앱"
+description: "제주 한 모금 — 관광지와 제주 술 · 특산품을 보는 앱"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev

@@ -415,6 +415,8 @@ Docker 가 DB 를 처음 만들 때 `seed_step2.sql`(관광지 12건)과 `seed_l
 |---|---|
 | 웹: `brand.ts` 이름 · 인사말, 개인정보 화면 문구, README | ✅ `tsc` · `lint` · `npm test`(50개) 통과, 로컬 화면 헤더 · 인사말 확인 |
 | 웹 `npm run build` | ⏳ 문구만 바뀌어 돌리지 않음(개발 서버와 `.next` 를 같이 써서) |
+| 앱: `brand.dart` 이름 · 인사말, 안드로이드 앱 이름, 웹 매니페스트 · 제목, README, pubspec 설명 | ✅ `flutter analyze` 오류 · 경고 0건(안내 18건은 기존), `flutter test` 84개 통과 |
+| 앱 화면에서 새 이름 직접 확인 | ⏳ 에뮬레이터는 켜지 않음 |
 
 ## 확인하다 찾아 고친 것
 
