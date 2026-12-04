@@ -145,6 +145,26 @@ class ApiClient {
     }
   }
 
+  // ---- 저장한 상담 기록 (로그인 필요, 저장은 "대화 저장"을 누를 때만) ----
+
+  Future<List<ChatLogSummary>> getChatLogs(String accessToken) async {
+    final json = await _get('/me/chats', headers: _bearer(accessToken)) as List;
+    return json.map((e) => ChatLogSummary.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<ChatLog> getChatLog(String accessToken, int id) async =>
+      ChatLog.fromJson(await _get('/me/chats/$id', headers: _bearer(accessToken)) as Map<String, dynamic>);
+
+  /// 동의하지 않았으면 403, 이미 50개면 409 — 서버 안내 문구가 ApiException 으로 옵니다.
+  Future<ChatLogSummary> saveChatLog(String accessToken, List<ChatTurn> messages) async => ChatLogSummary.fromJson(
+    await _postJson('/me/chats', {
+          'messages': messages.map((m) => m.toJson()).toList(),
+        }, headers: _bearer(accessToken))
+        as Map<String, dynamic>,
+  );
+
+  Future<void> deleteChatLog(String accessToken, int id) => _delete('/me/chats/$id', headers: _bearer(accessToken));
+
   // ---- 술 · 특산품 찜 (로그인 필요) ----
 
   Future<List<LocalFavorite>> getLocalFavorites(String accessToken) async {

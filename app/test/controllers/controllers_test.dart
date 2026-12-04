@@ -4,6 +4,9 @@ import 'package:jeju_hanbakwi/controllers/explore_controller.dart';
 import 'package:jeju_hanbakwi/controllers/loader.dart';
 import 'package:jeju_hanbakwi/controllers/local_controller.dart';
 import 'package:jeju_hanbakwi/controllers/local_favorites_controller.dart';
+import 'package:jeju_hanbakwi/controllers/chat_logs_controller.dart';
+import 'package:jeju_hanbakwi/api/api_client.dart';
+import 'package:jeju_hanbakwi/models/chat.dart';
 import 'package:jeju_hanbakwi/models/local.dart';
 
 import '../support.dart';
@@ -194,6 +197,60 @@ void main() {
       await c.loadFor(null);
       expect(c.keys, isEmpty);
       expect(c.signedIn, isFalse);
+    });
+  });
+
+  group('ChatLogsController', () {
+    const turns = [
+      ChatTurn(role: 'user', content: '오메기술은 어떤 술이야?'),
+      ChatTurn(role: 'assistant', content: '좁쌀로 빚은 술이에요.'),
+    ];
+
+    test('토큰이 없으면 부르지 않고, 저장 → 목록 → 열기 → 지우기', () async {
+      final api = FakeApi();
+      final c = ChatLogsController(api: api);
+      await c.loadFor(null);
+      await c.save(turns);
+      expect(api.chatLogs, isEmpty);
+
+      await c.loadFor('tok');
+      expect(c.logs, isEmpty);
+      await c.save(turns);
+      expect(c.notice, '대화를 저장했어요.');
+      expect(c.logs.single.title, '오메기술은 어떤 술이야?');
+
+      await c.open(c.logs.single.id);
+      expect(c.opened?.messages, hasLength(2));
+
+      await c.remove(c.logs.single.id);
+      expect(c.logs, isEmpty);
+      expect(c.opened, isNull);
+      expect(c.notice, '기록을 지웠어요.');
+    });
+
+    test('저장이 403(동의 필요)이면 안내를 남기고 동의 상태를 다시 묻게 한다', () async {
+      var asked = 0;
+      final api = FakeApi()..saveChatError = const ApiException('먼저 동의해 주세요.', statusCode: 403);
+      final c = ChatLogsController(api: api, onConsentRequired: () => asked++);
+      await c.loadFor('tok');
+      await c.save(turns);
+      expect(c.error, '먼저 동의해 주세요.');
+      expect(asked, 1);
+      expect(c.busy, isFalse);
+    });
+
+    test('목록을 못 불러오면 listError, 토큰이 없어지면(로그아웃 · 철회) 모두 비운다', () async {
+      final api = FakeApi()..failChatLogs = true;
+      final c = ChatLogsController(api: api);
+      await c.loadFor('tok');
+      expect(c.listError, isNotNull);
+
+      api.failChatLogs = false;
+      await c.reload();
+      expect(c.listError, isNull);
+      await c.save(turns);
+      await c.loadFor(null);
+      expect(c.logs, isEmpty);
     });
   });
 }

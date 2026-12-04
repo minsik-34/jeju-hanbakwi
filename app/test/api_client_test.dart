@@ -226,6 +226,45 @@ void main() {
     expect(gift.note, contains('가격은 자료에 없어'));
   });
 
+  test('상담 기록: 목록 · 열기 · 저장 · 지우기 주소와 본문', () async {
+    final seen = <http.Request>[];
+    final log = {'id': 7, 'title': '오메기술은?', 'created_at': '2026-12-04T04:40:17Z'};
+    final api = clientWith((request) {
+      seen.add(request);
+      if (request.method == 'DELETE') return http.Response('', 204);
+      if (request.method == 'POST') return jsonResponse(log, 201);
+      if (request.url.path == '/me/chats') return jsonResponse([log]);
+      return jsonResponse({
+        ...log,
+        'messages': [
+          {'role': 'user', 'content': '오메기술은?'},
+          {'role': 'assistant', 'content': '좁쌀 술이에요.'},
+        ],
+      });
+    }, []);
+
+    final list = await api.getChatLogs('tok');
+    final opened = await api.getChatLog('tok', 7);
+    final saved = await api.saveChatLog('tok', const [ChatTurn(role: 'user', content: '오메기술은?')]);
+    await api.deleteChatLog('tok', 7);
+
+    expect(list.single.title, '오메기술은?');
+    expect(opened.messages.last.role, 'assistant');
+    expect(saved.id, 7);
+    expect(seen.map((r) => '${r.method} ${r.url.path}'), [
+      'GET /me/chats',
+      'GET /me/chats/7',
+      'POST /me/chats',
+      'DELETE /me/chats/7',
+    ]);
+    expect(jsonDecode(seen[2].body), {
+      'messages': [
+        {'role': 'user', 'content': '오메기술은?'},
+      ],
+    });
+    expect(seen.every((r) => r.headers['Authorization'] == 'Bearer tok'), isTrue);
+  });
+
   test('술 · 특산품 찜: 목록 · 넣기 · 빼기 주소와 로그인 토큰', () async {
     final seen = <http.Request>[];
     final api = clientWith((request) {

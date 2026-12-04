@@ -184,6 +184,10 @@ class FakeApi extends ApiClient {
   bool failBreweries = false;
   bool failGift = false;
   bool failFavorites = false;
+  // 저장한 상담 기록. 서버처럼 최근 것이 앞에 옵니다.
+  final List<ChatLog> chatLogs = [];
+  bool failChatLogs = false;
+  ApiException? saveChatError;
   // 찜한 것('type:id'). 테스트가 미리 넣어 두거나 add · remove 결과를 확인합니다.
   final Set<String> favorites = {};
   String? lastFavoriteToken;
@@ -265,6 +269,7 @@ class FakeApi extends ApiClient {
   Future<void> withdrawConsent(String accessToken) async {
     withdrawCalls++;
     consentAgreed = false;
+    chatLogs.clear(); // 서버도 철회하면 저장한 기록을 모두 지웁니다.
   }
 
   @override
@@ -284,6 +289,37 @@ class FakeApi extends ApiClient {
   Future<BreweryList> getBreweries() async {
     if (failBreweries) throw offline;
     return BreweryList.fromJson(breweriesJson());
+  }
+
+  @override
+  Future<List<ChatLogSummary>> getChatLogs(String accessToken) async {
+    if (failChatLogs) throw offline;
+    return [for (final log in chatLogs) ChatLogSummary(id: log.id, title: log.title, createdAt: log.createdAt)];
+  }
+
+  @override
+  Future<ChatLog> getChatLog(String accessToken, int id) async {
+    if (failChatLogs) throw offline;
+    return chatLogs.firstWhere((log) => log.id == id, orElse: () => throw const ApiException('기록을 찾을 수 없어요.', statusCode: 404));
+  }
+
+  @override
+  Future<ChatLogSummary> saveChatLog(String accessToken, List<ChatTurn> messages) async {
+    if (saveChatError case final error?) throw error;
+    final log = ChatLog(
+      id: chatLogs.length + 1,
+      title: messages.first.content,
+      createdAt: '2026-12-04T04:40:17Z',
+      messages: List.of(messages),
+    );
+    chatLogs.insert(0, log);
+    return ChatLogSummary(id: log.id, title: log.title, createdAt: log.createdAt);
+  }
+
+  @override
+  Future<void> deleteChatLog(String accessToken, int id) async {
+    if (failChatLogs) throw offline;
+    chatLogs.removeWhere((log) => log.id == id);
   }
 
   @override

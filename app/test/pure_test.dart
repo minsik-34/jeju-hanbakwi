@@ -2,6 +2,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/config.dart';
 import 'package:jeju_hanbakwi/local.dart';
+import 'package:jeju_hanbakwi/models/chat.dart';
 import 'package:jeju_hanbakwi/models/local.dart';
 import 'package:jeju_hanbakwi/models/spot.dart';
 import 'package:jeju_hanbakwi/spots.dart';
@@ -9,6 +10,22 @@ import 'package:jeju_hanbakwi/spots.dart';
 import 'support.dart';
 
 void main() {
+  group('상담 기록 도우미', () {
+    test('canSaveChat: AI 답이 있고 기다리는 중이 아닐 때만', () {
+      const q = ChatTurn(role: 'user', content: '질문');
+      const a = ChatTurn(role: 'assistant', content: '답');
+      expect(canSaveChat([], false), isFalse);
+      expect(canSaveChat([q], false), isFalse);
+      expect(canSaveChat([q, a], true), isFalse);
+      expect(canSaveChat([q, a], false), isTrue);
+    });
+
+    test('formatSavedAt: UTC 를 한국 시간으로(날짜가 넘어가도)', () {
+      expect(formatSavedAt('2026-12-04T04:40:17Z'), '12월 4일 13:40');
+      expect(formatSavedAt('2026-12-04T15:05:00+00:00'), '12월 5일 00:05');
+    });
+  });
+
   group('findSpots', () {
     final spots = sampleSpots();
 

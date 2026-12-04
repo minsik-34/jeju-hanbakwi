@@ -5,6 +5,7 @@ import '../app_scope.dart';
 import '../auth/chat_auth.dart';
 import '../brand.dart';
 import '../controllers/chat_controller.dart';
+import '../controllers/chat_logs_controller.dart';
 import '../controllers/consent_controller.dart';
 import '../models/chat.dart';
 import '../theme.dart';
@@ -27,6 +28,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _input = TextEditingController();
   final _personalApiKey = TextEditingController();
   late final ChatController _controller;
+  late final ChatLogsController _logs;
   late final ConsentController _consent;
   late final ChatAuth _auth;
   bool _started = false;
@@ -44,11 +46,17 @@ class _ChatScreenState extends State<ChatScreen> {
       auth: _auth,
       onConsentRequired: _consent.reload,
     );
+    _logs = ChatLogsController(api: scope.api, onConsentRequired: _consent.reload);
     _auth.addListener(_clearOnSignOut);
     _lastAccessToken = _auth.accessToken;
     // 로그인(= 가입) 상태면 동의했는지 서버에 묻습니다.
     _consent.loadFor(_auth.accessToken);
+    _consent.addListener(_syncLogs);
   }
+
+  // 저장한 기록은 지금 동의서에 동의한 로그인 사용자에게만 보입니다.
+  // 로그아웃하거나 동의를 철회하면(서버도 기록을 모두 지움) 화면의 목록도 비웁니다.
+  void _syncLogs() => _logs.loadFor(_consent.status?.agreed == true ? _auth.accessToken : null);
 
   String? _lastAccessToken;
 
@@ -67,6 +75,8 @@ class _ChatScreenState extends State<ChatScreen> {
     _input.dispose();
     _personalApiKey.dispose();
     _auth.removeListener(_clearOnSignOut);
+    _consent.removeListener(_syncLogs);
+    _logs.dispose();
     _controller.dispose();
     _consent.dispose();
     super.dispose();
@@ -88,7 +98,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) => SafeArea(
     child: CenteredBody(
       child: AnimatedBuilder(
-        animation: Listenable.merge([_controller, _auth, _consent]),
+        animation: Listenable.merge([_controller, _auth, _consent, _logs]),
         builder: (context, _) => !_auth.configured
             ? _configurationRequired()
             : _auth.accessToken == null
@@ -267,6 +277,107 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _confirmDeleteLog(ChatLogSummary log) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('기록 지우기'),
+        content: const Text('이 기록을 지울까요? 지우면 되돌릴 수 없어요.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('지우기')),
+        ],
+      ),
+    );
+    if (ok == true) await _logs.remove(log.id);
+  }
+
+  /// "대화 저장" 버튼과 결과 안내. 누를 때만 서버에 저장합니다.
+  Widget _saveRow() => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Wrap(
+      spacing: 12,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        OutlinedButton.icon(
+          onPressed: canSaveChat(_controller.messages, _controller.loading) && !_logs.busy
+              ? () => _logs.save(List.of(_controller.messages))
+              : null,
+          icon: const Icon(Icons.bookmark_add_outlined),
+          label: const Text('대화 저장'),
+        ),
+        if (_logs.notice case final notice?) Text(notice, style: const TextStyle(color: AppColors.muted)),
+        if (_logs.error case final error?) Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+      ],
+    ),
+  );
+
+  /// 저장한 상담 기록: 목록 → 열어 보기(읽기만) · 지우기
+  Widget _savedChats() {
+    final opened = _logs.opened;
+    return Card(
+      margin: const EdgeInsets.only(top: 20),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.history, size: 18, color: AppColors.primary),
+                SizedBox(width: 6),
+                Text('저장한 상담 기록', style: TextStyle(fontWeight: FontWeight.w700)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (_logs.loading)
+              const LoadingView(message: '기록을 불러오는 중이에요...')
+            else if (_logs.listError case final error?)
+              ErrorView(message: error, onRetry: _logs.reload)
+            else if (_logs.logs.isEmpty)
+              const Text('아직 저장한 대화가 없어요. 대화한 뒤 "대화 저장"을 눌러 보세요.', style: TextStyle(color: AppColors.muted))
+            else
+              for (final log in _logs.logs)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  enabled: !_logs.busy,
+                  title: Text(log.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(formatSavedAt(log.createdAt)),
+                  onTap: () => _logs.open(log.id),
+                  trailing: IconButton(
+                    tooltip: '${log.title} 지우기',
+                    onPressed: _logs.busy ? null : () => _confirmDeleteLog(log),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ),
+            if (opened != null)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text(opened.title, style: const TextStyle(fontWeight: FontWeight.w700))),
+                        TextButton(onPressed: _logs.close, child: const Text('닫기')),
+                      ],
+                    ),
+                    for (final message in opened.messages) _message(message),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _chatBody() => Column(
     children: [
       Expanded(
@@ -321,6 +432,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       : _personalApiKey.text.trim(),
                 ),
               ),
+            _saveRow(),
             if (_controller.messages.isEmpty) ...[
               const SizedBox(height: 12),
               const Text(
@@ -339,6 +451,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
             ],
+            _savedChats(),
           ],
         ),
       ),

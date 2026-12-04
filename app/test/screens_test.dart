@@ -218,6 +218,41 @@ void main() {
       expect(agree.onPressed, isNotNull);
     });
 
+    testWidgets('답을 받은 뒤 "대화 저장" → 기록 목록 → 열어 보기 → 지우기', (tester) async {
+      final api = FakeApi();
+      await pumpApp(tester, api);
+      await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+      await tester.pumpAndSettle();
+
+      OutlinedButton saveButton() => tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, '대화 저장'));
+      expect(saveButton().onPressed, isNull); // 아직 답이 없음
+      await scrollTo(tester, find.textContaining('아직 저장한 대화가 없어요'));
+
+      await tester.enterText(find.byType(TextField).last, '오메기술은 어떤 술이야?');
+      await tester.tap(find.byTooltip('질문 보내기'));
+      await tester.pumpAndSettle();
+      await scrollTo(tester, find.widgetWithText(OutlinedButton, '대화 저장'));
+      await tester.tap(find.widgetWithText(OutlinedButton, '대화 저장'));
+      await tester.pumpAndSettle();
+      expect(find.text('대화를 저장했어요.'), findsOneWidget);
+      expect(api.chatLogs.single.messages, hasLength(2));
+
+      final item = find.text('12월 4일 13:40');
+      await scrollTo(tester, item);
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+      await scrollTo(tester, find.text('닫기'));
+      expect(find.text('닫기'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('오메기술은 어떤 술이야? 지우기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, '지우기'));
+      await tester.pumpAndSettle();
+      expect(api.chatLogs, isEmpty);
+      expect(find.text('닫기'), findsNothing);
+      expect(find.text('기록을 지웠어요.'), findsOneWidget);
+    });
+
     testWidgets('동의 철회 → 확인하면 다시 동의서', (tester) async {
       final api = FakeApi();
       await pumpApp(tester, api);
