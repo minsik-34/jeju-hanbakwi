@@ -396,6 +396,19 @@ Docker 가 DB 를 처음 만들 때 `seed_step2.sql`(관광지 12건)과 `seed_l
 | `chat_logs` 행 단위 보안(RLS) 켜짐 | ✅ |
 | 실제 서버에서 로그인한 사용자로 찜 · 상담 저장 확인 | ⏳ 구글 로그인 필요 |
 
+## Vercel 배포 (2026-12-04)
+
+서버(`api`)와 웹(`web`)을 Vercel 운영에 다시 배포. 서버는 `SUPABASE_URL` · `SUPABASE_SERVICE_ROLE_KEY` 를 다시 넣은 뒤에야 자료 주소가 동작했음(전에는 500).
+
+| 항목 | 확인 |
+|---|---|
+| 서버 `/health`, `/spots`(12건 · 사진 11건), `/local/*`, `/photos/S001.jpg` | ✅ |
+| 새 경로(`/me/*`, `/agent/*`)가 올라가 있고 로그인 없이는 401 | ✅ |
+| 웹 주소의 요청을 서버가 허용(CORS) | ✅ |
+| 웹 `/`, `/planner`, `/explore`, `/local`, `/chat`, `/privacy` 열림, 홈에 사진 표시 | ✅ |
+| 배포 주소에서 구글 로그인 · 찜 · 상담 저장 | ⏳ Supabase Redirect URLs 에 웹 주소 등록 필요 |
+| 배포 서버의 AI 답변(Gemini) | ⏳ Vercel 환경 변수에 `GEMINI_API_KEY` 가 보이지 않음 |
+
 ## 확인하다 찾아 고친 것
 
 | 날짜 | 문제 | 원인과 수정 |
