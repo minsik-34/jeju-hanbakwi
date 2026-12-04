@@ -39,11 +39,17 @@ export type PlanRequest = {
   days: 1 | 2 | 3;
   companions?: string;
   start_date?: string;
+  include?: PlanInclude[]; // 술 · 특산품을 일정에 넣기
 };
+
+// brewery = 양조장 들르기, season = 제철 특산품 맛보기(시장)
+export type PlanInclude = "brewery" | "season";
 
 export type ItineraryItem = {
   time: "오전" | "점심" | "오후" | "저녁";
-  spot_id: number;
+  kind?: "spot" | "brewery"; // 예전에 저장한 일정에는 없음 → 관광지로 봅니다
+  spot_id: number | null;
+  brewery_id?: string | null;
   title: string;
   reason: string;
 };

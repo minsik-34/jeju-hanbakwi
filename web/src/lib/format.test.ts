@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildQuery, pickFallbackTone } from "./format";
+import { buildQuery, itineraryHref, pickFallbackTone } from "./format";
 
 describe("buildQuery", () => {
   it("값이 있는 항목만 쿼리로 만든다", () => {
@@ -18,4 +18,14 @@ describe("pickFallbackTone", () => {
   it("오름·숲은 green", () => expect(pickFallbackTone(["오름"])).toBe("green"));
   it("그 밖은 sand", () => expect(pickFallbackTone(["카페"])).toBe("sand"));
   it("태그가 없어도 sand", () => expect(pickFallbackTone([])).toBe("sand"));
+});
+
+describe("itineraryHref", () => {
+  it("관광지는 상세 화면, 예전 일정(kind 없음)도 관광지로", () => {
+    expect(itineraryHref({ kind: "spot", spot_id: 3 })).toBe("/spots/3");
+    expect(itineraryHref({ spot_id: 7 })).toBe("/spots/7");
+  });
+  it("양조장은 술 · 특산품 화면의 양조장 칸", () => {
+    expect(itineraryHref({ kind: "brewery", spot_id: null })).toBe("/local#visit");
+  });
 });

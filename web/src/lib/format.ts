@@ -21,3 +21,9 @@ export function pickFallbackTone(tags: string[]): FallbackTone {
   if (tags.some((t) => t === "오름" || t === "숲")) return "green";
   return "sand";
 }
+
+/** 일정 한 줄을 누르면 갈 곳. 관광지는 상세 화면, 양조장은 술 · 특산품 화면의 양조장 칸. */
+export function itineraryHref(item: { kind?: string; spot_id: number | null }): string {
+  if (item.kind === "brewery" || item.spot_id === null) return "/local#visit";
+  return `/spots/${item.spot_id}`;
+}

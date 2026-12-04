@@ -6,9 +6,15 @@ import { CalendarDays, Clock3, Sparkles } from "lucide-react";
 import { ErrorState, Loading } from "@/components/States";
 import { card, chip } from "@/components/ui";
 import { usePlanner } from "@/hooks/usePlanner";
-import type { PlanRequest } from "@/lib/types";
+import { itineraryHref } from "@/lib/format";
+import type { PlanInclude, PlanRequest } from "@/lib/types";
 
 const COMPANIONS = ["혼자", "친구", "연인", "아이와", "부모님"];
+// 내 주제(제주 술 · 특산품)를 일정에 넣는 선택 칸. 서버가 DB 의 양조장 · 시장만 넣습니다.
+const INCLUDES: { value: PlanInclude; label: string }[] = [
+  { value: "brewery", label: "🍶 양조장 들르기" },
+  { value: "season", label: "🍊 제철 특산품 맛보기" },
+];
 const EXAMPLES = ["비 오는 날 실내 위주", "부모님과 많이 걷지 않는 코스", "아이와 바다·체험 여행"];
 
 export default function PlannerPage() {
@@ -16,6 +22,7 @@ export default function PlannerPage() {
   const [days, setDays] = useState<PlanRequest["days"]>(2);
   const [companions, setCompanions] = useState("");
   const [startDate, setStartDate] = useState("");
+  const [include, setInclude] = useState<PlanInclude[]>([]);
   const { result, error, loading, submit } = usePlanner();
 
   function makePlan(event?: FormEvent) {
@@ -23,6 +30,7 @@ export default function PlannerPage() {
     const request: PlanRequest = { message: message.trim(), days };
     if (companions) request.companions = companions;
     if (startDate) request.start_date = startDate;
+    if (include.length) request.include = include;
     void submit(request);
   }
 
@@ -88,6 +96,29 @@ export default function PlannerPage() {
           </div>
         </div>
 
+        <div className="space-y-2">
+          <p className="font-bold">술 · 특산품도 넣을까요? <span className="font-normal text-muted">선택</span></p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="술 · 특산품 넣기">
+            {INCLUDES.map((option) => {
+              const on = include.includes(option.value);
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={on}
+                  className={chip(on)}
+                  onClick={() => setInclude(on ? include.filter((v) => v !== option.value) : [...include, option.value])}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+          {include.includes("brewery") && (
+            <p className="text-xs text-muted">방문 · 시음 여부는 가기 전에 확인하고, 술을 마신 날에는 운전하지 마세요.</p>
+          )}
+        </div>
+
         <label className="block space-y-2">
           <span className="flex items-center gap-2 font-bold">
             <CalendarDays size={17} aria-hidden="true" />
@@ -146,13 +177,14 @@ export default function PlannerPage() {
               </header>
               <ol className="divide-y divide-line px-5">
                 {day.items.map((item) => (
-                  <li key={`${day.day}-${item.spot_id}`} className="flex gap-3 py-4">
+                  <li key={`${day.day}-${item.kind ?? "spot"}-${item.spot_id ?? item.brewery_id}`} className="flex gap-3 py-4">
                     <div className="flex w-16 shrink-0 items-start gap-1 pt-0.5 text-xs font-semibold text-secondary">
                       <Clock3 size={14} aria-hidden="true" />
                       {item.time}
                     </div>
                     <div className="min-w-0 space-y-1">
-                      <Link href={`/spots/${item.spot_id}`} className="font-bold hover:text-primary">
+                      <Link href={itineraryHref(item)} className="font-bold hover:text-primary">
+                        {item.kind === "brewery" && "🍶 "}
                         {item.title}
                       </Link>
                       <p className="text-sm leading-relaxed text-muted">{item.reason}</p>
