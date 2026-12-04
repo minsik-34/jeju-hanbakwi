@@ -7,15 +7,19 @@ import { Map as MapLibreMap, Marker, Popup } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import { OSM_STYLE } from "@/components/SpotMap";
 import { boundsOf } from "@/lib/map3d";
+import { local } from "@/lib/i18n/local";
+import { useT } from "@/lib/i18n/useLang";
 import type { BreweryPin } from "@/lib/local";
 
 export default function BreweryMap({ pins, className = "" }: { pins: BreweryPin[]; className?: string }) {
+  const t = useT(local);
+  const pinLabelSample = t("pinLabel", { name: "" }) + t("approxParen"); // 언어가 바뀌면 핀 글자를 다시 만들려고 key 에 넣습니다.
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const markers = useRef(new Map<string, HTMLElement>());
 
   // 지도와 핀 만들기: 양조장 목록(위치)이 바뀔 때만
-  const key = pins.map((p) => `${p.id}:${p.lat}:${p.lng}`).join("|");
+  const key = pins.map((p) => `${p.id}:${p.lat}:${p.lng}`).join("|") + pinLabelSample;
   useEffect(() => {
     if (!container.current) return;
     const m = new MapLibreMap({
@@ -32,10 +36,10 @@ export default function BreweryMap({ pins, className = "" }: { pins: BreweryPin[
       const el = document.createElement("button");
       el.type = "button";
       el.className = "jeju-pin";
-      el.setAttribute("aria-label", `${pin.name} 위치`);
+      el.setAttribute("aria-label", t("pinLabel", { name: pin.name }));
       el.title = pin.name;
       const label = document.createElement("strong");
-      label.textContent = `${pin.name} (대략의 위치)`;
+      label.textContent = `${pin.name} ${t("approxParen")}`;
       new Marker({ element: el, anchor: "bottom" }).setLngLat([pin.lng, pin.lat]).setPopup(new Popup({ offset: 22 }).setDOMContent(label)).addTo(m);
       elements.set(pin.id, el);
     }
@@ -61,5 +65,5 @@ export default function BreweryMap({ pins, className = "" }: { pins: BreweryPin[
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, focusKey]);
 
-  return <div ref={container} className={`z-0 overflow-hidden ${className}`} aria-label="양조장 지도" />;
+  return <div ref={container} className={`z-0 overflow-hidden ${className}`} aria-label={t("mapLabel")} />;
 }

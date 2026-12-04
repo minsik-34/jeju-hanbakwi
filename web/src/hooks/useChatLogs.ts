@@ -3,10 +3,15 @@
 // 저장한 상담 기록: 목록 불러오기 · 저장 · 열어 보기 · 지우기. 화면 → 이 훅 → lib/api.ts → 서버
 import { useCallback, useState } from "react";
 import { deleteChatLog, fetchChatLog, fetchChatLogs, saveChatLog } from "@/lib/api";
+import { chat } from "@/lib/i18n/chat";
+import { translate } from "@/lib/i18n/core";
+import { useLang } from "@/lib/i18n/useLang";
 import type { ChatLog, ChatTurn } from "@/lib/types";
 import { useApi } from "./useApi";
 
 export function useChatLogs(accessToken: string) {
+  const lang = useLang();
+  const tr = useCallback((key: keyof typeof chat.ko) => translate(chat, lang, key), [lang]);
   const list = useApi(`chat-logs:${accessToken}`, () => fetchChatLogs(accessToken));
   const [opened, setOpened] = useState<ChatLog | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,15 +37,15 @@ export function useChatLogs(accessToken: string) {
     (messages: ChatTurn[]) =>
       run(async () => {
         await saveChatLog(accessToken, messages);
-        setNotice("대화를 저장했어요.");
+        setNotice(tr("saved"));
         retry();
-      }, "대화를 저장하지 못했어요."),
-    [accessToken, retry, run],
+      }, tr("saveFailed")),
+    [accessToken, retry, run, tr],
   );
 
   const open = useCallback(
-    (id: number) => run(async () => setOpened(await fetchChatLog(accessToken, id)), "기록을 열지 못했어요."),
-    [accessToken, run],
+    (id: number) => run(async () => setOpened(await fetchChatLog(accessToken, id)), tr("openFailed")),
+    [accessToken, run, tr],
   );
 
   const remove = useCallback(
@@ -48,10 +53,10 @@ export function useChatLogs(accessToken: string) {
       run(async () => {
         await deleteChatLog(accessToken, id);
         setOpened((current) => (current?.id === id ? null : current));
-        setNotice("기록을 지웠어요.");
+        setNotice(tr("deleted"));
         retry();
-      }, "기록을 지우지 못했어요."),
-    [accessToken, retry, run],
+      }, tr("deleteFailed")),
+    [accessToken, retry, run, tr],
   );
 
   return {

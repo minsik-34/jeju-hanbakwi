@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { card } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
+import { PrivacyDocLink, PrivacyHeader } from "@/components/PrivacyChrome";
 
 export const metadata: Metadata = { title: `개인정보 처리방침 - ${BRAND.name}` };
 
@@ -69,13 +70,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
 export default function PrivacyPage() {
   return (
     <article className="mx-auto max-w-3xl space-y-5">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-extrabold sm:text-3xl">개인정보 처리방침</h1>
-        <p className="text-sm text-muted">시행일 2026-12-04 · {BRAND.name}</p>
-        <p className="rounded-card bg-sand p-3 text-sm text-muted">
-          수업용 프로젝트에서 만든 간단한 처리방침입니다. 실제 서비스로 운영하기 전에는 전문가 검토가 필요합니다.
-        </p>
-      </header>
+      <PrivacyHeader />
       {SECTIONS.map((section) => (
         <section key={section.title} className={`${card} space-y-2 p-5`}>
           <h2 className="font-bold">{section.title}</h2>
@@ -86,17 +81,7 @@ export default function PrivacyPage() {
           </ul>
         </section>
       ))}
-      <p className="text-sm">
-        전체 문서:{" "}
-        <a
-          href="https://github.com/minsik-34/jeju-hanbakwi/blob/my-jeju/docs/privacy-policy.md"
-          target="_blank"
-          rel="noreferrer"
-          className="font-bold text-primary underline underline-offset-2"
-        >
-          docs/privacy-policy.md
-        </a>
-      </p>
+      <PrivacyDocLink />
     </article>
   );
 }

@@ -2,11 +2,15 @@
 
 import { useCallback, useState } from "react";
 import { ApiError, agreeConsent, fetchConsent, withdrawConsent } from "@/lib/api";
+import { consent } from "@/lib/i18n/consent";
+import { translate } from "@/lib/i18n/core";
+import { useLang } from "@/lib/i18n/useLang";
 import type { ConsentStatus } from "@/lib/types";
 import { useApi } from "./useApi";
 
 /** 로그인한 사용자의 개인정보 동의 상태를 불러오고, 동의 · 철회를 서버에 보냅니다. */
 export function useConsent(accessToken: string) {
+  const lang = useLang();
   const fetched = useApi(`consent:${accessToken}`, () => fetchConsent(accessToken));
   // 동의 · 철회한 뒤의 상태. 서버에서 다시 불러오기 전까지 이 값을 씁니다.
   const [changed, setChanged] = useState<ConsentStatus | null>(null);
@@ -28,7 +32,7 @@ export function useConsent(accessToken: string) {
     try {
       setChanged(await agreeConsent(accessToken, status.version));
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : "동의를 저장하지 못했어요.");
+      setActionError(e instanceof Error ? e.message : translate(consent, lang, "agreeFailed"));
       // 409 = 동의서가 바뀜. 새 버전을 다시 불러와 보여 줍니다.
       if (e instanceof ApiError && e.status === 409) {
         setChanged(null);
@@ -37,7 +41,7 @@ export function useConsent(accessToken: string) {
     } finally {
       setSaving(false);
     }
-  }, [accessToken, retry, status]);
+  }, [accessToken, retry, status, lang]);
 
   const withdraw = useCallback(async () => {
     if (!status) return;
@@ -47,11 +51,11 @@ export function useConsent(accessToken: string) {
       await withdrawConsent(accessToken);
       setChanged({ ...status, agreed: false, agreed_at: null });
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : "동의를 철회하지 못했어요.");
+      setActionError(e instanceof Error ? e.message : translate(consent, lang, "withdrawFailed"));
     } finally {
       setSaving(false);
     }
-  }, [accessToken, status]);
+  }, [accessToken, status, lang]);
 
   return {
     status,

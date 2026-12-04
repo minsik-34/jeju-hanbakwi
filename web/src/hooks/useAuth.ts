@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseClient } from "@/lib/supabase";
 import { formatGoogleSignInError } from "@/lib/authError";
+import { useLang } from "@/lib/i18n/useLang";
 
 export function useAuth() {
+  const lang = useLang();
   const client = getSupabaseClient();
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(client === null);
@@ -33,7 +35,7 @@ export function useAuth() {
       provider: "google",
       options: { redirectTo: `${window.location.origin}/chat` },
     });
-    if (signInError) setError(formatGoogleSignInError(signInError.message));
+    if (signInError) setError(formatGoogleSignInError(signInError.message, lang));
   }
 
   async function signOut() {

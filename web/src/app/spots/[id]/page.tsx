@@ -9,16 +9,21 @@ import { IndoorBadge } from "@/components/SpotCard";
 import { Empty, ErrorState, Loading } from "@/components/States";
 import { useSpot } from "@/hooks/useSpots";
 import { buildQuery } from "@/lib/format";
+import { labelFor } from "@/lib/i18n/explore";
+import { spotDetail } from "@/lib/i18n/spotDetail";
+import { useLang, useT } from "@/lib/i18n/useLang";
 
 export default function SpotDetailPage() {
   const params = useParams<{ id: string }>();
   const { data: spot, error, loading, retry } = useSpot(params.id);
+  const t = useT(spotDetail);
+  const lang = useLang();
 
   if (loading) return <Loading />;
   // 서버가 꺼졌을 때 등은 다시 시도. 없는 번호는 fetchSpot 이 null 로 돌려줍니다.
   if (error) return <ErrorState message={error} onRetry={retry} />;
   if (!spot) {
-    return <Empty title="이 장소를 찾을 수 없어요" hint="주소가 틀렸거나 사라진 장소일 수 있어요." />;
+    return <Empty title={t("notFoundTitle")} hint={t("notFoundHint")} />;
   }
 
   return (
@@ -26,9 +31,9 @@ export default function SpotDetailPage() {
       <SpotImage imageUrl={spot.image_url} title={spot.title} tags={spot.theme_tags} className="aspect-16/9 w-full rounded-card" />
 
       <div className="flex items-center gap-2 text-sm text-muted">
-        <span>{spot.category}</span>
+        <span>{labelFor(lang, spot.category)}</span>
         <span aria-hidden="true">·</span>
-        <span>{spot.area}</span>
+        <span>{labelFor(lang, spot.area)}</span>
         <IndoorBadge indoor={spot.indoor} />
       </div>
 
@@ -38,14 +43,14 @@ export default function SpotDetailPage() {
       </div>
 
       {spot.theme_tags.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label="테마 태그">
+        <ul className="flex flex-wrap gap-2" aria-label={t("themeTags")}>
           {spot.theme_tags.map((tag) => (
             <li key={tag}>
               <Link
                 href={`/explore${buildQuery({ theme: tag })}`}
                 className="rounded-pill bg-secondary-soft px-3 py-1 text-sm font-medium text-secondary hover:underline"
               >
-                #{tag}
+                #{labelFor(lang, tag)}
               </Link>
             </li>
           ))}

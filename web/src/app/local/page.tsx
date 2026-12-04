@@ -15,15 +15,30 @@ import { useAuth } from "@/hooks/useAuth";
 import { useBreweries, useDrinks, useGift, useSeason } from "@/hooks/useLocal";
 import { useLocalFavorites } from "@/hooks/useLocalFavorites";
 import { buildQuery } from "@/lib/format";
-import { breweriesFor, breweryPins, currentMonth, formatMonths, MONTHS } from "@/lib/local";
+import { local, monthLabel, type LocalKey } from "@/lib/i18n/local";
+import { labelFor } from "@/lib/i18n/explore";
+import { useLang, useT } from "@/lib/i18n/useLang";
+import { breweriesFor, breweryPins, currentMonth, monthsParts, MONTHS } from "@/lib/local";
 import type { Brewery, GiftBudget, GiftRecipient, LocalItemType } from "@/lib/types";
 
-const BUDGETS: { value: GiftBudget; label: string }[] = [
-  { value: "small", label: "3만 원 안쪽" },
-  { value: "mid", label: "3~7만 원" },
-  { value: "big", label: "7만 원 넘게" },
+// 서버가 준 종류(과일 · 탁주 등)를 고른 언어의 이름으로. 표에 없으면 그대로 보여 줍니다.
+function ValueLabel({ value }: { value: string }) {
+  const lang = useLang();
+  return <>{labelFor(lang, value)}</>;
+}
+
+const BUDGETS: { value: GiftBudget; label: LocalKey }[] = [
+  { value: "small", label: "budgetSmall" },
+  { value: "mid", label: "budgetMid" },
+  { value: "big", label: "budgetBig" },
 ];
-const RECIPIENTS: GiftRecipient[] = ["부모님", "친구", "동료", "아이"];
+// 서버에 보내는 값은 한국어 그대로, 화면에 보이는 이름만 번역합니다.
+const RECIPIENTS: { value: GiftRecipient; label: LocalKey }[] = [
+  { value: "부모님", label: "recipientParents" },
+  { value: "친구", label: "recipientFriend" },
+  { value: "동료", label: "recipientColleague" },
+  { value: "아이", label: "recipientChild" },
+];
 
 // useSearchParams 를 쓰는 화면은 Suspense 로 감싸야 빌드가 통과합니다.
 export default function LocalPage() {
@@ -35,6 +50,7 @@ export default function LocalPage() {
 }
 
 function Local() {
+  const t = useT(local);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -46,6 +62,14 @@ function Local() {
 
   function update(changes: Record<string, string | number>) {
     router.replace(`${pathname}${buildQuery({ month, drink, ...changes })}`, { scroll: false });
+  }
+
+  // 달 목록 글: 12 · 1 · 2월 / Dec · Jan · Feb / 12 · 1 · 2月, 열두 달 모두면 "연중"
+  function months(list: number[]): string {
+    const parts = monthsParts(list);
+    if (parts.kind === "none") return "";
+    if (parts.kind === "all") return t("allYear");
+    return t("monthsList", { list: parts.months.map((m) => t(`m${m}` as LocalKey)).join(" · ") });
   }
 
   const season = useSeason(month);
@@ -62,7 +86,7 @@ function Local() {
       <button
         type="button"
         aria-pressed={on}
-        aria-label={on ? `${name} 찜 빼기` : `${name} 찜하기`}
+        aria-label={on ? t("favRemove", { name }) : t("favAdd", { name })}
         className="shrink-0 rounded-pill p-1 text-primary hover:bg-primary-soft"
         onClick={() => (auth.session ? void favorites.toggle(type, id) : setAskLogin(true))}
       >
@@ -73,7 +97,7 @@ function Local() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-extrabold">제주 술 · 특산품</h1>
+      <h1 className="text-2xl font-extrabold">{t("pageTitle")}</h1>
 
       {/* 기업의 조건: 학습용 표시와 음주 안내를 늘 맨 위에. 글은 서버가 보내 준 그대로 씁니다. */}
       {notice && (
@@ -85,23 +109,23 @@ function Local() {
 
       {askLogin && !auth.session && (
         <p role="status" className="rounded-card border border-primary-line bg-primary-soft p-3 text-sm">
-          찜은 로그인한 뒤에 할 수 있어요.{" "}
+          {t("loginNeeded")}{" "}
           <Link href="/chat" className="font-semibold text-primary underline">
-            로그인하러 가기
+            {t("goLogin")}
           </Link>
         </p>
       )}
       {favorites.error && <p role="alert" className="text-sm text-primary">{favorites.error}</p>}
-      {auth.session && favorites.count > 0 && <p className="text-sm text-muted">♥ 찜한 술 · 특산품 {favorites.count}개</p>}
+      {auth.session && favorites.count > 0 && <p className="text-sm text-muted">{t("favCount", { n: favorites.count })}</p>}
 
       <section aria-labelledby="know" className="space-y-3">
         <h2 id="know" className="text-lg font-bold">
-          알기 — {month}월의 꽃과 제철
+          {t("knowTitle", { month: monthLabel(t, month) })}
         </h2>
-        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="달 고르기">
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label={t("pickMonth")}>
           {MONTHS.map((m) => (
             <button key={m} type="button" className={chip(m === month)} aria-pressed={m === month} onClick={() => update({ month: m })}>
-              {m}월
+              {monthLabel(t, m)}
             </button>
           ))}
         </div>
@@ -110,14 +134,14 @@ function Local() {
         ) : season.error ? (
           <ErrorState message={season.error} onRetry={season.retry} />
         ) : season.data && season.data.flowers.length + season.data.products.length === 0 ? (
-          <Empty title={`${month}월에 맞는 꽃과 특산품이 없어요`} hint="다른 달을 골라 보세요." />
+          <Empty title={t("seasonEmpty", { month: monthLabel(t, month) })} hint={t("pickOtherMonth")} />
         ) : (
           season.data && (
             <div className="space-y-4">
               {season.data.flowers.map((f) => (
                 <article key={f.id} className={`${card} space-y-1 p-4`}>
                   <h3 className="font-bold">🌼 {f.name}</h3>
-                  <p className="text-sm text-muted">피는 달 {formatMonths(f.months)}</p>
+                  <p className="text-sm text-muted">{t("bloomMonths", { months: months(f.months) })}</p>
                   <p className="text-sm leading-relaxed">{f.story}</p>
                 </article>
               ))}
@@ -127,10 +151,10 @@ function Local() {
                     <SpotImage imageUrl={p.image_url ?? null} title={p.name} tags={[]} className="aspect-16/9 w-full" />
                     <div className="space-y-1 p-4">
                       <div className="flex items-center gap-2 text-xs text-muted">
-                        <span>{p.kind}</span>
+                        <span><ValueLabel value={p.kind} /></span>
                         <span aria-hidden="true">·</span>
                         <span>{p.area}</span>
-                        <span className="ml-auto">{formatMonths(p.months)}</span>
+                        <span className="ml-auto">{months(p.months)}</span>
                       </div>
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="font-bold">{p.name}</h3>
@@ -140,7 +164,7 @@ function Local() {
                       {/* 사진이 있을 때만 출처를 밝힙니다. 글자를 누르면 원본 설명 쪽으로 */}
                       {p.image_url && p.image_credit && (
                         <p className="text-xs text-muted">
-                          사진:{" "}
+                          {t("photo")}{" "}
                           {p.image_source_url ? (
                             <a href={p.image_source_url} target="_blank" rel="noreferrer" className="underline">
                               {p.image_credit}
@@ -155,7 +179,7 @@ function Local() {
                 ))}
               </ul>
               {season.data.products.some((p) => p.image_url) && (
-                <p className="text-xs text-muted">사진은 그 지역에서 찍은 것이 아니라 같은 종류의 예시 사진입니다.</p>
+                <p className="text-xs text-muted">{t("photoNote")}</p>
               )}
             </div>
           )
@@ -164,14 +188,14 @@ function Local() {
 
       <section aria-labelledby="find" className="space-y-3">
         <h2 id="find" className="text-lg font-bold">
-          찾기 — 제주 전통주
+          {t("findTitle")}
         </h2>
         {drinks.loading ? (
           <Loading />
         ) : drinks.error ? (
           <ErrorState message={drinks.error} onRetry={drinks.retry} />
         ) : !drinks.data?.items.length ? (
-          <Empty title="아직 소개할 술이 없어요" />
+          <Empty title={t("noDrinks")} />
         ) : (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {drinks.data.items.map((d) => (
@@ -179,13 +203,13 @@ function Local() {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="font-bold">{d.name}</h3>
-                    <span className="text-xs text-muted">{d.kind}</span>
+                    <span className="text-xs text-muted"><ValueLabel value={d.kind} /></span>
                   </div>
                   {heart("drink", d.id, d.name)}
                 </div>
                 <p className="text-sm leading-relaxed">{d.story}</p>
-                <p className="text-sm text-muted">맛: {d.taste}</p>
-                <p className="text-sm text-muted">어울리는 음식: {d.pairing.join(", ")}</p>
+                <p className="text-sm text-muted">{t("taste", { taste: d.taste })}</p>
+                <p className="text-sm text-muted">{t("pairing", { list: d.pairing.join(", ") })}</p>
                 <button
                   type="button"
                   className="mt-auto self-start text-sm font-semibold text-secondary hover:underline"
@@ -195,7 +219,7 @@ function Local() {
                     document.getElementById("visit")?.scrollIntoView({ behavior: "smooth" });
                   }}
                 >
-                  이 술을 빚는 곳 보기 →
+                  {t("seeBrewery")}
                 </button>
               </li>
             ))}
@@ -205,11 +229,11 @@ function Local() {
 
       <section aria-labelledby="visit" className="space-y-3">
         <h2 id="visit" className="text-lg font-bold">
-          경험하기 — 양조장{drink && ` (${drink})`}
+          {t("visitTitle")}{drink && ` (${drink})`}
         </h2>
         {drink && (
           <button type="button" className={chip(false)} onClick={() => update({ drink: "" })}>
-            모든 양조장 보기
+            {t("allBreweries")}
           </button>
         )}
         {breweries.loading ? (
@@ -230,7 +254,8 @@ function Local() {
 }
 
 function BreweryList({ items, drink }: { items: Brewery[]; drink: string }) {
-  if (items.length === 0) return <Empty title={drink ? `${drink}을(를) 빚는 곳을 찾지 못했어요` : "양조장 정보가 없어요"} />;
+  const t = useT(local);
+  if (items.length === 0) return <Empty title={drink ? t("breweryNotFound", { drink }) : t("noBreweries")} />;
   return (
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((b) => (
@@ -238,7 +263,7 @@ function BreweryList({ items, drink }: { items: Brewery[]; drink: string }) {
           <h3 className="font-bold">{b.name}</h3>
           <p className="flex items-center gap-1 text-sm text-muted">
             <MapPin size={14} aria-hidden="true" />
-            {b.area} {b.town} (대략의 위치)
+            {b.area} {b.town} {t("approxParen")}
           </p>
           <p className="text-sm">{b.drinks.join(" · ")}</p>
           {b.note && <p className="text-sm text-muted">{b.note}</p>}
@@ -250,6 +275,7 @@ function BreweryList({ items, drink }: { items: Brewery[]; drink: string }) {
 
 // 선물 고르기 — 예산 · 받는 사람 · 술 포함 여부를 고르면 서버가 DB 의 제철 특산품 · 술로 조합을 골라 줍니다.
 function GiftHelper({ month }: { month: number }) {
+  const t = useT(local);
   const [budget, setBudget] = useState<GiftBudget>("mid");
   const [recipient, setRecipient] = useState<GiftRecipient>("친구");
   const [drink, setDrink] = useState(false);
@@ -259,26 +285,26 @@ function GiftHelper({ month }: { month: number }) {
     <section aria-labelledby="gift" className="space-y-3">
       <h2 id="gift" className="flex items-center gap-2 text-lg font-bold">
         <Gift size={20} className="text-primary" aria-hidden="true" />
-        선물 고르기 — {month}월
+        {t("giftTitle", { month: monthLabel(t, month) })}
       </h2>
       <div className={`${card} space-y-3 p-4`}>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="예산">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("budget")}>
           {BUDGETS.map((b) => (
             <button key={b.value} type="button" className={chip(budget === b.value)} aria-pressed={budget === b.value} onClick={() => setBudget(b.value)}>
-              {b.label}
+              {t(b.label)}
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="받는 사람">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("recipient")}>
           {RECIPIENTS.map((r) => (
-            <button key={r} type="button" className={chip(recipient === r)} aria-pressed={recipient === r} onClick={() => setRecipient(r)}>
-              {r}
+            <button key={r.value} type="button" className={chip(recipient === r.value)} aria-pressed={recipient === r.value} onClick={() => setRecipient(r.value)}>
+              {t(r.label)}
             </button>
           ))}
         </div>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={drink} onChange={(e) => setDrink(e.target.checked)} />
-          전통주도 함께 (만 19세 이상에게만)
+          {t("withLiquor")}
         </label>
       </div>
       {gift.loading ? (
@@ -289,15 +315,15 @@ function GiftHelper({ month }: { month: number }) {
         gift.data && (
           <div className="space-y-2">
             {gift.data.items.length === 0 ? (
-              <Empty title="고를 수 있는 선물이 없어요" hint="다른 달을 골라 보세요." />
+              <Empty title={t("noGifts")} hint={t("pickOtherMonth")} />
             ) : (
               <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {gift.data.items.map((item) => (
                   <li key={`${item.type}-${item.id}`} className={`${card} space-y-1 p-4`}>
                     <div className="flex items-center gap-2 text-xs text-muted">
-                      <span>{item.type === "drink" ? "🍶 전통주" : "🎁 특산품"}</span>
+                      <span>{item.type === "drink" ? t("typeDrink") : t("typeProduct")}</span>
                       <span aria-hidden="true">·</span>
-                      <span>{item.kind}</span>
+                      <span><ValueLabel value={item.kind} /></span>
                     </div>
                     <h3 className="font-bold">{item.name}</h3>
                     <p className="text-sm text-muted">{item.reason}</p>

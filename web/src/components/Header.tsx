@@ -3,8 +3,12 @@
 // 넓은 화면: 위쪽 메뉴 / 768px 미만: 아래쪽 탭 3개
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Home, MapPin, MessageCircle, Sparkles, Wine, type LucideIcon } from "lucide-react";
+import { useEffect } from "react";
+import { Compass, Globe, Home, MapPin, MessageCircle, Sparkles, Wine, type LucideIcon } from "lucide-react";
 import { BRAND, NAV_ITEMS } from "@/lib/brand";
+import { common } from "@/lib/i18n/common";
+import { isLang, LANGS } from "@/lib/i18n/core";
+import { setLang, useLang, useT } from "@/lib/i18n/useLang";
 
 const ICONS: Record<(typeof NAV_ITEMS)[number]["icon"], LucideIcon> = {
   home: Home,
@@ -14,13 +18,52 @@ const ICONS: Record<(typeof NAV_ITEMS)[number]["icon"], LucideIcon> = {
   wine: Wine,
 };
 
+// 메뉴 글자는 언어별 사전(common)에서 가져옵니다.
+const NAV_KEYS = {
+  "/": "navHome",
+  "/explore": "navExplore",
+  "/planner": "navPlanner",
+  "/chat": "navChat",
+  "/local": "navLocal",
+} as const;
+
 // 지금 주소가 메뉴의 href 에 해당하는지("/" 는 정확히 같을 때만)
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
 }
 
+// 언어 고르기. 고른 언어는 브라우저에 기억됩니다.
+function LanguageSelect() {
+  const lang = useLang();
+  const t = useT(common);
+  return (
+    <label className="flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink">
+      <Globe size={16} aria-hidden="true" />
+      <span className="sr-only">{t("language")}</span>
+      <select
+        value={lang}
+        onChange={(e) => isLang(e.target.value) && setLang(e.target.value)}
+        className="bg-transparent text-sm font-semibold outline-none"
+      >
+        {LANGS.map((l) => (
+          <option key={l.code} value={l.code}>
+            {l.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function Header() {
   const pathname = usePathname();
+  const lang = useLang();
+  const t = useT(common);
+
+  // 읽어 주는 프로그램과 번역 기능이 화면 언어를 알도록 <html lang> 을 맞춥니다.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   return (
     <>
@@ -33,7 +76,7 @@ export function Header() {
             {BRAND.name}
           </Link>
           {/* 넓은 화면에서만 보이는 상단 메뉴 */}
-          <nav aria-label="주요 메뉴" className="hidden gap-1 md:flex">
+          <nav aria-label={t("mainMenu")} className="hidden gap-1 md:flex">
             {NAV_ITEMS.map((item) => {
               const active = isActive(pathname, item.href);
               return (
@@ -45,17 +88,18 @@ export function Header() {
                     active ? "bg-primary-soft text-primary-dark ring-1 ring-primary-line" : "text-ink hover:bg-sand"
                   }`}
                 >
-                  {item.label}
+                  {t(NAV_KEYS[item.href])}
                 </Link>
               );
             })}
           </nav>
+          <LanguageSelect />
         </div>
       </header>
 
       {/* 좁은 화면에서만 보이는 하단 탭 */}
       <nav
-        aria-label="하단 메뉴"
+        aria-label={t("bottomMenu")}
         className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(31,36,48,0.06)] backdrop-blur-xl md:hidden"
       >
         {NAV_ITEMS.map((item) => {
@@ -71,7 +115,7 @@ export function Header() {
               }`}
             >
               <Icon size={22} aria-hidden="true" />
-              {item.label}
+              {t(NAV_KEYS[item.href])}
             </Link>
           );
         })}

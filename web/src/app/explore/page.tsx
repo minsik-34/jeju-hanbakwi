@@ -15,6 +15,8 @@ import { useSpots } from "@/hooks/useSpots";
 import { buildQuery } from "@/lib/format";
 import { findSpots, THEMES } from "@/lib/spots";
 import { chip } from "@/components/ui";
+import { explore } from "@/lib/i18n/explore";
+import { useT } from "@/lib/i18n/useLang";
 
 // useSearchParams 를 쓰는 화면은 Suspense 로 감싸야 빌드가 통과합니다.
 export default function ExplorePage() {
@@ -29,6 +31,7 @@ function Explore() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const t = useT(explore);
 
   // 1) 주소에서 현재 검색어와 테마를 읽습니다.
   const q = searchParams.get("q") ?? "";
@@ -51,25 +54,25 @@ function Explore() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-extrabold">탐색</h1>
+      <h1 className="text-2xl font-extrabold">{t("title")}</h1>
 
       {/* key={q}: 주소의 q 가 바뀌면 입력창도 새로 만들어 글자를 맞춥니다 */}
       <SearchBar key={q} initial={q} onSearch={(text) => update({ q: text })} />
 
-      <ThemeChips themes={THEMES} selected={theme} onSelect={(t) => update({ theme: t })} />
+      <ThemeChips themes={THEMES} selected={theme} onSelect={(value) => update({ theme: value })} />
 
       <div className="flex flex-wrap items-center gap-3">
         <FilterSelect
-          label="지역"
+          label={t("area")}
           value={area}
           options={["제주시", "서귀포시", "동부", "서부"]}
           onChange={(value) => update({ area: value })}
         />
-        <div className="flex gap-2" role="group" aria-label="실내 실외">
+        <div className="flex gap-2" role="group" aria-label={t("indoorOutdoor")}>
           {[
-            { label: "전체", value: "" },
-            { label: "실내", value: "true" },
-            { label: "실외", value: "false" },
+            { label: t("all"), value: "" },
+            { label: t("indoor"), value: "true" },
+            { label: t("outdoor"), value: "false" },
           ].map((option) => (
             <button
               key={option.label}
@@ -88,14 +91,14 @@ function Explore() {
             className="text-sm text-muted underline"
             onClick={() => router.replace(pathname, { scroll: false })}
           >
-            필터 지우기
+            {t("clearFilters")}
           </button>
         )}
-        <div className="ml-auto flex gap-2" role="group" aria-label="보는 방식">
+        <div className="ml-auto flex gap-2" role="group" aria-label={t("viewMode")}>
           {[
-            { label: "목록", value: "" },
-            { label: "지도", value: "map" },
-            { label: "3D 지도", value: "3d" },
+            { label: t("viewList"), value: "" },
+            { label: t("viewMap"), value: "map" },
+            { label: t("view3d"), value: "3d" },
           ].map((option) => (
             <button
               key={option.label}
@@ -115,10 +118,10 @@ function Explore() {
       ) : error ? (
         <ErrorState message={error} onRetry={retry} />
       ) : spots.length === 0 ? (
-        <Empty title="조건에 맞는 장소가 없어요" hint="검색어나 테마를 바꿔 보세요." />
+        <Empty title={t("emptyTitle")} hint={t("emptyHint")} />
       ) : (
         <>
-          <p className="text-sm text-muted">총 {spots.length}곳</p>
+          <p className="text-sm text-muted">{t("total", { n: spots.length })}</p>
           {view === "3d" ? (
             <SpotMap3DView spots={spots} className="h-[60vh] w-full rounded-card border border-line" />
           ) : view === "map" ? (

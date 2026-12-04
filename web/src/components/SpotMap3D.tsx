@@ -8,6 +8,8 @@ import { Map as MapLibreMap, Marker, MercatorCoordinate, NavigationControl, Popu
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { maps } from "@/lib/i18n/maps";
+import { useT } from "@/lib/i18n/useLang";
 import { boundsOf, HALLASAN, JEJU_CENTER, MODEL_URL, modelHeightMeters, terrainStyle } from "@/lib/map3d";
 import { withLocation, type MaybeLocated } from "@/lib/mapSpots";
 
@@ -71,6 +73,7 @@ type Props = {
 };
 
 export default function SpotMap3D({ spots: all, className = "", linkToDetail = true }: Props) {
+  const t = useT(maps);
   const box = useRef<HTMLDivElement>(null);
   const spots = useMemo(() => withLocation(all), [all]);
 
@@ -87,9 +90,9 @@ export default function SpotMap3D({ spots: all, className = "", linkToDetail = t
       attributionControl: { compact: true }, // 출처 표기를 작은 단추(ⓘ)로 접어 지도를 가리지 않게 합니다
       cooperativeGestures: true, // 휴대폰에서 화면을 내리다 지도가 대신 움직이는 일을 막습니다(두 손가락으로 움직임)
       locale: {
-        "CooperativeGesturesHandler.WindowsHelpText": "Ctrl 을 누른 채 스크롤하면 지도가 확대돼요",
-        "CooperativeGesturesHandler.MacHelpText": "⌘ 을 누른 채 스크롤하면 지도가 확대돼요",
-        "CooperativeGesturesHandler.MobileHelpText": "두 손가락으로 지도를 움직여요",
+        "CooperativeGesturesHandler.WindowsHelpText": t("gestureWindows"),
+        "CooperativeGesturesHandler.MacHelpText": t("gestureMac"),
+        "CooperativeGesturesHandler.MobileHelpText": t("gestureMobile"),
       },
     });
     map.addControl(new NavigationControl({ visualizePitch: true }), "top-right");
@@ -101,7 +104,7 @@ export default function SpotMap3D({ spots: all, className = "", linkToDetail = t
       pin.innerHTML = '<div class="jeju-pin" style="width:22px;height:22px"></div>';
       pin.title = spot.title;
       const label = document.createElement(linkToDetail ? "a" : "span");
-      label.textContent = linkToDetail ? `${spot.title} · 자세히` : spot.title;
+      label.textContent = linkToDetail ? t("details", { name: spot.title }) : spot.title;
       label.className = linkToDetail ? "font-semibold text-secondary underline" : "font-semibold";
       if (label instanceof HTMLAnchorElement) label.href = `/spots/${spot.id}`;
       new Marker({ element: pin, anchor: "bottom" })
@@ -114,7 +117,7 @@ export default function SpotMap3D({ spots: all, className = "", linkToDetail = t
     if (spots.length === 1) map.jumpTo({ center: [spots[0].lng, spots[0].lat], zoom: 12.5 });
 
     return () => map.remove(); // 화면을 떠나면 지도를 치웁니다(그래픽 메모리 반납)
-  }, [spots, linkToDetail]);
+  }, [spots, linkToDetail, t]);
 
-  return <div ref={box} className={`z-0 overflow-hidden ${className}`} aria-label="3D 지도" />;
+  return <div ref={box} className={`z-0 overflow-hidden ${className}`} aria-label={t("map3d")} />;
 }

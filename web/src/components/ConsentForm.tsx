@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { btnPrimary, card } from "@/components/ui";
+import { consent } from "@/lib/i18n/consent";
+import { useLang, useT } from "@/lib/i18n/useLang";
 import {
   CONSENT_ITEMS,
   CONSENT_REFUSAL,
@@ -28,6 +30,8 @@ export function ConsentForm({
   onAgree: () => void;
   onSignOut: () => void;
 }) {
+  const t = useT(consent);
+  const lang = useLang();
   const [checks, setChecks] = useState<ConsentChecks>(EMPTY_CHECKS);
   const allChecked = canAgree(checks);
 
@@ -36,10 +40,12 @@ export function ConsentForm({
       <div className="space-y-2">
         <div className="inline-flex items-center gap-2 rounded-pill bg-primary/10 px-3 py-1 text-sm font-semibold text-primary-dark">
           <ShieldCheck size={16} aria-hidden="true" />
-          처음 한 번만 받아요
+          {t("badge")}
         </div>
-        <h1 id="consent-title" className="text-2xl font-extrabold">개인정보 수집·이용 동의</h1>
-        <p className="text-sm text-muted">AI 상담을 쓰려면 아래 내용에 동의해 주세요. (동의서 버전 {version})</p>
+        <h1 id="consent-title" className="text-2xl font-extrabold">{t("title")}</h1>
+        <p className="text-sm text-muted">{t("intro", { version })}</p>
+        {/* 동의서 본문은 docs/privacy-consent.md 와 같은 한국어라서, 다른 언어에는 안내 한 줄만 보여 줍니다. */}
+        {lang !== "ko" && <p className="text-sm font-semibold text-muted">{t("koreanOnly")}</p>}
       </div>
 
       <dl className="divide-y divide-line rounded-card border border-line text-sm">
@@ -53,10 +59,10 @@ export function ConsentForm({
       <p className="text-sm leading-relaxed text-muted">{CONSENT_REFUSAL}</p>
 
       <fieldset className="space-y-3">
-        <legend className="sr-only">동의 항목</legend>
+        <legend className="sr-only">{t("legend")}</legend>
         <label className="flex items-center gap-3 rounded-card bg-sand p-3 text-sm font-bold">
           <input type="checkbox" className="size-5 accent-primary" checked={allChecked} onChange={() => setChecks(toggleAll(checks))} />
-          모두 동의합니다
+          {t("agreeAll")}
         </label>
         {CONSENT_ITEMS.map((item) => (
           <label key={item.key} className="flex items-center gap-3 px-3 text-sm">
@@ -66,27 +72,27 @@ export function ConsentForm({
               checked={checks[item.key]}
               onChange={(event) => setChecks({ ...checks, [item.key]: event.target.checked })}
             />
-            {item.label}
+            {t(item.key === "privacy" ? "itemPrivacy" : "itemOver14")}
           </label>
         ))}
       </fieldset>
 
       <p className="text-sm">
-        자세한 내용은{" "}
+        {t("morePre")}{" "}
         <Link href="/privacy" target="_blank" className="font-bold text-primary underline underline-offset-2">
-          개인정보 처리방침
+          {t("policyLink")}
         </Link>
-        에서 볼 수 있어요.
+        {t("morePost")}
       </p>
 
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={btnPrimary} disabled={!allChecked || saving} onClick={onAgree}>
-          {saving ? "저장하고 있어요..." : "동의하고 시작하기"}
+          {saving ? t("saving") : t("start")}
         </button>
         <button type="button" onClick={onSignOut} className="text-sm underline">
-          동의하지 않고 로그아웃
+          {t("decline")}
         </button>
       </div>
     </section>

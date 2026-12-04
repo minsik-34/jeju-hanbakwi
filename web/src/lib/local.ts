@@ -9,9 +9,17 @@ export function currentMonth(now: Date = new Date()): number {
 
 /** [12, 1, 2] → "12 · 1 · 2월". 열두 달 모두면 "연중". 비면 빈 글자. */
 export function formatMonths(months: number[]): string {
-  if (months.length === 0) return "";
-  if (MONTHS.every((m) => months.includes(m))) return "연중";
-  return `${months.join(" · ")}월`;
+  const parts = monthsParts(months);
+  if (parts.kind === "none") return "";
+  if (parts.kind === "all") return "연중";
+  return `${parts.months.join(" · ")}월`;
+}
+
+/** 달 목록을 글 대신 값으로. 화면이 언어에 맞게 글로 바꿉니다(none: 빔, all: 열두 달 모두). */
+export function monthsParts(months: number[]): { kind: "none" | "all" | "some"; months: number[] } {
+  if (months.length === 0) return { kind: "none", months };
+  if (MONTHS.every((m) => months.includes(m))) return { kind: "all", months };
+  return { kind: "some", months };
 }
 
 /** 그 술을 빚는 양조장만. 술을 고르지 않았으면(빈 글자) 전부. */

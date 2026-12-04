@@ -4,6 +4,8 @@
 // 누르면 화면을 먼저 바꾸고, 서버가 실패하면 되돌립니다.
 import { useCallback, useState } from "react";
 import { addLocalFavorite, fetchLocalFavorites, removeLocalFavorite } from "@/lib/api";
+import { local } from "@/lib/i18n/local";
+import { useT } from "@/lib/i18n/useLang";
 import { favoriteKeys, toggleKey } from "@/lib/local";
 import type { LocalFavoriteList, LocalItemType } from "@/lib/types";
 import { useApi } from "./useApi";
@@ -11,6 +13,7 @@ import { useApi } from "./useApi";
 const EMPTY: LocalFavoriteList = { items: [] };
 
 export function useLocalFavorites(accessToken: string | null) {
+  const t = useT(local);
   const fetched = useApi(`local-favorites:${accessToken ?? "-"}`, () =>
     accessToken ? fetchLocalFavorites(accessToken) : Promise.resolve(EMPTY),
   );
@@ -31,10 +34,10 @@ export function useLocalFavorites(accessToken: string | null) {
         else await addLocalFavorite(accessToken, type, id);
       } catch (e) {
         setChanged(before);
-        setError(e instanceof Error ? e.message : "찜을 바꾸지 못했어요.");
+        setError(e instanceof Error ? e.message : t("favFailed"));
       }
     },
-    [accessToken, keys],
+    [accessToken, keys, t],
   );
 
   return { keys, count: keys.size, error: error ?? fetched.error ?? null, toggle };

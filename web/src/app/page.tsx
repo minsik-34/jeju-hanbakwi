@@ -10,7 +10,8 @@ import { ThemeChips } from "@/components/ThemeChips";
 import { useSpots } from "@/hooks/useSpots";
 import { useWeather } from "@/hooks/useWeather";
 import { useSeason } from "@/hooks/useLocal";
-import { BRAND } from "@/lib/brand";
+import { home } from "@/lib/i18n/home";
+import { useT } from "@/lib/i18n/useLang";
 import { buildQuery } from "@/lib/format";
 import { currentMonth } from "@/lib/local";
 import { findSpots, THEMES } from "@/lib/spots";
@@ -19,6 +20,7 @@ import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, Compass, MapPin, Spar
 
 export default function HomePage() {
   const router = useRouter();
+  const t = useT(home);
   const month = currentMonth();
   // 서버에서 받은 관광지의 앞쪽 6건
   const { data, error, loading, retry } = useSpots();
@@ -45,9 +47,9 @@ export default function HomePage() {
             <MapPin size={14} aria-hidden="true" /> JEJU ISLAND GUIDE
           </p>
           <div className="space-y-2">
-            <h1 className="max-w-xl text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">{BRAND.greeting}</h1>
+            <h1 className="max-w-xl text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">{t("greeting")}</h1>
             <p className="max-w-lg text-sm leading-6 text-ink/70 sm:text-base">
-              오늘의 날씨부터 숨은 명소까지, 내 취향에 맞는 제주를 찾아보세요.
+              {t("heroSub")}
             </p>
           </div>
           <SearchBar onSearch={(q) => router.push(`/explore${buildQuery({ q })}`)} />
@@ -57,23 +59,23 @@ export default function HomePage() {
             className="inline-flex items-center gap-2 rounded-pill bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-secondary"
           >
             <Sparkles size={16} aria-hidden="true" />
-            AI에게 일정 맡기기
+            {t("aiPlan")}
             <ArrowDown size={15} aria-hidden="true" />
           </button>
         </div>
       </section>
 
-      <section aria-label="테마" className="space-y-3">
+      <section aria-label={t("themeSection")} className="space-y-3">
         <div>
           <p className="text-xs font-bold tracking-widest text-secondary">FIND YOUR JEJU</p>
-          <h2 className="mt-1 text-xl font-extrabold">테마로 찾기</h2>
+          <h2 className="mt-1 text-xl font-extrabold">{t("themeHeading")}</h2>
         </div>
         <ThemeChips themes={THEMES} onSelect={(theme) => router.push(`/explore${buildQuery({ theme })}`)} />
       </section>
 
-      <section aria-label="오늘의 제주 날씨">
+      <section aria-label={t("weatherSection")}>
         {weather.loading ? (
-          <Loading text="오늘의 날씨를 불러오는 중이에요..." />
+          <Loading text={t("weatherLoading")} />
         ) : weather.error ? (
           <ErrorState message={weather.error} onRetry={weather.retry} />
         ) : weather.data ? (
@@ -81,17 +83,17 @@ export default function HomePage() {
         ) : null}
       </section>
 
-      <section aria-label="지금 가기 좋은 곳" className="space-y-3">
+      <section aria-label={t("pickedSection")} className="space-y-3">
         <div className="flex items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold tracking-widest text-secondary">PICKED FOR YOU</p>
-            <h2 className="mt-1 text-xl font-extrabold">지금 가기 좋은 곳</h2>
+            <h2 className="mt-1 text-xl font-extrabold">{t("pickedSection")}</h2>
           </div>
           {recommended.length > 1 && (
             <div className="flex shrink-0 gap-2">
               <button
                 type="button"
-                aria-label="이전 관광지"
+                aria-label={t("prevSpot")}
                 aria-controls="recommended-spots"
                 onClick={() => scrollRecommended(-1)}
                 className="flex size-10 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-sm transition hover:border-primary hover:text-primary"
@@ -100,7 +102,7 @@ export default function HomePage() {
               </button>
               <button
                 type="button"
-                aria-label="다음 관광지"
+                aria-label={t("nextSpot")}
                 aria-controls="recommended-spots"
                 onClick={() => scrollRecommended(1)}
                 className="flex size-10 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-sm transition hover:border-primary hover:text-primary"
@@ -131,33 +133,33 @@ export default function HomePage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-bold tracking-widest text-primary-dark">JEJU IN SEASON</p>
-            <h2 id="seasonal-heading" className="mt-1 text-xl font-extrabold">{month}월의 제주 발견</h2>
-            <p className="mt-1 text-sm text-muted">이번 달에 만나는 꽃과 제철 특산품</p>
+            <h2 id="seasonal-heading" className="mt-1 text-xl font-extrabold">{t("seasonTitle", { month })}</h2>
+            <p className="mt-1 text-sm text-muted">{t("seasonSub")}</p>
           </div>
           <button
             type="button"
             onClick={() => router.push(`/local${buildQuery({ month })}`)}
             className="inline-flex items-center gap-1 text-sm font-semibold text-secondary hover:underline"
           >
-            제주 로컬 더 보기 <ArrowRight size={16} aria-hidden="true" />
+            {t("moreLocal")} <ArrowRight size={16} aria-hidden="true" />
           </button>
         </div>
         {season.loading ? (
-          <Loading text="이번 달의 제주를 살펴보는 중이에요..." />
+          <Loading text={t("seasonLoading")} />
         ) : season.error ? (
           <ErrorState message={season.error} onRetry={season.retry} />
         ) : season.data && season.data.flowers.length + season.data.products.length > 0 ? (
           <ul className="grid gap-3 sm:grid-cols-2">
             {season.data.flowers.slice(0, 2).map((flower) => (
               <li key={flower.id} className="rounded-card border border-line bg-surface p-4">
-                <p className="text-xs font-semibold text-secondary">이번 달의 꽃</p>
+                <p className="text-xs font-semibold text-secondary">{t("flowerOfMonth")}</p>
                 <h3 className="mt-1 font-bold">{flower.name}</h3>
                 <p className="mt-1 line-clamp-2 text-sm text-muted">{flower.story}</p>
               </li>
             ))}
             {season.data.products.slice(0, 2).map((product) => (
               <li key={product.id} className="rounded-card border border-line bg-surface p-4">
-                <p className="text-xs font-semibold text-primary-dark">제철 특산품 · {product.area}</p>
+                <p className="text-xs font-semibold text-primary-dark">{t("productOfSeason", { area: product.area })}</p>
                 <h3 className="mt-1 font-bold">{product.name}</h3>
                 <p className="mt-1 line-clamp-2 text-sm text-muted">{product.note}</p>
               </li>
@@ -165,7 +167,7 @@ export default function HomePage() {
           </ul>
         ) : (
           <p className="rounded-card border border-line bg-surface p-4 text-sm text-muted">
-            이번 달에 소개할 계절 자료가 아직 없어요. 제주 로컬 정보를 둘러보세요.
+            {t("seasonEmpty")}
           </p>
         )}
       </section>

@@ -3,10 +3,13 @@
 // 알약 모양 검색바. 확인(엔터)을 누르면 onSearch 로 글자를 넘깁니다.
 import { useState } from "react";
 import { Search } from "lucide-react";
+import { spot } from "@/lib/i18n/spot";
+import { useT } from "@/lib/i18n/useLang";
 
 type Props = { initial?: string; onSearch: (q: string) => void; placeholder?: string };
 
-export function SearchBar({ initial = "", onSearch, placeholder = "관광지 이름이나 키워드를 검색해 보세요" }: Props) {
+export function SearchBar({ initial = "", onSearch, placeholder }: Props) {
+  const t = useT(spot);
   const [text, setText] = useState(initial);
 
   return (
@@ -23,15 +26,15 @@ export function SearchBar({ initial = "", onSearch, placeholder = "관광지 이
         type="search"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder={placeholder}
-        aria-label="관광지 검색"
+        placeholder={placeholder ?? t("searchPlaceholder")}
+        aria-label={t("searchLabel")}
         className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none placeholder:text-muted"
       />
       <button
         type="submit"
         className="rounded-pill bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark"
       >
-        검색
+        {t("searchButton")}
       </button>
     </form>
   );

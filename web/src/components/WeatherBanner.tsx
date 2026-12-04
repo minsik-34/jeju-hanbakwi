@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { Cloud, CloudFog, CloudRain, Snowflake, Sun, type LucideIcon } from "lucide-react";
+import { home } from "@/lib/i18n/home";
+import { useT } from "@/lib/i18n/useLang";
 import type { Weather, WeatherDay } from "@/lib/types";
 import { btnPrimary } from "./ui";
 
@@ -12,9 +16,10 @@ const ICONS: Record<WeatherDay["icon"], LucideIcon> = {
 };
 
 export function WeatherBanner({ weather }: { weather: Weather }) {
+  const t = useT(home);
   return (
     <section
-      aria-label="오늘의 제주 날씨"
+      aria-label={t("weatherSection")}
       className={`space-y-3 rounded-card border p-5 ${
         weather.rainy_today ? "border-secondary/25 bg-secondary-soft" : "border-primary-line bg-primary-soft"
       }`}
@@ -39,7 +44,7 @@ export function WeatherBanner({ weather }: { weather: Weather }) {
       </ul>
       {weather.rainy_today && (
         <Link href="/explore?indoor=true" className={btnPrimary}>
-          실내 코스 보기
+          {t("indoorCourse")}
         </Link>
       )}
     </section>

@@ -1,0 +1,55 @@
+// 모든 화면이 함께 쓰는 문구: 메뉴 · 불러오는 중 · 오류 · 언어 선택
+import { defineDict } from "./core";
+
+export const common = defineDict(
+  {
+    navHome: "홈",
+    navExplore: "탐색",
+    navPlanner: "AI 플래너",
+    navChat: "주제 상담",
+    navLocal: "술 · 특산품",
+    mainMenu: "주요 메뉴",
+    bottomMenu: "하단 메뉴",
+    language: "언어",
+    loading: "불러오는 중이에요...",
+    retry: "다시 시도",
+  },
+  {
+    en: {
+      navHome: "Home",
+      navExplore: "Explore",
+      navPlanner: "AI Planner",
+      navChat: "Ask about drinks",
+      navLocal: "Drinks & Local goods",
+      mainMenu: "Main menu",
+      bottomMenu: "Bottom menu",
+      language: "Language",
+      loading: "Loading...",
+      retry: "Try again",
+    },
+    ja: {
+      navHome: "ホーム",
+      navExplore: "探す",
+      navPlanner: "AIプランナー",
+      navChat: "お酒の相談",
+      navLocal: "お酒・特産品",
+      mainMenu: "メインメニュー",
+      bottomMenu: "下部メニュー",
+      language: "言語",
+      loading: "読み込み中です...",
+      retry: "もう一度試す",
+    },
+    zh: {
+      navHome: "首页",
+      navExplore: "探索",
+      navPlanner: "AI行程规划",
+      navChat: "酒类咨询",
+      navLocal: "酒与特产",
+      mainMenu: "主菜单",
+      bottomMenu: "底部菜单",
+      language: "语言",
+      loading: "加载中...",
+      retry: "重试",
+    },
+  },
+);
