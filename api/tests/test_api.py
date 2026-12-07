@@ -5,6 +5,7 @@ def test_health_and_meta(client):
     assert client.get("/health").json() == {"status": "ok"}
     meta = client.get("/meta").json()
     assert "바다" in meta["themes"]
+    assert "술·특산품" in meta["themes"]  # 내 주제 테마
     assert meta["areas"] == ["제주시", "서귀포시", "동부", "서부"]
     assert "쇼핑" in meta["categories"]
 

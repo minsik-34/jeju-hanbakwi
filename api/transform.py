@@ -7,6 +7,8 @@
 
 import re
 
+from constants import THEME_LOCAL
+
 # TourAPI 의 콘텐츠 유형 번호 → 우리 분류 이름. 여기에 없는 유형(숙박·여행코스 등)은 받지 않습니다.
 CATEGORY_BY_TYPE = {
     "12": "관광지",
@@ -52,7 +54,14 @@ CORRECTIONS: dict[str, dict] = {
     "새별오름": {"remove_tags": ["바다"]},  # "바다를 내려다볼 수 있다"는 문장 때문
     "금오름": {"remove_tags": ["바다"]},
     "산방산": {"remove_tags": ["바다"]},
-    "흑돼지거리": {"remove_tags": ["시장"]},  # "동문시장과 가까워"라는 문장 때문
+    "흑돼지거리": {"remove_tags": ["시장"], "add_tags": [THEME_LOCAL]},  # "동문시장과 가까워"라는 문장 때문
+    # 내 주제(제주 술 · 특산품)와 이어지는 곳. 낱말 규칙으로는 가리기 어려워 이름으로 표시합니다.
+    "동문재래시장": {"add_tags": [THEME_LOCAL]},  # 감귤 · 해산물 특산품
+    "서귀포매일올레시장": {"add_tags": [THEME_LOCAL]},
+    "오설록 티뮤지엄": {"add_tags": [THEME_LOCAL]},  # 제주 녹차
+    "국수문화거리": {"add_tags": [THEME_LOCAL]},  # 고기국수 — 막걸리와 어울리는 향토 음식
+    "아랑조을거리": {"add_tags": [THEME_LOCAL]},  # 향토 음식 거리
+    "모슬포항 방어거리": {"add_tags": [THEME_LOCAL]},  # 겨울 제철 방어
 }
 
 

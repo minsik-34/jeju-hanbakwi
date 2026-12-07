@@ -40,6 +40,16 @@ def test_html_tags_are_removed_from_overview():
     assert "바다로 바로 떨어지는" in overview
 
 
+def test_local_theme_is_added_by_corrections():
+    """주제(제주 술 · 특산품)와 이어지는 곳은 CORRECTIONS 표로 '술·특산품' 태그가 붙습니다."""
+    market = to_spot_row({**RAW, "contenttypeid": "38", "title": "동문재래시장", "overview": "해산물과 감귤을 파는 시장입니다."})
+    assert "술·특산품" in market["theme_tags"]
+    assert "시장" in market["theme_tags"]  # 원래 태그는 그대로
+    pork = to_spot_row({**RAW, "contenttypeid": "39", "title": "흑돼지거리", "overview": "동문시장과 가까운 식당가입니다."})
+    assert pork["theme_tags"] == ["술·특산품"]  # 잘못 붙은 '시장'은 빠지고 주제 태그만
+    assert "술·특산품" not in to_spot_row(RAW)["theme_tags"]  # 표에 없는 곳에는 붙지 않음
+
+
 def test_theme_tags_come_from_title_and_overview():
     tags = to_spot_row(RAW)["theme_tags"]
     assert "폭포" in tags
