@@ -25,6 +25,7 @@ import type {
   GiftRequest,
   PlanRequest,
   PlanResponse,
+  ProductList,
   Season,
   Spot,
   SpotFilters,
@@ -142,6 +143,7 @@ export async function fetchSpot(id: string): Promise<Spot | null> {
 
 // ---------- 내 주제: 제주 술 · 특산품 ----------
 export const fetchSeason = (month: number) => getJson<Season>(`/local/season?month=${month}`);
+export const fetchProducts = () => getJson<ProductList>("/local/products");
 export const fetchDrinks = () => getJson<DrinkList>("/local/drinks");
 export const fetchBreweries = () => getJson<BreweryList>("/local/breweries");
 export const fetchGift = (request: GiftRequest) => getJson<GiftList>(`/local/gift${buildQuery(request)}`);

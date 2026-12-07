@@ -120,6 +120,7 @@ export type Brewery = {
 // notice 는 학습용 · 음주 안내. 화면 맨 위에 늘 보여 줍니다.
 export type DrinkList = { notice: string; items: Drink[] };
 export type BreweryList = { notice: string; drink: string | null; items: Brewery[] };
+export type ProductList = { notice: string; month: number | null; items: Product[] };
 export type Season = { notice: string; month: number; flowers: Flower[]; products: Product[] };
 
 // 선물 고르기 (GET /local/gift). 가격 자료가 없어 예산은 고르는 개수(1~3개)입니다.

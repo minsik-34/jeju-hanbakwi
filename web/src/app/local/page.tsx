@@ -8,6 +8,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Gift, Heart, Info, MapPin } from "lucide-react";
 import { BreweryMapView } from "@/components/BreweryMapView";
+import { SeasonCalendar } from "@/components/SeasonCalendar";
 import { SpotImage } from "@/components/SpotImage";
 import { Empty, ErrorState, Loading } from "@/components/States";
 import { card, chip } from "@/components/ui";
@@ -117,6 +118,8 @@ function Local() {
       )}
       {favorites.error && <p role="alert" className="text-sm text-primary">{favorites.error}</p>}
       {auth.session && favorites.count > 0 && <p className="text-sm text-muted">{t("favCount", { n: favorites.count })}</p>}
+
+      <SeasonCalendar month={month} onPick={(m) => update({ month: m })} />
 
       <section aria-labelledby="know" className="space-y-3">
         <h2 id="know" className="text-lg font-bold">
