@@ -13,13 +13,14 @@ import { SpotImage } from "@/components/SpotImage";
 import { Empty, ErrorState, Loading } from "@/components/States";
 import { card, chip } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
-import { useBreweries, useDrinks, useGift, useSeason } from "@/hooks/useLocal";
+import { useBreweries, useDrinks, useGift, useProducts, useSeason } from "@/hooks/useLocal";
 import { useLocalFavorites } from "@/hooks/useLocalFavorites";
 import { buildQuery } from "@/lib/format";
 import { local, monthLabel, type LocalKey } from "@/lib/i18n/local";
 import { labelFor } from "@/lib/i18n/explore";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import { breweriesFor, breweryPins, currentMonth, monthsParts, MONTHS } from "@/lib/local";
+import { bestPairs, drinksForProduct, foodLinks, monthToShow } from "@/lib/pairing";
 import type { Brewery, GiftBudget, GiftRecipient, LocalItemType } from "@/lib/types";
 
 // 서버가 준 종류(과일 · 탁주 등)를 고른 언어의 이름으로. 표에 없으면 그대로 보여 줍니다.
@@ -76,6 +77,15 @@ function Local() {
   const season = useSeason(month);
   const drinks = useDrinks();
   const breweries = useBreweries();
+  const allProducts = useProducts();
+
+  // 페어링: 칩을 누르면 해당 칸으로 이동합니다(고른 달은 그 특산품이 제철인 달로 맞춤).
+  const productList = allProducts.data?.items ?? [];
+  const drinkList = drinks.data?.items ?? [];
+  function goTo(id: string) {
+    // 달이 바뀌어 목록이 다시 그려진 뒤에 찾도록 한 박자 늦춥니다.
+    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
+  }
   const notice = season.data?.notice ?? drinks.data?.notice;
   const auth = useAuth();
   const favorites = useLocalFavorites(auth.session?.access_token ?? null);
@@ -121,6 +131,33 @@ function Local() {
 
       <SeasonCalendar month={month} onPick={(m) => update({ month: m })} />
 
+      {productList.length > 0 && drinkList.length > 0 && (
+        <section aria-labelledby="pair" className="space-y-3">
+          <h2 id="pair" className="text-lg font-bold">
+            {t("pairBestTitle", { month: monthLabel(t, month) })}
+          </h2>
+          {(() => {
+            const pairs = bestPairs(productList, drinkList, month);
+            return pairs.length === 0 ? (
+              <p className="text-sm text-muted">{t("pairBestNone", { month: monthLabel(t, month) })}</p>
+            ) : (
+              <>
+                <p className="text-sm text-muted">{t("pairBestHint")}</p>
+                <ul className="flex flex-wrap gap-2">
+                  {pairs.map((pair) => (
+                    <li key={`${pair.product.id}:${pair.drink.id}`}>
+                      <button type="button" className={chip(false)} onClick={() => goTo(`drink-${pair.drink.id}`)}>
+                        {pair.product.name} + {pair.drink.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            );
+          })()}
+        </section>
+      )}
+
       <section aria-labelledby="know" className="space-y-3">
         <h2 id="know" className="text-lg font-bold">
           {t("knowTitle", { month: monthLabel(t, month) })}
@@ -164,6 +201,24 @@ function Local() {
                         {heart("product", p.id, p.name)}
                       </div>
                       <p className="text-sm text-muted">{p.note}</p>
+                      {(() => {
+                        const matched = drinksForProduct(p, drinkList);
+                        return matched.length === 0 ? null : (
+                          <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                            <span>{t("pairDrinksFor")}</span>
+                            {matched.map((d) => (
+                              <button
+                                key={d.id}
+                                type="button"
+                                className="rounded-pill border border-secondary bg-secondary-soft px-2.5 py-0.5 font-medium text-secondary hover:underline"
+                                onClick={() => goTo(`drink-${d.id}`)}
+                              >
+                                {d.name}
+                              </button>
+                            ))}
+                          </p>
+                        );
+                      })()}
                       {/* 사진이 있을 때만 출처를 밝힙니다. 글자를 누르면 원본 설명 쪽으로 */}
                       {p.image_url && p.image_credit && (
                         <p className="text-xs text-muted">
@@ -202,7 +257,7 @@ function Local() {
         ) : (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {drinks.data.items.map((d) => (
-              <li key={d.id} className={`${card} flex flex-col gap-2 p-4`}>
+              <li key={d.id} id={`drink-${d.id}`} className={`${card} flex scroll-mt-24 flex-col gap-2 p-4`}>
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="font-bold">{d.name}</h3>
@@ -212,7 +267,34 @@ function Local() {
                 </div>
                 <p className="text-sm leading-relaxed">{d.story}</p>
                 <p className="text-sm text-muted">{t("taste", { taste: d.taste })}</p>
-                <p className="text-sm text-muted">{t("pairing", { list: d.pairing.join(", ") })}</p>
+                <div className="text-sm text-muted">
+                  <p>{t("pairing", { list: "" }).replace(/\s*$/, "")}</p>
+                  <ul className="mt-1 flex flex-wrap gap-1.5">
+                    {foodLinks(d, productList, month).map((link) => {
+                      const hit = link.products[0];
+                      return (
+                        <li key={link.food}>
+                          {hit ? (
+                            <button
+                              type="button"
+                              title={t("pairChipTip", { food: link.food, name: hit.product.name })}
+                              className="rounded-pill border border-secondary bg-secondary-soft px-2.5 py-0.5 text-xs font-medium text-secondary hover:underline"
+                              onClick={() => {
+                                update({ month: monthToShow(hit.product, month) });
+                                goTo("know");
+                              }}
+                            >
+                              {link.food}
+                              {hit.inSeason && <span className="ml-1 font-bold">· {t("pairInSeason")}</span>}
+                            </button>
+                          ) : (
+                            <span className="rounded-pill border border-line px-2.5 py-0.5 text-xs">{link.food}</span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
                 <button
                   type="button"
                   className="mt-auto self-start text-sm font-semibold text-secondary hover:underline"
