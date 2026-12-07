@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 import httpx
-from fastapi import Header, HTTPException
+from fastapi import Depends, Header, HTTPException
 
 from config import settings
 
@@ -12,6 +12,7 @@ from config import settings
 @dataclass(frozen=True)
 class AuthenticatedUser:
     id: UUID
+    email: str = ""
 
 
 def get_current_user(authorization: str | None = Header(default=None)) -> AuthenticatedUser:
@@ -41,4 +42,12 @@ def get_current_user(authorization: str | None = Header(default=None)) -> Authen
         user_id = UUID(response.json()["id"])
     except (ValueError, KeyError, TypeError):
         raise HTTPException(status_code=401, detail="로그인 정보를 확인할 수 없습니다.") from None
-    return AuthenticatedUser(id=user_id)
+    email = response.json().get("email")
+    return AuthenticatedUser(id=user_id, email=email.lower() if isinstance(email, str) else "")
+
+
+def get_admin_user(user: AuthenticatedUser = Depends(get_current_user)) -> AuthenticatedUser:
+    """관리자만 통과. 로그인 확인(401)을 먼저 하고, 관리자 목록에 없으면 403 입니다."""
+    if not user.email or user.email not in settings.admin_emails:
+        raise HTTPException(status_code=403, detail="관리자만 사용할 수 있습니다.")
+    return user

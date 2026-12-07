@@ -89,6 +89,7 @@
 | GET | `/me/trips` | 필요 | 저장한 일정 목록 |
 | POST | `/me/trips` | 필요 | 일정 저장 |
 | DELETE | `/me/trips/{id}` | 필요 | 일정 삭제 |
+| GET | `/admin/me` | 관리자 | 내가 관리자인지 확인 (관리자 화면이 열릴 때 부름) |
 
 ### GET /status
 
@@ -234,6 +235,12 @@ X-Gemini-Api-Key: <개인 Gemini API 키>
 ```json
 { "id": "사용자 UUID", "email": "user@example.com" }
 ```
+
+### 관리자 주소 `/admin/...`
+
+- 로그인 토큰의 이메일이 서버 환경변수 `ADMIN_EMAILS`(쉼표로 구분, 대소문자 무시)에 있어야 합니다. 이메일 목록은 `api/.env` 에만 두고 코드·문서에 적지 않습니다.
+- 토큰이 없거나 만료되면 `401`, 로그인했지만 관리자가 아니면 `403`, `ADMIN_EMAILS` 가 비어 있으면 모두 `403` 입니다.
+- `GET /admin/me` → `{ "id": "사용자 UUID", "email": "admin@example.com", "admin": true }`
 
 ### 개인정보 수집·이용 동의 `/me/consent`
 
