@@ -22,6 +22,10 @@ export const home = defineDict(
     flowerOfMonth: "이번 달의 꽃",
     productOfSeason: "제철 특산품 · {area}",
     seasonEmpty: "이번 달에 소개할 계절 자료가 아직 없어요. 제주 로컬 정보를 둘러보세요.",
+    pairTitle: "{month}월의 추천 술",
+    pairSub: "제철 안주와 어울리는 술이에요.",
+    pairWith: "{food} · 지금 제철인 {product}",
+    pairMore: "추천 조합 모두 보기",
   },
   {
     en: {
@@ -44,6 +48,10 @@ export const home = defineDict(
       flowerOfMonth: "Flower of the month",
       productOfSeason: "Seasonal specialty · {area}",
       seasonEmpty: "No seasonal info for this month yet. Take a look at Jeju local info.",
+      pairTitle: "Drinks for month {month}",
+      pairSub: "Drinks that go with foods in season.",
+      pairWith: "{food} · pairs with {product}, in season now",
+      pairMore: "See all pairings",
     },
     ja: {
       greeting: "今日はどんな一杯に出会いましょうか？",
@@ -65,6 +73,10 @@ export const home = defineDict(
       flowerOfMonth: "今月の花",
       productOfSeason: "旬の特産品 · {area}",
       seasonEmpty: "今月ご紹介する季節の情報はまだありません。済州ローカル情報をご覧ください。",
+      pairTitle: "{month}月のおすすめのお酒",
+      pairSub: "旬の食材に合うお酒です。",
+      pairWith: "{food} · 旬の{product}によく合います",
+      pairMore: "おすすめの組み合わせをすべて見る",
     },
     zh: {
       greeting: "今天想遇见哪一口美味呢？",
@@ -86,6 +98,10 @@ export const home = defineDict(
       flowerOfMonth: "本月之花",
       productOfSeason: "当季特产 · {area}",
       seasonEmpty: "本月暂无可介绍的季节资料。去看看济州本地信息吧。",
+      pairTitle: "{month}月推荐的酒",
+      pairSub: "与当季食材相配的酒。",
+      pairWith: "{food} · 与当季的{product}很相配",
+      pairMore: "查看全部搭配",
     },
   },
 );

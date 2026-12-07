@@ -11,13 +11,15 @@ import { ThemeChips } from "@/components/ThemeChips";
 import { useCardFavorites } from "@/hooks/useCardFavorites";
 import { useFirstSpots } from "@/hooks/useSpots";
 import { useWeather } from "@/hooks/useWeather";
-import { useSeason } from "@/hooks/useLocal";
+import { useDrinks, useProducts, useSeason } from "@/hooks/useLocal";
 import { home } from "@/lib/i18n/home";
 import { useT } from "@/lib/i18n/useLang";
 import { buildQuery } from "@/lib/format";
 import { currentMonth } from "@/lib/local";
+import { bestPairs } from "@/lib/pairing";
 import { THEMES } from "@/lib/spots";
 import { WeatherBanner } from "@/components/WeatherBanner";
+import Link from "next/link";
 import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, Compass, MapPin, Sparkles } from "lucide-react";
 
 export default function HomePage() {
@@ -29,6 +31,10 @@ export default function HomePage() {
   const { data, error, loading, retry } = useFirstSpots(6);
   const weather = useWeather();
   const season = useSeason(month);
+  // 이달의 추천 술: 제철 특산품과 어울리는 술(최대 3개). 덤 정보라서 불러오는 중 · 오류 · 없음이면 이 부분만 숨깁니다.
+  const products = useProducts();
+  const drinks = useDrinks();
+  const pairs = bestPairs(products.data?.items ?? [], drinks.data?.items ?? [], month, 3);
   const recommended = data?.items ?? [];
   const recommendedRef = useRef<HTMLDivElement>(null);
 
@@ -174,6 +180,33 @@ export default function HomePage() {
           </p>
         )}
       </section>
+      {pairs.length > 0 && (
+        <section aria-labelledby="pairs-heading" className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="pairs-heading" className="text-xl font-extrabold">{t("pairTitle", { month })}</h2>
+              <p className="mt-1 text-sm text-muted">{t("pairSub")}</p>
+            </div>
+            <Link href={`/local${buildQuery({ month })}`} className="inline-flex items-center gap-1 text-sm font-semibold text-secondary hover:underline">
+              {t("pairMore")} <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {pairs.map((pair) => (
+              <li key={pair.drink.id}>
+                <Link
+                  href={`/local${buildQuery({ month })}#drink-${pair.drink.id}`}
+                  className="block h-full rounded-card border border-line bg-surface p-4 transition hover:border-primary/35 hover:shadow-md"
+                >
+                  <p className="text-xs font-semibold text-primary-dark">{pair.drink.kind}</p>
+                  <h3 className="mt-1 font-bold">{pair.drink.name}</h3>
+                  <p className="mt-1 text-sm text-muted">{t("pairWith", { food: pair.food, product: pair.product.name })}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <CardFavoritesNotice fav={cardFavorites} />
     </div>
   );
