@@ -1,6 +1,11 @@
 // 서버(api)를 부르는 곳은 이 파일 하나뿐입니다. 화면은 hooks/ 를 거쳐 여기 함수를 씁니다.
 // 주소와 응답 모양은 docs/api.md 와 같습니다.
 import type {
+  AdminItem,
+  AdminKind,
+  AdminList,
+  AdminMe,
+  AdminQuery,
   BreweryList,
   ChatRequest,
   ChatResponse,
@@ -59,6 +64,14 @@ async function getJson<T>(path: string, extraHeaders: Record<string, string> = {
 async function postJson<T>(path: string, body: unknown, extraHeaders: Record<string, string> = {}): Promise<T> {
   return requestJson<T>(path, {
     method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json", ...extraHeaders },
+    body: JSON.stringify(body),
+  });
+}
+
+async function putJson<T>(path: string, body: unknown, extraHeaders: Record<string, string> = {}): Promise<T> {
+  return requestJson<T>(path, {
+    method: "PUT",
     headers: { Accept: "application/json", "Content-Type": "application/json", ...extraHeaders },
     body: JSON.stringify(body),
   });
@@ -170,3 +183,28 @@ export async function deleteChatLog(accessToken: string, id: number): Promise<vo
     throw new ApiError(typeof body?.detail === "string" ? body.detail : `기록을 지우지 못했어요. (${res.status})`, res.status);
   }
 }
+
+// ---------- 관리자 (관리자 로그인 필요) ----------
+// 지우기는 없고 숨기기만 있습니다. 관리자가 아니면 서버가 403 으로 답합니다.
+const adminPath = (kind: AdminKind, id: string | number, tail = "") =>
+  `/admin/${kind}/${encodeURIComponent(String(id))}${tail}`;
+
+export const fetchAdminMe = (accessToken: string) => getJson<AdminMe>("/admin/me", bearer(accessToken));
+
+export const fetchAdminPage = (accessToken: string, kind: AdminKind, query: AdminQuery = {}) =>
+  getJson<AdminList>(`/admin/${kind}${buildQuery(query)}`, bearer(accessToken));
+
+export const createAdminItem = (accessToken: string, kind: AdminKind, body: unknown) =>
+  postJson<AdminItem>(`/admin/${kind}`, body, bearer(accessToken));
+
+export const updateAdminItem = (accessToken: string, kind: AdminKind, id: string | number, body: unknown) =>
+  putJson<AdminItem>(adminPath(kind, id), body, bearer(accessToken));
+
+export const setAdminHidden = (accessToken: string, kind: AdminKind, id: string | number, hidden: boolean) =>
+  putJson<AdminItem>(adminPath(kind, id, "/hidden"), { hidden }, bearer(accessToken));
+
+export const setSpotTheme = (accessToken: string, id: string | number, on: boolean) =>
+  putJson<AdminItem>(adminPath("spots", id, "/theme"), { on }, bearer(accessToken));
+
+export const setUserSuspension = (accessToken: string, id: string, suspended: boolean, reason = "") =>
+  putJson<AdminItem>(adminPath("users", id, "/suspension"), { suspended, reason }, bearer(accessToken));

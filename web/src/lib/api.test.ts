@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sample from "./sample-spots.json";
-import { addLocalFavorite, agreeConsent, deleteChatLog, saveChatLog, createPlan, fetchConsent, fetchAllSpots, fetchGift, fetchSpotPage, removeLocalFavorite, sendChatMessage, withdrawConsent } from "./api";
+import { fetchAdminMe, fetchAdminPage, setAdminHidden, setUserSuspension, addLocalFavorite, agreeConsent, deleteChatLog, saveChatLog, createPlan, fetchConsent, fetchAllSpots, fetchGift, fetchSpotPage, removeLocalFavorite, sendChatMessage, withdrawConsent } from "./api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -241,5 +241,33 @@ describe("저장한 상담 기록", () => {
 
     await expect(deleteChatLog("token", 9)).rejects.toThrow("저장한 대화를 찾을 수 없어요.");
     expect(String(request.mock.calls[1][0])).toContain("/me/chats/9");
+  });
+});
+
+describe("관리자", () => {
+  it("목록은 토큰과 조건을 담고, 숨기기는 PUT 으로 보낸다", async () => {
+    const request = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ items: [], total: 0, next_cursor: null }), { status: 200 })));
+    vi.stubGlobal("fetch", request);
+
+    await fetchAdminPage("tok", "breweries", { q: "양조", hidden: true, cursor: "c1", limit: 20 });
+    const [listUrl, listInit] = request.mock.calls[0] as unknown as [string, RequestInit];
+    expect(listUrl).toContain("/admin/breweries?");
+    expect(listUrl).toContain("hidden=true");
+    expect(listUrl).toContain("cursor=c1");
+    expect((listInit.headers as Record<string, string>).Authorization).toBe("Bearer tok");
+
+    await setAdminHidden("tok", "spots", 5, true);
+    const [hideUrl, hideInit] = request.mock.calls[1] as unknown as [string, RequestInit];
+    expect(hideUrl).toContain("/admin/spots/5/hidden");
+    expect(hideInit.method).toBe("PUT");
+    expect(JSON.parse(String(hideInit.body))).toEqual({ hidden: true });
+
+    await setUserSuspension("tok", "u 1", true, "스팸");
+    expect(String((request.mock.calls[2] as unknown as [string])[0])).toContain("/admin/users/u%201/suspension");
+  });
+
+  it("관리자가 아니면 서버 문구(403)를 그대로 던진다", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(JSON.stringify({ detail: "관리자만 사용할 수 있습니다." }), { status: 403 }))));
+    await expect(fetchAdminMe("tok")).rejects.toThrow("관리자만 사용할 수 있습니다.");
   });
 });

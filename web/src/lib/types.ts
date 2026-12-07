@@ -137,3 +137,11 @@ export type LocalFavoriteList = { items: LocalFavorite[] };
 // 저장한 상담 기록 (/me/chats, 로그인 · 동의 필요). "대화 저장"을 누를 때만 저장합니다.
 export type ChatLogSummary = { id: number; title: string; created_at: string };
 export type ChatLog = ChatLogSummary & { messages: ChatTurn[] };
+
+// ---------- 관리자 (docs/api.md "관리자 주소") ----------
+export type AdminKind = "breweries" | "drinks" | "products" | "spots" | "users";
+export type AdminMe = { id: string; email: string; admin: true };
+/** 종류마다 칸이 달라 느슨하게 둡니다. 어떤 칸을 보여 줄지는 lib/admin.ts 가 정합니다. */
+export type AdminItem = { id: string | number; hidden?: boolean; suspended?: boolean; [key: string]: unknown };
+export type AdminList = { items: AdminItem[]; total: number; next_cursor: string | null };
+export type AdminQuery = { q?: string; hidden?: boolean; suspended?: boolean; cursor?: string | null; limit?: number };

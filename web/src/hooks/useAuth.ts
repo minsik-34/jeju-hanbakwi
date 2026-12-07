@@ -28,12 +28,12 @@ export function useAuth() {
     return () => subscription.unsubscribe();
   }, [client]);
 
-  async function signInWithGoogle() {
+  async function signInWithGoogle(path = "/chat") {
     if (!client) return;
     setError(null);
     const { error: signInError } = await client.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/chat` },
+      options: { redirectTo: `${window.location.origin}${path}` },
     });
     if (signInError) setError(formatGoogleSignInError(signInError.message, lang));
   }
