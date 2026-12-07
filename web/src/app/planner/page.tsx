@@ -1,11 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { CalendarDays, Clock3, Sparkles } from "lucide-react";
 import { ErrorState, Loading } from "@/components/States";
 import { card, chip } from "@/components/ui";
+import { useAuth } from "@/hooks/useAuth";
 import { usePlanner } from "@/hooks/usePlanner";
+import { useSpotFavorites } from "@/hooks/useSpotFavorites";
 import { itineraryHref } from "@/lib/format";
 import { planner } from "@/lib/i18n/planner";
 import { useT } from "@/lib/i18n/useLang";
@@ -28,7 +31,16 @@ const EXAMPLES = ["ex1", "ex2", "ex3"] as const;
 // 일정 시간대 값("오전" 등)은 서버 데이터라 그대로 두고, 보이는 글만 번역합니다.
 const TIME_KEYS = { 오전: "timeMorning", 점심: "timeLunch", 오후: "timeAfternoon", 저녁: "timeEvening" } as const;
 
+// useSearchParams 는 Suspense 안에서 써야 빌드(미리 그리기)가 됩니다.
 export default function PlannerPage() {
+  return (
+    <Suspense>
+      <PlannerForm />
+    </Suspense>
+  );
+}
+
+function PlannerForm() {
   const t = useT(planner);
   const [message, setMessage] = useState("");
   const [days, setDays] = useState<PlanRequest["days"]>(2);
@@ -36,6 +48,11 @@ export default function PlannerPage() {
   const [startDate, setStartDate] = useState("");
   const [include, setInclude] = useState<PlanInclude[]>([]);
   const { result, error, loading, submit } = usePlanner();
+  // "찜한 곳으로 일정 짜기": /favorites 의 버튼이 ?favorites=1 로 넘어옵니다. 로그인했을 때만 켤 수 있습니다.
+  const auth = useAuth();
+  const favorites = useSpotFavorites(auth.session?.access_token ?? null);
+  const [onlyFavorites, setOnlyFavorites] = useState(useSearchParams().get("favorites") === "1");
+  const useFavorites = onlyFavorites && favorites.spots.length > 0;
 
   function makePlan(event?: FormEvent) {
     event?.preventDefault();
@@ -43,6 +60,7 @@ export default function PlannerPage() {
     if (companions) request.companions = companions;
     if (startDate) request.start_date = startDate;
     if (include.length) request.include = include;
+    if (useFavorites) request.spot_ids = favorites.spots.slice(0, 30).map((spot) => spot.id);
     void submit(request);
   }
 
@@ -131,6 +149,27 @@ export default function PlannerPage() {
           )}
         </div>
 
+        {auth.ready && auth.configured && (
+          <div className="space-y-2">
+            {auth.session ? (
+              favorites.loading ? null : favorites.spots.length > 0 ? (
+                <button
+                  type="button"
+                  aria-pressed={onlyFavorites}
+                  className={chip(onlyFavorites)}
+                  onClick={() => setOnlyFavorites(!onlyFavorites)}
+                >
+                  {t("onlyFav", { n: favorites.spots.length })}
+                </button>
+              ) : (
+                onlyFavorites && <p className="text-sm text-muted">{t("onlyFavEmpty")}</p>
+              )
+            ) : (
+              onlyFavorites && <p className="text-sm text-muted">{t("onlyFavLogin")}</p>
+            )}
+          </div>
+        )}
+
         <label className="block space-y-2">
           <span className="flex items-center gap-2 font-bold">
             <CalendarDays size={17} aria-hidden="true" />
@@ -146,7 +185,7 @@ export default function PlannerPage() {
 
         <button
           type="submit"
-          disabled={loading || !message.trim()}
+          disabled={loading || !message.trim() || (onlyFavorites && favorites.loading)}
           className="flex w-full items-center justify-center gap-2 rounded-pill bg-primary px-5 py-3 font-bold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Sparkles size={18} aria-hidden="true" />

@@ -44,6 +44,7 @@ export type PlanRequest = {
   companions?: string;
   start_date?: string;
   include?: PlanInclude[]; // 술 · 특산품을 일정에 넣기
+  spot_ids?: number[]; // 이 관광지들 안에서만 짜기(찜한 곳으로 일정 짜기)
 };
 
 // brewery = 양조장 들르기, season = 제철 특산품 맛보기(시장)

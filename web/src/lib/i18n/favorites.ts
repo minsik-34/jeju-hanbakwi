@@ -14,6 +14,7 @@ export const favorites = defineDict(
     emptyHint: "마음에 드는 관광지에서 ♡ 를 눌러 보세요.",
     failed: "찜을 바꾸지 못했어요. 잠시 뒤에 다시 시도해 주세요.",
     count: "{n}곳",
+    planWithFavorites: "찜한 곳으로 일정 짜기",
   },
   {
     en: {
@@ -28,6 +29,7 @@ export const favorites = defineDict(
       emptyHint: "Tap ♡ on a place you like.",
       failed: "Could not change your favorites. Please try again soon.",
       count: "{n} places",
+      planWithFavorites: "Plan a trip with my favorites",
     },
     ja: {
       nav: "お気に入り",
@@ -41,6 +43,7 @@ export const favorites = defineDict(
       emptyHint: "気に入った観光地で ♡ を押してください。",
       failed: "お気に入りを変更できませんでした。しばらくしてからもう一度お試しください。",
       count: "{n}件",
+      planWithFavorites: "お気に入りで日程を作る",
     },
     zh: {
       nav: "我的收藏",
@@ -54,6 +57,7 @@ export const favorites = defineDict(
       emptyHint: "在喜欢的景点点击 ♡ 即可收藏。",
       failed: "无法更改收藏，请稍后再试。",
       count: "{n}处",
+      planWithFavorites: "用收藏的景点安排行程",
     },
   },
 );

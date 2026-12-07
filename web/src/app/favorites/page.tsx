@@ -1,6 +1,7 @@
 "use client";
 
 // 찜한 관광지 모아 보기. 로그인해야 볼 수 있습니다.
+import Link from "next/link";
 import { SpotCard } from "@/components/SpotCard";
 import { Empty, ErrorState, Loading } from "@/components/States";
 import { useAuth } from "@/hooks/useAuth";
@@ -39,11 +40,19 @@ export default function FavoritesPage() {
       ) : fav.spots.length === 0 ? (
         <Empty title={t("empty")} hint={t("emptyHint")} />
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {fav.spots.map((spot) => (
-            <SpotCard key={spot.id} spot={spot} />
-          ))}
-        </div>
+        <>
+          <Link
+            href="/planner?favorites=1"
+            className="inline-flex items-center gap-2 rounded-pill bg-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-dark"
+          >
+            {t("planWithFavorites")}
+          </Link>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {fav.spots.map((spot) => (
+              <SpotCard key={spot.id} spot={spot} />
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
