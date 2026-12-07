@@ -38,3 +38,23 @@ def test_status_survives_a_broken_database(client):
     assert response.status_code == 200  # 고장 났을 때 보려고 만든 주소라, 스스로는 죽지 않아야 합니다
     assert response.json()["database"] == "error"
     assert response.json()["spots"] is None
+
+
+def test_api_docs_are_hidden_on_vercel_by_default(monkeypatch):
+    # 운영(Vercel)에서는 주소 문서를 숨기고, 로컬에서는 보이며, SHOW_API_DOCS 로 바꿀 수 있습니다.
+    import importlib
+
+    import config
+
+    try:
+        monkeypatch.setenv("VERCEL", "1")
+        monkeypatch.delenv("SHOW_API_DOCS", raising=False)
+        assert importlib.reload(config).settings.show_api_docs is False
+        monkeypatch.setenv("SHOW_API_DOCS", "1")
+        assert importlib.reload(config).settings.show_api_docs is True
+        monkeypatch.delenv("VERCEL")
+        monkeypatch.delenv("SHOW_API_DOCS")
+        assert importlib.reload(config).settings.show_api_docs is True
+    finally:
+        monkeypatch.undo()
+        importlib.reload(config)

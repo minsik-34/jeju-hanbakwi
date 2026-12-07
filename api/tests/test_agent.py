@@ -118,3 +118,28 @@ def test_agent_plan_with_unknown_spot_ids_is_404_and_too_many_is_422(client, mon
     monkeypatch.setattr(settings, "gemini_api_key", "")
     assert client.post("/agent/plan", json={"message": "제주", "spot_ids": [9999]}).status_code == 404
     assert client.post("/agent/plan", json={"message": "제주", "spot_ids": list(range(1, 32))}).status_code == 422
+
+
+def test_agent_plan_is_limited_per_ip(client, monkeypatch):
+    # 1분에 5번까지 받고 6번째는 429. 다른 IP 는 따로 셉니다.
+    ip_a = {"x-forwarded-for": "203.0.113.1"}
+    for _ in range(5):
+        assert client.post("/agent/plan", json={"message": "제주"}, headers=ip_a).status_code == 200
+    blocked = client.post("/agent/plan", json={"message": "제주"}, headers=ip_a)
+    assert blocked.status_code == 429
+    assert "너무 많아요" in blocked.json()["detail"]
+    assert client.post("/agent/plan", json={"message": "제주"}, headers={"x-forwarded-for": "203.0.113.2"}).status_code == 200
+
+
+def test_sliding_window_limiter_forgets_old_requests():
+    from services.rate_limit import SlidingWindowLimiter, client_ip
+
+    now = [0.0]
+    limiter = SlidingWindowLimiter(2, 60, clock=lambda: now[0])
+    assert limiter.allow("a") and limiter.allow("a")
+    assert not limiter.allow("a")
+    now[0] = 60.0
+    assert limiter.allow("a")
+    assert client_ip({"x-forwarded-for": "198.51.100.7, 10.0.0.1"}, "127.0.0.1") == "198.51.100.7"
+    assert client_ip({}, "127.0.0.1") == "127.0.0.1"
+    assert client_ip({}, None) == "unknown"

@@ -34,5 +34,9 @@ class Settings:
     # 관리자 이메일(쉼표로 구분). 비밀은 아니지만 개인정보이므로 .env 에서만 읽습니다.
     admin_emails = {e.strip().lower() for e in _env("ADMIN_EMAILS").split(",") if e.strip()}
 
+    # 주소를 눌러 보는 문서(/docs · /redoc · /openapi.json). 운영(Vercel)에서는 기본으로 숨겨
+    # 공격자에게 주소 지도를 주지 않습니다. 운영에서 잠깐 보려면 SHOW_API_DOCS=1.
+    show_api_docs = _env("SHOW_API_DOCS", "0" if _env("VERCEL") else "1") == "1"
+
 
 settings = Settings()

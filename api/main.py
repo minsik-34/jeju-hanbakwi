@@ -1,7 +1,7 @@
 """서버의 시작점. 앱을 만들고, 주소 묶음(라우터)을 끼웁니다.
 
 실행:  uvicorn main:app --reload        (api 폴더에서)
-확인:  http://localhost:8000/docs       (주소를 직접 눌러 볼 수 있는 화면)
+확인:  http://localhost:8000/docs       (주소를 직접 눌러 볼 수 있는 화면 · 운영에서는 숨김)
 
 구조 (자세한 설명은 docs/architecture.md)
   routers/   주소 — 요청을 받아 넘기고 결과를 돌려주기만 합니다
@@ -18,7 +18,15 @@ from pathlib import Path
 from config import settings
 from routers import admin, agent, local, me, spots, system, weather
 
-app = FastAPI(title="제주 한 모금 API", version="1.1.0")
+# 운영에서는 주소 문서를 끕니다(config.py 의 show_api_docs 설명 참고).
+_docs = settings.show_api_docs
+app = FastAPI(
+    title="제주 한 모금 API",
+    version="1.1.0",
+    docs_url="/docs" if _docs else None,
+    redoc_url="/redoc" if _docs else None,
+    openapi_url="/openapi.json" if _docs else None,
+)
 app.mount("/photos", StaticFiles(directory=Path(__file__).parent / "static" / "photos"), name="photos")
 
 # 다른 주소의 화면(웹·앱)이 이 서버를 부를 수 있게 허락합니다.

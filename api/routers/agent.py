@@ -10,12 +10,15 @@ from services.chat import GeminiChatError, reply_to_chat
 from services.consent import has_current_consent
 from services.photos import with_photo_addresses
 from services.planner import NoSpotsToPlan, plan_trip
+from services.rate_limit import allow_plan_request, client_ip
 
 router = APIRouter(tags=["일정"])
 
 
 @router.post("/agent/plan", response_model=PlanResponse)
 def create_plan(body: PlanRequest, request: Request, repo=Depends(get_repo)):
+    if not allow_plan_request(client_ip(request.headers, request.client.host if request.client else None)):
+        raise HTTPException(status_code=429, detail="AI 일정 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.")
     try:
         result = plan_trip(body, repo, settings.gemini_api_key)
     except NoSpotsToPlan:
