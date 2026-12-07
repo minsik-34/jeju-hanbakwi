@@ -71,6 +71,7 @@ class FakeRepo:
         self.chat_minute_limit = 10
         self.consents = {}  # user_id → {version, agreed_at}
         self.chat_logs = []  # {id, user_id, title, messages, created_at}
+        self.trips = []  # {id, user_id, title, itinerary, created_at}
         self.reviews = []  # {id, spot_id, user_id, rating, body, hidden, created_at}
         self.reviews_ready = True  # False 면 010_reviews.sql 을 실행하기 전 상태를 흉내
         self.favorite_spots = []  # {user_id, spot_id} — 뒤가 최근
@@ -155,6 +156,23 @@ class FakeRepo:
 
     def delete_consent(self, user_id):
         self.consents.pop(user_id, None)
+
+    def list_trips(self, user_id):
+        return [{k: r[k] for k in ("id", "title", "itinerary", "created_at")} for r in reversed(self.trips) if r["user_id"] == user_id]
+
+    def count_trips(self, user_id):
+        return sum(1 for r in self.trips if r["user_id"] == user_id)
+
+    def add_trip(self, user_id, title, itinerary):
+        row = {"id": len(self.trips) + 1, "user_id": user_id, "title": title, "itinerary": itinerary,
+               "created_at": f"2026-12-07T0{len(self.trips) % 10}:00:00+00:00"}
+        self.trips.append(row)
+        return {k: row[k] for k in ("id", "title", "itinerary", "created_at")}
+
+    def delete_trip(self, user_id, trip_id):
+        before = len(self.trips)
+        self.trips = [r for r in self.trips if not (r["user_id"] == user_id and r["id"] == trip_id)]
+        return len(self.trips) < before
 
     def list_chat_logs(self, user_id):
         rows = [r for r in reversed(self.chat_logs) if r["user_id"] == user_id]

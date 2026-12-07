@@ -20,7 +20,9 @@ from schemas import (
     MyReview,
     ReviewInput,
     SavedChatRequest,
+    SaveTripRequest,
     Spot,
+    Trip,
 )
 from services.chat_logs import ChatLogNotFound, ConsentRequired, TooManyLogs, delete_log, get_log, list_logs, save_log
 from services.consent import ConsentVersionMismatch, consent_status, record_consent, withdraw_consent
@@ -28,6 +30,7 @@ from services.photos import with_photo_address
 from services.spot_favorites import FavoriteSpotNotFound, add_favorite_spot, list_favorite_spots, remove_favorite_spot
 from services.local_favorites import LocalItemNotFound, add_favorite, list_favorites, remove_favorite
 
+from services.trips import EmptyTrip, TooManyTrips, TripNotFound, delete_trip, list_trips, save_trip
 from services.reviews import ReviewNotFound, SpotNotFound, my_review, remove_review, write_review
 
 router = APIRouter(tags=["내 정보"])
@@ -136,6 +139,31 @@ def remove_my_review(spot_id: int, user: AuthenticatedUser = Depends(get_current
         remove_review(repo, str(user.id), spot_id)
     except ReviewsSetupMissing:
         raise HTTPException(status_code=503, detail=REVIEWS_SETUP_MESSAGE) from None
+    return Response(status_code=204)
+
+
+# ---------- 저장한 일정 ----------
+@router.get("/me/trips", response_model=list[Trip])
+def my_trips(user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
+    return list_trips(repo, str(user.id))
+
+
+@router.post("/me/trips", status_code=201, response_model=Trip)
+def save_my_trip(body: SaveTripRequest, user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
+    try:
+        return save_trip(repo, str(user.id), body)
+    except TooManyTrips:
+        raise HTTPException(status_code=409, detail="일정은 50개까지 저장할 수 있어요. 지난 일정을 지운 뒤 저장해 주세요.") from None
+    except EmptyTrip:
+        raise HTTPException(status_code=422, detail="저장할 수 있는 장소가 없어요.") from None
+
+
+@router.delete("/me/trips/{trip_id}", status_code=204)
+def remove_my_trip(trip_id: int, user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
+    try:
+        delete_trip(repo, str(user.id), trip_id)
+    except TripNotFound:
+        raise HTTPException(status_code=404, detail="저장한 일정을 찾을 수 없어요.") from None
     return Response(status_code=204)
 
 

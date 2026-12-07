@@ -317,6 +317,32 @@ class SupabaseRepo:
                 raise ReviewsSetupMissing from error
             raise
 
+    # ---------- 저장한 일정 ----------
+    # trips 도 항상 user_id 조건을 붙입니다(서버는 비밀 키로 RLS 를 건너뜀). 남의 id 를 넣어도 내 것만.
+    def list_trips(self, user_id: str):
+        result = (
+            self.db.table("trips")
+            .select("id, title, itinerary, created_at")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return result.data
+
+    def count_trips(self, user_id: str) -> int:
+        result = self.db.table("trips").select("id", count="exact").eq("user_id", user_id).limit(1).execute()
+        return result.count or 0
+
+    def add_trip(self, user_id: str, title: str, itinerary: list[dict]):
+        row = {"user_id": user_id, "title": title, "itinerary": itinerary}
+        saved = self.db.table("trips").insert(row).execute().data[0]
+        return {k: saved[k] for k in ("id", "title", "itinerary", "created_at")}
+
+    def delete_trip(self, user_id: str, trip_id: int) -> bool:
+        """지운 줄이 있으면 True (없거나 남의 것이면 False)."""
+        result = self.db.table("trips").delete().eq("user_id", user_id).eq("id", trip_id).execute()
+        return bool(result.data)
+
     # ---------- 저장한 상담 기록 ----------
     # chat_logs 도 항상 user_id 조건을 붙입니다. 남의 id 를 넣어도 내 것만 찾습니다.
     def list_chat_logs(self, user_id: str):

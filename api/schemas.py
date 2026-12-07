@@ -106,6 +106,33 @@ class PlanResponse(BaseModel):
     sources: list[Spot]
 
 
+class SaveTripRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=40)
+    itinerary: list[ItineraryDay] = Field(min_length=1, max_length=3)
+
+    @field_validator("title")
+    @classmethod
+    def title_not_blank(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if not value:
+            raise ValueError("제목을 적어 주세요.")
+        return value
+
+    @field_validator("itinerary")
+    @classmethod
+    def items_per_day(cls, value: list[ItineraryDay]) -> list[ItineraryDay]:
+        if any(not 1 <= len(day.items) <= 8 for day in value):
+            raise ValueError("하루 항목은 1~8개여야 합니다.")
+        return value
+
+
+class Trip(BaseModel):
+    id: int
+    title: str
+    itinerary: list[ItineraryDay]
+    created_at: dt.datetime
+
+
 class ChatMessage(BaseModel):
     role: Literal["user", "assistant"]
     content: str = Field(min_length=1, max_length=500)
