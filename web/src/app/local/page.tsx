@@ -5,7 +5,6 @@
 // 고른 달과 술은 주소(?month=&drink=)에 둡니다. → 새로고침 · 공유해도 같은 화면
 import { Suspense, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import { Gift, Heart, Info, MapPin } from "lucide-react";
 import { BreweryMapView } from "@/components/BreweryMapView";
 import { SeasonCalendar } from "@/components/SeasonCalendar";
@@ -118,13 +117,22 @@ function Local() {
         </p>
       )}
 
+      {/* 하트를 누른 자리에서 멀리 있는 안내는 눈에 띄지 않으므로, 화면 아래에 떠 있는 안내로 보여 줍니다. */}
       {askLogin && !auth.session && (
-        <p role="status" className="rounded-card border border-primary-line bg-primary-soft p-3 text-sm">
-          {t("loginNeeded")}{" "}
-          <Link href="/chat" className="font-semibold text-primary underline">
-            {t("goLogin")}
-          </Link>
-        </p>
+        <div
+          role="status"
+          className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-card border border-primary bg-surface p-4 text-sm shadow-lg"
+        >
+          <span>{t("loginNeeded")}</span>
+          <span className="flex shrink-0 items-center gap-3">
+            <button type="button" className="font-semibold text-primary underline" onClick={() => void auth.signInWithGoogle("/local")}>
+              {t("goLogin")}
+            </button>
+            <button type="button" aria-label="닫기" className="text-muted" onClick={() => setAskLogin(false)}>
+              ✕
+            </button>
+          </span>
+        </div>
       )}
       {favorites.error && <p role="alert" className="text-sm text-primary">{favorites.error}</p>}
       {auth.session && favorites.count > 0 && <p className="text-sm text-muted">{t("favCount", { n: favorites.count })}</p>}
