@@ -4,10 +4,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { Compass, Globe, Home, LogIn, LogOut, MapPin, MessageCircle, Sparkles, Wine, type LucideIcon } from "lucide-react";
+import {
+  Compass,
+  Globe,
+  Heart,
+  Home,
+  LogIn,
+  LogOut,
+  MapPin,
+  MessageCircle,
+  Sparkles,
+  Wine,
+  type LucideIcon,
+} from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { BRAND, NAV_ITEMS } from "@/lib/brand";
 import { common } from "@/lib/i18n/common";
+import { favorites } from "@/lib/i18n/favorites";
 import { isLang, LANGS } from "@/lib/i18n/core";
 import { setLang, useLang, useT } from "@/lib/i18n/useLang";
 
@@ -30,7 +43,9 @@ const NAV_KEYS = {
 
 // 지금 주소가 메뉴의 href 에 해당하는지("/" 는 정확히 같을 때만)
 function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
+  return href === "/"
+    ? pathname === "/"
+    : pathname === href || pathname.startsWith(href + "/");
 }
 
 // 언어 고르기. 고른 언어는 브라우저에 기억됩니다.
@@ -60,19 +75,34 @@ function LanguageSelect() {
 function AuthButton() {
   const auth = useAuth();
   const t = useT(common);
+  const tf = useT(favorites);
   const pathname = usePathname();
   if (!auth.ready || !auth.configured) return null;
   const signedIn = auth.session !== null;
   const Icon = signedIn ? LogOut : LogIn;
   return (
-    <button
-      type="button"
-      onClick={() => void (signedIn ? auth.signOut() : auth.signInWithGoogle(pathname))}
-      className="flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-sand"
-    >
-      <Icon size={16} aria-hidden="true" />
-      {signedIn ? t("logout") : t("login")}
-    </button>
+    <>
+      {signedIn && (
+        <Link
+          href="/favorites"
+          aria-label={tf("nav")}
+          className="flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-sand"
+        >
+          <Heart size={16} aria-hidden="true" />
+          <span className="hidden sm:inline">{tf("nav")}</span>
+        </Link>
+      )}
+      <button
+        type="button"
+        onClick={() =>
+          void (signedIn ? auth.signOut() : auth.signInWithGoogle(pathname))
+        }
+        className="flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-sand"
+      >
+        <Icon size={16} aria-hidden="true" />
+        {signedIn ? t("logout") : t("login")}
+      </button>
+    </>
   );
 }
 
@@ -90,7 +120,10 @@ export function Header() {
     <>
       <header className="sticky top-0 z-40 border-b border-line/80 bg-surface/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink">
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink"
+          >
             <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-white shadow-sm">
               <MapPin size={19} aria-hidden="true" />
             </span>
@@ -106,7 +139,9 @@ export function Header() {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={`rounded-pill px-4 py-2 text-sm font-semibold transition-colors ${
-                    active ? "bg-primary-soft text-primary-dark ring-1 ring-primary-line" : "text-ink hover:bg-sand"
+                    active
+                      ? "bg-primary-soft text-primary-dark ring-1 ring-primary-line"
+                      : "text-ink hover:bg-sand"
                   }`}
                 >
                   {t(NAV_KEYS[item.href])}

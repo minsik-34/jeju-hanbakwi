@@ -254,3 +254,20 @@ export async function deleteReview(accessToken: string, spotId: number | string)
   }
   if (!res.ok) throw new ApiError(`후기를 지우지 못했어요. (${res.status})`, res.status);
 }
+
+// ---------- 관광지 찜 (로그인 필요) ----------
+export const fetchSpotFavorites = (accessToken: string) => getJson<Spot[]>("/me/favorites", bearer(accessToken));
+
+export const addSpotFavorite = (accessToken: string, spotId: number) =>
+  postJson<{ spot_id: number }>("/me/favorites", { spot_id: spotId }, bearer(accessToken));
+
+/** 찜 빼기도 본문 없는 204 라서 json 을 읽지 않습니다. */
+export async function removeSpotFavorite(accessToken: string, spotId: number): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/me/favorites/${spotId}`, { method: "DELETE", headers: bearer(accessToken) });
+  } catch {
+    throw new ApiError("서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.", 0);
+  }
+  if (!res.ok) throw new ApiError(`찜을 빼지 못했어요. (${res.status})`, res.status);
+}

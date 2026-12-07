@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { MapPin } from "lucide-react";
+import { FavoriteSpotButton } from "@/components/FavoriteSpotButton";
 import { Reviews } from "@/components/Reviews";
 import { SpotImage } from "@/components/SpotImage";
 import { IndoorBadge } from "@/components/SpotCard";
@@ -39,7 +40,10 @@ export default function SpotDetailPage() {
       </div>
 
       <div className="space-y-2">
-        <h1 className="text-3xl font-extrabold">{spot.title}</h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-3xl font-extrabold">{spot.title}</h1>
+          <FavoriteSpotButton spotId={spot.id} title={spot.title} />
+        </div>
         <p className="text-lg text-muted">{spot.one_liner}</p>
       </div>
 
