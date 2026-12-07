@@ -65,3 +65,22 @@
 | `S065.jpg` | 성산일출축제 | Sukkim1996 | CC BY-SA 4.0 | [보기](https://commons.wikimedia.org/wiki/File:Sunrise_with_Seongsan_Ilchulbong.jpg) |
 | `S066.jpg` | 서귀포유채꽃축제 | Joycekim77 | CC BY-SA 3.0 | [보기](https://commons.wikimedia.org/wiki/File:Canola_Flowers_Jeju_Island-_%EC%A0%9C%EC%A3%BC%EB%8F%84_%EC%9C%A0%EC%B1%84%EA%BD%83.jpg) |
 | `S067.jpg` | 제주레일바이크 | ProjectManhattan | CC BY-SA 3.0 | [보기](https://commons.wikimedia.org/wiki/File:Jeju_Rail_Bike.jpg) |
+
+
+## 특산품 사진 (술 · 특산품 화면)
+
+특산품 30가지의 사진은 파일로 담지 않고 위키미디어 공용 주소를 그대로 불러옵니다(`local_products.image_url`). 모두 퍼블릭 도메인 또는 CC0 로 확인한 것만 쓰고, 화면 카드 아래에 출처를 보여 줍니다. 같은 종류의 예시 사진이라 그 지역에서 찍은 것이 아닐 수 있습니다.
+2026-12-07 에 더한 10장(나머지 20장의 출처는 `supabase/seed_local_topic.sql` 에 있습니다):
+
+| 특산품 | 저작자 | 라이선스 | 설명 | 원본 |
+|---|---|---|---|---|
+| 레드향 | Kingfantastic (위키보야지) | 퍼블릭 도메인 | 서귀포의 귤나무(레드향이 아니라 귤류 예시) | [보기](https://commons.wikimedia.org/wiki/File:Tangerine_tree.jpg) |
+| 금귤 | Apinanaivot | CC0 | 슈퍼마켓의 금귤 | [보기](https://commons.wikimedia.org/wiki/File:Kumquats_in_a_pile.jpg) |
+| 진피 | Fumikas Sagisavas | CC0 | 말린 귤껍질 | [보기](https://commons.wikimedia.org/wiki/File:Associated_tangerine_peel.jpg) |
+| 제주 브로콜리 | Scott Bauer, USDA ARS | 퍼블릭 도메인 | 브로콜리 밭(예시) | [보기](https://commons.wikimedia.org/wiki/File:Broccoli_crop.jpg) |
+| 차조 | Mark Nesbitt (추정) | 퍼블릭 도메인 | 조(Setaria italica) 이삭 | [보기](https://commons.wikimedia.org/wiki/File:Foxtailmillet.jpg) |
+| 가파도 청보리 | raul.dupagne | 퍼블릭 도메인 | 보리 이삭(예시) | [보기](https://commons.wikimedia.org/wiki/File:Escourgeon-Hordeum_vulgare_subsp._vulgare.jpg) |
+| 모자반(몸) | Dawson Turner · W.J.H. | 퍼블릭 도메인 | 1808년 삽화, 같은 종(Sargassum fulvellum) | [보기](https://commons.wikimedia.org/wiki/File:Sargassum_fulvellum_as_Fucus_fulvellus_in_Turner_1808.jpg) |
+| 톳 | Sgt. Rebekka Heite | 퍼블릭 도메인 | 오키나와에서 톳을 거두는 모습(제주 아님) | [보기](https://commons.wikimedia.org/wiki/File:Hijiki_harvested_on_Camp_Courtney_120220-M-NB885-225.jpg) |
+| 성게 | fotokoci | CC0 | 종 미확인 성게(예시) | [보기](https://commons.wikimedia.org/wiki/File:Unidentified_sea_urchin_%2816952838097%29.jpg) |
+| 고등어 | Ruff tuff cream puff | CC0 | 같은 종(Scomber japonicus)의 미국 사진 | [보기](https://commons.wikimedia.org/wiki/File:Scomber_japonicus_haul.jpg) |

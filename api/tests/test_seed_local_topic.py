@@ -39,6 +39,17 @@ def test_every_brewery_drink_is_a_known_drink():
         assert drinks and set(drinks) <= names, row[:40]
 
 
+def test_every_product_has_photo_with_credit_and_source():
+    """사진은 주소 · 출처 글 · 원본 쪽 주소가 한 벌이고, 퍼블릭 도메인 · CC0 로 확인한 Wikimedia Commons 것만 씁니다."""
+    pattern = re.compile(
+        r"'(https://(?:upload|thumb)\.wikimedia\.org/[^']+)', "
+        r"'Wikimedia Commons · (CC0|퍼블릭 도메인)', "
+        r"'(https://commons\.wikimedia\.org/wiki/File:[^']+)'\)"
+    )
+    rows = _rows("local_products")
+    assert all(pattern.search(row) for row in rows), [row[:30] for row in rows if not pattern.search(row)]
+
+
 def test_product_months_are_real_months():
     for row in _rows("local_products"):
         months = [int(m) for m in re.search(r"array\[([\d,]+)\]::int\[\]", row).group(1).split(",")]
