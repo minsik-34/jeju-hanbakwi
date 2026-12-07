@@ -19,3 +19,8 @@ create table if not exists auth.users (
 insert into auth.users (id, email)
 values ('00000000-0000-0000-0000-000000000001', 'local-tester@example.com')
 on conflict do nothing;
+
+-- 관리자 사용자 정지를 확인하려는 두 번째 가짜 사용자(dev/nginx.conf 의 사용자 목록 흉내와 같은 ID)
+insert into auth.users (id, email)
+values ('00000000-0000-0000-0000-000000000002', 'other@example.com')
+on conflict do nothing;
