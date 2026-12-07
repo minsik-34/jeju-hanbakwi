@@ -186,6 +186,19 @@ class ApiClient {
 
   // ---- 술 · 특산품 찜 (로그인 필요) ----
 
+  // ---- 관광지 찜 (로그인 필요) ----
+  Future<List<Spot>> getSpotFavorites(String accessToken) async {
+    final json = await _get('/me/favorites', headers: _bearer(accessToken)) as List;
+    return json.map((e) => Spot.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<void> addSpotFavorite(String accessToken, int spotId) async {
+    await _postJson('/me/favorites', {'spot_id': spotId}, headers: _bearer(accessToken));
+  }
+
+  Future<void> removeSpotFavorite(String accessToken, int spotId) =>
+      _delete('/me/favorites/$spotId', headers: _bearer(accessToken));
+
   Future<List<LocalFavorite>> getLocalFavorites(String accessToken) async {
     final json = await _get('/me/local-favorites', headers: _bearer(accessToken)) as Map<String, dynamic>;
     return (json['items'] as List).map((e) => LocalFavorite.fromJson(e as Map<String, dynamic>)).toList();

@@ -6,6 +6,7 @@ import '../i18n/i18n.dart';
 import '../theme.dart';
 import '../widgets/language_menu.dart';
 import 'explore_screen.dart';
+import 'favorite_spots_screen.dart';
 import 'home_screen.dart';
 import 'chat_screen.dart';
 import 'local_screen.dart';
@@ -85,7 +86,13 @@ class HomeShell extends StatelessWidget {
                             alignment: Alignment.bottomCenter,
                             child: Padding(
                               padding: const EdgeInsets.only(bottom: 16),
-                              child: LanguageMenu(controller: language),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const _FavoriteSpotsButton(),
+                                  LanguageMenu(controller: language),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -113,7 +120,15 @@ class HomeShell extends StatelessWidget {
                 Positioned(
                   top: 0,
                   right: 8,
-                  child: SafeArea(child: LanguageMenu(controller: language)),
+                  child: SafeArea(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const _FavoriteSpotsButton(),
+                        LanguageMenu(controller: language),
+                      ],
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -139,6 +154,21 @@ class HomeShell extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// 찜한 관광지 화면 열기. 로그인 설정이 없는 환경에서는 숨깁니다.
+class _FavoriteSpotsButton extends StatelessWidget {
+  const _FavoriteSpotsButton();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AppScope.of(context).auth.configured) return const SizedBox.shrink();
+    return IconButton(
+      tooltip: context.t('spotFav.nav'),
+      icon: const Icon(Icons.favorite_border, color: AppColors.primary),
+      onPressed: () => FavoriteSpotsScreen.open(context),
     );
   }
 }

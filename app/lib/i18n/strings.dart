@@ -3,6 +3,7 @@ import 'strings_common.dart';
 import 'strings_explore.dart';
 import 'strings_home.dart';
 import 'strings_local.dart';
+import 'strings_favorites.dart';
 import 'strings_reviews.dart';
 
 /// 모든 문구. 줄 하나는 [한국어, English, 日本語, 中文] 순서입니다.
@@ -13,6 +14,7 @@ final Map<String, List<String>> kStrings = _merge([
   kExploreStrings,
   kLocalStrings,
   kReviewsStrings,
+  kSpotFavoritesStrings,
   kChatStrings,
 ]);
 

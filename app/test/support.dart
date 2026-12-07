@@ -347,6 +347,28 @@ class FakeApi extends ApiClient {
     chatLogs.removeWhere((log) => log.id == id);
   }
 
+  // ---- 관광지 찜: 로그인한 한 사람의 찜 번호 ----
+  final Set<int> spotFavorites = {};
+  bool failSpotFavorites = false;
+
+  @override
+  Future<List<Spot>> getSpotFavorites(String accessToken) async {
+    if (failSpotFavorites) throw offline;
+    return [for (final id in spotFavorites) (await getSpot(id))!];
+  }
+
+  @override
+  Future<void> addSpotFavorite(String accessToken, int spotId) async {
+    if (failSpotFavorites) throw offline;
+    spotFavorites.add(spotId);
+  }
+
+  @override
+  Future<void> removeSpotFavorite(String accessToken, int spotId) async {
+    if (failSpotFavorites) throw offline;
+    spotFavorites.remove(spotId);
+  }
+
   @override
   Future<List<LocalFavorite>> getLocalFavorites(String accessToken) async {
     lastFavoriteToken = accessToken;

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../auth/chat_auth.dart';
 import '../controllers/loader.dart';
+import '../controllers/spot_favorites_controller.dart';
 import '../i18n/i18n.dart';
 import '../models/spot.dart';
 import '../theme.dart';
@@ -34,6 +36,8 @@ class SpotDetailScreen extends StatefulWidget {
 class _SpotDetailScreenState extends State<SpotDetailScreen> {
   // 받은 결과가 null 이면 "없는 번호"(서버 404). 서버가 꺼졌을 때는 error 에 글이 들어옵니다.
   Loader<Spot?>? _spot;
+  late final SpotFavoritesController _favorites;
+  late final ChatAuth _auth;
   bool _started = false;
 
   @override
@@ -41,14 +45,43 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
+    final scope = AppScope.of(context);
+    _favorites = SpotFavoritesController(api: scope.api);
+    // 로그인 · 로그아웃은 주제 상담 화면에서 하므로, 바뀔 때마다 찜을 그 사람 것으로 맞춥니다.
+    _auth = scope.auth..addListener(_syncFavorites);
+    _syncFavorites();
     if (widget.initial == null) {
-      final api = AppScope.of(context).api;
+      final api = scope.api;
       _spot = Loader(() => api.getSpot(widget.spotId))..load();
     }
   }
 
+  void _syncFavorites() => _favorites.loadFor(_auth.accessToken);
+
+  /// 로그인하지 않고 ♡ 를 누르면 찜하지 않고 로그인 안내를 보여 줍니다(로컬 화면의 ♡ 와 같음).
+  void _toggleFavorite() {
+    if (_auth.accessToken == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.t('spotFav.loginNeeded')),
+          action: SnackBarAction(
+            label: context.t('spotFav.goLogin'),
+            onPressed: () {
+              Navigator.of(context).popUntil((route) => route.isFirst);
+              AppScope.of(context).shell.goTab(ShellController.chatTab);
+            },
+          ),
+        ),
+      );
+      return;
+    }
+    _favorites.toggle(widget.spotId);
+  }
+
   @override
   void dispose() {
+    _auth.removeListener(_syncFavorites);
+    _favorites.dispose();
     _spot?.dispose();
     super.dispose();
   }
@@ -58,7 +91,24 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
     final initial = widget.initial;
     final loader = _spot;
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        actions: [
+          // 로그인 설정이 없는 환경(configured 가 false)에서는 ♡ 를 숨깁니다.
+          if (_auth.configured)
+            ListenableBuilder(
+              listenable: _favorites,
+              builder: (context, _) {
+                final on = _favorites.isFavorite(widget.spotId);
+                final name = initial?.title ?? loader?.data?.title ?? '';
+                return IconButton(
+                  tooltip: context.t(on ? 'spotFav.remove' : 'spotFav.add', params: {'name': name}),
+                  icon: Icon(on ? Icons.favorite : Icons.favorite_border, color: AppColors.primary),
+                  onPressed: _toggleFavorite,
+                );
+              },
+            ),
+        ],
+      ),
       body: initial != null
           ? _content(initial)
           : ListenableBuilder(
