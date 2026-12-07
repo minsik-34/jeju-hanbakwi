@@ -101,3 +101,20 @@ def test_gemini_planner_uses_shared_model_and_header_key(monkeypatch):
     assert "gemini-2.5-flash:" not in captured["url"]
     assert captured["headers"] == {"x-goog-api-key": "test-key"}
     assert "params" not in captured
+
+
+def test_agent_plan_with_spot_ids_uses_only_those_spots(client, monkeypatch):
+    monkeypatch.setattr(settings, "gemini_api_key", "")
+    response = client.post("/agent/plan", json={"message": "찜한 곳 위주로", "days": 2, "spot_ids": [1, 3, 4]})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert {spot["id"] for spot in body["sources"]} <= {1, 3, 4}
+    items = [item for day in body["itinerary"] for item in day["items"]]
+    assert items and {item["spot_id"] for item in items} <= {1, 3, 4}
+
+
+def test_agent_plan_with_unknown_spot_ids_is_404_and_too_many_is_422(client, monkeypatch):
+    monkeypatch.setattr(settings, "gemini_api_key", "")
+    assert client.post("/agent/plan", json={"message": "제주", "spot_ids": [9999]}).status_code == 404
+    assert client.post("/agent/plan", json={"message": "제주", "spot_ids": list(range(1, 32))}).status_code == 422

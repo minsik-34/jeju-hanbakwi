@@ -70,6 +70,8 @@ class PlanRequest(BaseModel):
     start_date: dt.date | None = None
     # 내 주제(술 · 특산품)를 일정에 넣기: brewery = 양조장 들르기, season = 제철 특산품 맛보기(시장)
     include: list[Literal["brewery", "season"]] = Field(default_factory=list, max_length=2)
+    # 비어 있지 않으면 이 관광지들 안에서만 일정을 짭니다("찜한 곳으로 일정 짜기"). 공개 자료의 번호라 로그인은 필요 없습니다.
+    spot_ids: list[int] = Field(default_factory=list, max_length=30)
 
     @field_validator("message")
     @classmethod

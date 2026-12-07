@@ -121,9 +121,18 @@ def choose_planners(api_key: str, include: list[str] | None = None) -> list[Plan
     return planners
 
 
+class NoSpotsToPlan(Exception):
+    """고른 관광지(spot_ids)가 모두 없거나 숨겨졌을 때."""
+
+
 def plan_trip(request: PlanRequest, repo, api_key: str) -> PlanResponse:
-    """DB 관광지를 모두 불러와 작성기를 차례로 시도합니다."""
+    """DB 관광지를 불러와 작성기를 차례로 시도합니다. spot_ids 가 있으면 그 관광지만 씁니다."""
     spots = repo.list_all_spots()  # 숨긴 관광지는 빠져 있습니다
+    if request.spot_ids:
+        chosen = set(request.spot_ids)
+        spots = [spot for spot in spots if (spot["id"] if isinstance(spot, dict) else spot.id) in chosen]
+        if not spots:
+            raise NoSpotsToPlan
 
     include = request.include
     context = PlanningInput(

@@ -9,14 +9,17 @@ from schemas import ChatRequest, ChatResponse, PlanRequest, PlanResponse, Spot
 from services.chat import GeminiChatError, reply_to_chat
 from services.consent import has_current_consent
 from services.photos import with_photo_addresses
-from services.planner import plan_trip
+from services.planner import NoSpotsToPlan, plan_trip
 
 router = APIRouter(tags=["일정"])
 
 
 @router.post("/agent/plan", response_model=PlanResponse)
 def create_plan(body: PlanRequest, request: Request, repo=Depends(get_repo)):
-    result = plan_trip(body, repo, settings.gemini_api_key)
+    try:
+        result = plan_trip(body, repo, settings.gemini_api_key)
+    except NoSpotsToPlan:
+        raise HTTPException(status_code=404, detail="고른 관광지를 찾을 수 없어요.") from None
     response = result.model_dump()
     response["sources"] = with_photo_addresses(
         [spot.model_dump() for spot in result.sources],
