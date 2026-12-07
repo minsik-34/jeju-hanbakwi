@@ -7,14 +7,14 @@ import { SearchBar } from "@/components/SearchBar";
 import { SpotCard } from "@/components/SpotCard";
 import { ErrorState, Loading } from "@/components/States";
 import { ThemeChips } from "@/components/ThemeChips";
-import { useSpots } from "@/hooks/useSpots";
+import { useFirstSpots } from "@/hooks/useSpots";
 import { useWeather } from "@/hooks/useWeather";
 import { useSeason } from "@/hooks/useLocal";
 import { home } from "@/lib/i18n/home";
 import { useT } from "@/lib/i18n/useLang";
 import { buildQuery } from "@/lib/format";
 import { currentMonth } from "@/lib/local";
-import { findSpots, THEMES } from "@/lib/spots";
+import { THEMES } from "@/lib/spots";
 import { WeatherBanner } from "@/components/WeatherBanner";
 import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, Compass, MapPin, Sparkles } from "lucide-react";
 
@@ -22,11 +22,11 @@ export default function HomePage() {
   const router = useRouter();
   const t = useT(home);
   const month = currentMonth();
-  // 서버에서 받은 관광지의 앞쪽 6건
-  const { data, error, loading, retry } = useSpots();
+  // 서버가 주제 장소를 먼저 주므로 첫 6건만 받습니다
+  const { data, error, loading, retry } = useFirstSpots(6);
   const weather = useWeather();
   const season = useSeason(month);
-  const recommended = findSpots(data ?? []).slice(0, 6);
+  const recommended = data?.items ?? [];
   const recommendedRef = useRef<HTMLDivElement>(null);
 
   function scrollRecommended(direction: -1 | 1) {

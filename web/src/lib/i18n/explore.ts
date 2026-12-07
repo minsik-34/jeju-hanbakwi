@@ -17,6 +17,8 @@ export const explore = defineDict(
     emptyTitle: "조건에 맞는 장소가 없어요",
     emptyHint: "검색어나 테마를 바꿔 보세요.",
     total: "총 {n}곳",
+    loadMore: "더 보기",
+    loadingMore: "불러오는 중...",
   },
   {
     en: {
@@ -34,6 +36,8 @@ export const explore = defineDict(
       emptyTitle: "No places match your filters",
       emptyHint: "Try changing the search or theme.",
       total: "{n} places",
+      loadMore: "Load more",
+      loadingMore: "Loading...",
     },
     ja: {
       title: "探す",
@@ -50,6 +54,8 @@ export const explore = defineDict(
       emptyTitle: "条件に合う場所がありません",
       emptyHint: "検索ワードやテーマを変えてみてください。",
       total: "全{n}件",
+      loadMore: "もっと見る",
+      loadingMore: "読み込み中...",
     },
     zh: {
       title: "探索",
@@ -66,6 +72,8 @@ export const explore = defineDict(
       emptyTitle: "没有符合条件的地点",
       emptyHint: "请试着更换搜索词或主题。",
       total: "共{n}处",
+      loadMore: "加载更多",
+      loadingMore: "加载中...",
     },
   },
 );

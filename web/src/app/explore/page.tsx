@@ -2,7 +2,7 @@
 
 // 탐색: 검색어와 테마를 주소의 쿼리(?q=&theme=)와 항상 맞춥니다.
 // → 새로고침하거나 주소를 공유해도 같은 화면이 나옵니다.
-import { Suspense, useMemo } from "react";
+import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FilterSelect } from "@/components/FilterSelect";
 import { SearchBar } from "@/components/SearchBar";
@@ -11,10 +11,10 @@ import { SpotMap3DView } from "@/components/SpotMap3DView";
 import { SpotMapView } from "@/components/SpotMapView";
 import { Empty, ErrorState, Loading } from "@/components/States";
 import { ThemeChips } from "@/components/ThemeChips";
-import { useSpots } from "@/hooks/useSpots";
+import { useSpotSearch } from "@/hooks/useSpots";
 import { buildQuery } from "@/lib/format";
-import { findSpots, THEMES } from "@/lib/spots";
-import { chip } from "@/components/ui";
+import { THEMES } from "@/lib/spots";
+import { btnOutline, chip } from "@/components/ui";
 import { explore } from "@/lib/i18n/explore";
 import { useT } from "@/lib/i18n/useLang";
 
@@ -45,11 +45,11 @@ function Explore() {
     router.replace(`${pathname}${buildQuery({ q, theme, area, indoor: indoorText, view, ...changes })}`, { scroll: false });
   }
 
-  // 3) 서버에서 받은 전체 목록을 화면 안에서 거릅니다.
-  const { data, error, loading, retry } = useSpots();
-  const spots = useMemo(
-    () => findSpots(data ?? [], { q, theme, area, indoor: indoorText === "" ? undefined : indoorText === "true" }),
-    [data, q, theme, area, indoorText],
+  // 3) 검색 · 거르기는 서버가 하고, 목록은 첫 쪽만 받은 뒤 "더 보기"로 이어 받습니다.
+  //    지도는 조건에 맞는 곳을 모두 보여야 하므로 한 번에 모두 받습니다.
+  const { items: spots, total, error, loading, retry, hasMore, loadMore, loadingMore, moreError } = useSpotSearch(
+    { q, theme, area, indoor: indoorText === "" ? undefined : indoorText === "true" },
+    view !== "",
   );
 
   return (
@@ -121,15 +121,27 @@ function Explore() {
         <Empty title={t("emptyTitle")} hint={t("emptyHint")} />
       ) : (
         <>
-          <p className="text-sm text-muted">{t("total", { n: spots.length })}</p>
+          <p className="text-sm text-muted">{t("total", { n: total })}</p>
           {view === "3d" ? (
             <SpotMap3DView spots={spots} className="h-[60vh] w-full rounded-card border border-line" />
           ) : view === "map" ? (
             <SpotMapView spots={spots} className="h-[60vh] w-full rounded-card border border-line" />
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {spots.map((spot, index) => <SpotCard key={`${spot.id}-${index}`} spot={spot} />)}
-            </div>
+            <>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {spots.map((spot) => <SpotCard key={spot.id} spot={spot} />)}
+              </div>
+              {moreError && (
+                <p role="alert" className="text-center text-sm text-muted">{moreError}</p>
+              )}
+              {hasMore && (
+                <div className="flex justify-center">
+                  <button type="button" className={btnOutline} onClick={loadMore} disabled={loadingMore}>
+                    {loadingMore ? t("loadingMore") : t("loadMore")}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </>
       )}

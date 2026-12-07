@@ -17,7 +17,11 @@ export type Spot = {
   indoor: boolean;
 };
 
-export type SpotList = { items: Spot[]; total: number; page: number; size: number };
+// 커서 방식: next_cursor 가 null 이면 끝. total 은 조건에 맞는 전체 개수.
+export type SpotList = { items: Spot[]; total: number; next_cursor: string | null };
+
+/** 서버가 거르는 조건. 비어 있는 것은 보내지 않습니다. */
+export type SpotFilters = { q?: string; theme?: string; area?: string; category?: string; indoor?: boolean };
 
 export type WeatherDay = {
   date: string;

@@ -17,6 +17,7 @@ import type {
   PlanResponse,
   Season,
   Spot,
+  SpotFilters,
   SpotList,
   Weather,
 } from "./types";
@@ -64,16 +65,21 @@ async function postJson<T>(path: string, body: unknown, extraHeaders: Record<str
 }
 
 // ---------- 관광지 ----------
-// 서버가 나눈 모든 쪽을 받아 화면 쪽 순수 함수(lib/spots.ts)로 거릅니다.
-export async function fetchSpots(): Promise<Spot[]> {
-  const first = await getJson<SpotList>("/spots?page=1&size=50");
+// 목록 · 검색은 서버가 거르고 커서로 이어 줍니다(next_cursor 가 null 이면 끝).
+export const fetchSpotPage = (params: SpotFilters & { cursor?: string | null; limit?: number } = {}) =>
+  getJson<SpotList>(`/spots${buildQuery(params)}`);
+
+/** 지도처럼 조건에 맞는 곳을 모두 한 번에 보여야 할 때: 커서를 끝까지 따라가 이어 붙입니다. */
+export async function fetchAllSpots(filters: SpotFilters = {}): Promise<SpotList> {
+  const first = await fetchSpotPage({ ...filters, limit: 50 });
   const items = [...first.items];
-  for (let page = 2; items.length < first.total; page += 1) {
-    const next = await getJson<SpotList>(`/spots?page=${page}&size=50`);
-    if (next.items.length === 0) break;
+  let cursor = first.next_cursor;
+  while (cursor) {
+    const next = await fetchSpotPage({ ...filters, cursor, limit: 50 });
     items.push(...next.items);
+    cursor = next.next_cursor;
   }
-  return items;
+  return { items, total: first.total, next_cursor: null };
 }
 
 export const fetchWeather = () => getJson<Weather>("/weather");

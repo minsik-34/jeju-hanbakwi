@@ -1,28 +1,56 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sample from "./sample-spots.json";
-import { addLocalFavorite, agreeConsent, deleteChatLog, saveChatLog, createPlan, fetchConsent, fetchGift, fetchSpots, removeLocalFavorite, sendChatMessage, withdrawConsent } from "./api";
+import { addLocalFavorite, agreeConsent, deleteChatLog, saveChatLog, createPlan, fetchConsent, fetchAllSpots, fetchGift, fetchSpotPage, removeLocalFavorite, sendChatMessage, withdrawConsent } from "./api";
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("fetchSpots", () => {
-  it("여러 쪽에 나뉜 관광지 전체를 불러온다", async () => {
-    const all = Array.from({ length: 68 }, (_, index) => ({ ...sample[0], id: index + 1 }));
-    const request = vi.fn((input: RequestInfo | URL) => {
-      const page = String(input).includes("page=1") ? 1 : 2;
-      const items = all.slice((page - 1) * 50, page * 50);
+describe("관광지 목록(커서)", () => {
+  const all = Array.from({ length: 68 }, (_, index) => ({ ...sample[0], id: index + 1 }));
+
+  // 서버 흉내: cursor 가 없으면 처음부터, 있으면 "c<번호>" 다음부터 limit 개
+  function fakeServer() {
+    return vi.fn((input: RequestInfo | URL) => {
+      const url = new URL(String(input), "http://x");
+      const limit = Number(url.searchParams.get("limit") ?? 20);
+      const cursor = url.searchParams.get("cursor");
+      const start = cursor ? Number(cursor.slice(1)) : 0;
+      const items = all.slice(start, start + limit);
+      const next_cursor = start + limit < all.length ? `c${start + limit}` : null;
       return Promise.resolve(
-        new Response(JSON.stringify({ items, total: all.length, page, size: 50 }), {
+        new Response(JSON.stringify({ items, total: all.length, next_cursor }), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         }),
       );
     });
+  }
+
+  it("fetchSpotPage 는 조건과 커서를 주소에 담는다(빈 값은 뺀다)", async () => {
+    const request = fakeServer();
     vi.stubGlobal("fetch", request);
 
-    const spots = await fetchSpots();
+    const page = await fetchSpotPage({ q: "폭포", theme: "", indoor: false, cursor: "c20", limit: 20 });
 
-    expect(spots).toHaveLength(68);
-    expect(request).toHaveBeenCalledTimes(2);
+    expect(page.items).toHaveLength(20);
+    expect(page.next_cursor).toBe("c40");
+    const url = String(request.mock.calls[0][0]);
+    expect(url).toContain("/spots?");
+    expect(url).toContain("q=%ED%8F%AD%ED%8F%AC");
+    expect(url).toContain("indoor=false");
+    expect(url).toContain("cursor=c20");
+    expect(url).not.toContain("theme=");
+  });
+
+  it("fetchAllSpots 는 커서를 끝까지 따라가 이어 붙인다", async () => {
+    const request = fakeServer();
+    vi.stubGlobal("fetch", request);
+
+    const result = await fetchAllSpots({ theme: "바다" });
+
+    expect(result.items.map((s) => s.id)).toEqual(all.map((s) => s.id)); // 겹침 · 빠짐 없음
+    expect(result.total).toBe(68);
+    expect(result.next_cursor).toBeNull();
+    expect(request).toHaveBeenCalledTimes(2); // 50 + 18
   });
 });
 
