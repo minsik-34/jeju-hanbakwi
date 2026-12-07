@@ -8,6 +8,7 @@ import '../spots.dart';
 import '../theme.dart';
 import '../widgets/chip_row.dart';
 import '../widgets/spot_card.dart';
+import '../widgets/spot_favorites_host.dart';
 import '../widgets/spot_map_view.dart';
 import '../widgets/state_views.dart';
 import 'spot_detail_screen.dart';
@@ -21,7 +22,7 @@ class ExploreScreen extends StatefulWidget {
   State<ExploreScreen> createState() => _ExploreScreenState();
 }
 
-class _ExploreScreenState extends State<ExploreScreen> {
+class _ExploreScreenState extends State<ExploreScreen> with SpotFavoritesHost {
   final _search = TextEditingController();
   late final ExploreController _controller;
   late final ShellController _shell;
@@ -33,6 +34,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // AppScope 는 initState 에서 못 꺼내므로, 처음 한 번만 여기서 준비합니다.
+    startSpotFavorites();
     if (_started) return;
     _started = true;
     final scope = AppScope.of(context);
@@ -43,6 +45,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   @override
   void dispose() {
     _shell.removeListener(_onShellChanged);
+    disposeSpotFavorites();
     _controller.dispose();
     _search.dispose();
     super.dispose();
@@ -175,7 +178,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             mainAxisSpacing: 12,
                           ),
                           itemCount: spots.length,
-                          itemBuilder: (context, i) => SpotCard(spot: spots[i], onTap: () => _openDetail(spots[i])),
+                          itemBuilder: (context, i) => SpotCard(spot: spots[i], onTap: () => _openDetail(spots[i]), heart: favoriteHeart(spots[i])),
                         ),
                       ),
                       SliverToBoxAdapter(child: _moreButton()),

@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app_scope.dart';
 import 'package:jeju_hanbakwi/controllers/spot_favorites_controller.dart';
+import 'package:jeju_hanbakwi/screens/explore_screen.dart';
 import 'package:jeju_hanbakwi/screens/favorite_spots_screen.dart';
+import 'package:jeju_hanbakwi/screens/home_screen.dart';
 import 'package:jeju_hanbakwi/screens/planner_screen.dart';
 import 'package:jeju_hanbakwi/screens/spot_detail_screen.dart';
 import 'package:jeju_hanbakwi/theme.dart';
@@ -189,6 +191,63 @@ void main() {
       await tester.pumpAndSettle();
       expect(shell.tab, ShellController.plannerTab);
       expect(shell.planWithFavorites, isTrue);
+    });
+  });
+
+  group('카드에서 바로 찜하기', () {
+    testWidgets('탐색 카드의 ♡: 누르면 상세로 가지 않고 찜하며, 다시 누르면 뺀다', (tester) async {
+      final api = FakeApi();
+      await pump(tester, api, const Scaffold(body: ExploreScreen()));
+      final heart = find.byTooltip('성산일출봉 찜하기');
+      expect(heart, findsOneWidget);
+      await tester.tap(heart);
+      await tester.pumpAndSettle();
+      expect(api.spotFavorites, {1});
+      expect(find.byType(SpotDetailScreen), findsNothing);
+      expect(find.byTooltip('성산일출봉 찜 빼기'), findsOneWidget);
+      await tester.tap(find.byTooltip('성산일출봉 찜 빼기'));
+      await tester.pumpAndSettle();
+      expect(api.spotFavorites, isEmpty);
+    });
+
+    testWidgets('이미 찜한 카드는 꽉 찬 ♡ 로 시작한다', (tester) async {
+      final api = FakeApi()..spotFavorites.add(1);
+      await pump(tester, api, const Scaffold(body: ExploreScreen()));
+      expect(find.byTooltip('성산일출봉 찜 빼기'), findsOneWidget);
+    });
+
+    testWidgets('로그인 전에는 찜하지 않고 로그인 안내', (tester) async {
+      final api = FakeApi();
+      await pump(tester, api, const Scaffold(body: ExploreScreen()), auth: FakeChatAuth(token: null));
+      await tester.tap(find.byTooltip('성산일출봉 찜하기'));
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: find.byType(SnackBar), matching: find.text('찜은 로그인한 뒤에 할 수 있어요.')), findsOneWidget);
+      expect(api.spotFavorites, isEmpty);
+    });
+
+    testWidgets('로그인 설정이 없으면 카드에 ♡ 가 없다', (tester) async {
+      await pump(tester, FakeApi(), const Scaffold(body: ExploreScreen()), auth: FakeChatAuth(configured: false));
+      expect(find.byTooltip('성산일출봉 찜하기'), findsNothing);
+    });
+
+    testWidgets('홈의 추천 카드에도 ♡ 가 있다', (tester) async {
+      final api = FakeApi();
+      await pump(tester, api, const Scaffold(body: HomeScreen()));
+      final heart = find.byTooltip('성산일출봉 찜하기');
+      await tester.ensureVisible(heart);
+      await tester.pumpAndSettle();
+      await tester.tap(heart);
+      await tester.pumpAndSettle();
+      expect(api.spotFavorites, {1});
+    });
+
+    testWidgets('찜한 곳 화면에서 ♡ 를 누르면 목록에서 빠진다', (tester) async {
+      final api = FakeApi()..spotFavorites.add(1);
+      await pump(tester, api, const FavoriteSpotsScreen());
+      await tester.tap(find.byTooltip('성산일출봉 찜 빼기'));
+      await tester.pumpAndSettle();
+      expect(api.spotFavorites, isEmpty);
+      expect(find.text('아직 찜한 곳이 없어요'), findsOneWidget);
     });
   });
 }

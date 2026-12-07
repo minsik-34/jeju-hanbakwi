@@ -10,6 +10,7 @@ import '../spots.dart';
 import '../theme.dart';
 import '../widgets/chip_row.dart';
 import '../widgets/spot_card.dart';
+import '../widgets/spot_favorites_host.dart';
 import '../widgets/state_views.dart';
 import 'spot_detail_screen.dart';
 
@@ -25,7 +26,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with SpotFavoritesHost {
   final _search = TextEditingController();
   late final Loader<List<Spot>> _spots;
   late final Loader<Season> _season;
@@ -35,6 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // AppScope 는 initState 에서 못 꺼내므로, 처음 한 번만 여기서 불러옵니다.
+    startSpotFavorites();
     if (_started) return;
     _started = true;
     final api = AppScope.of(context).api;
@@ -47,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    disposeSpotFavorites();
     _spots.dispose();
     _season.dispose();
     _search.dispose();
@@ -286,6 +289,7 @@ class _HomeScreenState extends State<HomeScreen> {
           width: 250,
           child: SpotCard(
             spot: spots[i],
+            heart: favoriteHeart(spots[i]),
             onTap: () => SpotDetailScreen.open(
               context,
               spotId: spots[i].id,

@@ -6,6 +6,7 @@ import '../controllers/spot_favorites_controller.dart';
 import '../i18n/i18n.dart';
 import '../theme.dart';
 import '../widgets/spot_card.dart';
+import '../widgets/spot_favorites_host.dart';
 import '../widgets/state_views.dart';
 import 'spot_detail_screen.dart';
 
@@ -87,6 +88,7 @@ class _FavoriteSpotsScreenState extends State<FavoriteSpotsScreen> {
                   height: SpotCard.height,
                   child: SpotCard(
                     spot: spot,
+                    heart: SpotFavoriteHeart(controller: _favorites, spot: spot, onToggle: () => _favorites.toggle(spot.id)),
                     onTap: () => SpotDetailScreen.open(context, spotId: spot.id, initial: spot),
                   ),
                 );
