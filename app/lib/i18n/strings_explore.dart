@@ -71,6 +71,7 @@ const Map<String, List<String>> kExploreStrings = {
   'explore.theme.kids': ['아이와', 'With kids', '子連れ', '亲子'],
   'explore.theme.photo': ['사진', 'Photo spots', 'フォト', '拍照'],
   'explore.theme.drive': ['드라이브', 'Drive', 'ドライブ', '兜风'],
+  'explore.theme.local': ['술·특산품', 'Drinks & specialties', 'お酒・特産品', '酒・特产'],
   // 지역 이름
   'explore.area.jeju': ['제주시', 'Jeju City', '済州市', '济州市'],
   'explore.area.seogwipo': ['서귀포시', 'Seogwipo', '西帰浦市', '西归浦市'],

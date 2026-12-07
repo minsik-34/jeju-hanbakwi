@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jeju_hanbakwi/i18n/i18n.dart';
 import 'package:jeju_hanbakwi/i18n/strings_local.dart';
+import 'package:jeju_hanbakwi/spots.dart';
 
 Set<String> _placeholders(String text) => RegExp(r'\{(\w+)\}').allMatches(text).map((m) => m[1]!).toSet();
 
@@ -17,5 +19,13 @@ void main() {
         expect(_placeholders(row[i]), base, reason: '$key [$i]');
       }
     });
+  });
+
+  test('테마 칩은 내 주제가 맨 앞이고, 칩 · 새 종류는 모두 번역된다', () {
+    expect(themes.first, '술·특산품');
+    for (final theme in [...themes, '발효 음료', '해조류']) {
+      expect(translateText(AppLang.en, theme), isNot(theme), reason: theme);
+    }
+    expect(translateText(AppLang.en, '술·특산품'), 'Drinks & specialties');
   });
 }

@@ -153,4 +153,6 @@ const Map<String, List<String>> kLocalStrings = {
   'local.kind.fruitWine': ['과실주', 'Fruit wine', '果実酒', '果酒'],
   'local.kind.makgeolli': ['탁주', 'Takju (cloudy rice wine)', '濁酒', '浊酒'],
   'local.kind.beer': ['맥주', 'Beer', 'ビール', '啤酒'],
+  'local.kind.fermented': ['발효 음료', 'Fermented drink', '発酵飲料', '发酵饮品'],
+  'local.kind.seaweed': ['해조류', 'Seaweed', '海藻', '海藻'],
 };
