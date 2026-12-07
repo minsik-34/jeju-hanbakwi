@@ -97,6 +97,21 @@ void main() {
       expect(api.spotsCalls, calls);
     });
 
+    test('더 보기를 빠르게 두 번 눌러도 같은 묶음이 두 번 붙지 않는다', () async {
+      final api = FakeApi(spots: many(45));
+      final c = ExploreController(api: api);
+      await c.load();
+      final calls = api.spotsCalls;
+
+      final first = c.loadMore();
+      final second = c.loadMore(); // 받는 중이라 무시됨
+      await Future.wait([first, second]);
+
+      expect(api.spotsCalls, calls + 1);
+      expect(c.visible, hasLength(40));
+      expect(c.visible.map((s) => s.id).toSet(), hasLength(40));
+    });
+
     test('조건을 바꾸면 처음부터 다시 받고, 지도 모드는 모두 받는다', () async {
       final c = ExploreController(api: FakeApi(spots: many(45)));
       await c.load();
