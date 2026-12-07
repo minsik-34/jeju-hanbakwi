@@ -71,6 +71,8 @@ class FakeRepo:
         self.chat_minute_limit = 10
         self.consents = {}  # user_id → {version, agreed_at}
         self.chat_logs = []  # {id, user_id, title, messages, created_at}
+        self.reviews = []  # {id, spot_id, user_id, rating, body, hidden, created_at}
+        self.reviews_ready = True  # False 면 010_reviews.sql 을 실행하기 전 상태를 흉내
         self.local_favorites = []  # {user_id, item_type, item_id, created_at} — 뒤가 최근
         # 관리자: 표 이름 → 줄들(숨긴 것 포함), 가입한 사용자, 정지(user_id → 이유)
         self.tables = {
@@ -190,6 +192,52 @@ class FakeRepo:
     def delete_local_favorite(self, user_id, item_type, item_id):
         key = (user_id, item_type, item_id)
         self.local_favorites = [f for f in self.local_favorites if (f["user_id"], f["item_type"], f["item_id"]) != key]
+
+    # ---------- 후기 ----------
+    def list_reviews(self, spot_id):
+        if not self.reviews_ready:
+            return []
+        return [dict(r) for r in reversed(self.reviews) if r["spot_id"] == spot_id and not r["hidden"]]
+
+    def get_review(self, user_id, spot_id):
+        row = next((r for r in self.reviews if r["user_id"] == user_id and r["spot_id"] == spot_id), None)
+        return dict(row) if row and self.reviews_ready else None
+
+    def _need_reviews(self):
+        if not self.reviews_ready:
+            from repo import ReviewsSetupMissing
+
+            raise ReviewsSetupMissing
+
+    def save_review(self, user_id, spot_id, rating, body):
+        self._need_reviews()
+        row = next((r for r in self.reviews if r["user_id"] == user_id and r["spot_id"] == spot_id), None)
+        if row:
+            row.update(rating=rating, body=body)  # hidden 은 그대로
+            return dict(row), False
+        row = {
+            "id": len(self.reviews) + 1,
+            "spot_id": spot_id,
+            "user_id": user_id,
+            "rating": rating,
+            "body": body,
+            "hidden": False,
+            "created_at": f"2026-12-0{len(self.reviews) % 9 + 1}T00:00:00+00:00",
+        }
+        self.reviews.append(row)
+        return dict(row), True
+
+    def delete_review(self, user_id, spot_id):
+        self._need_reviews()
+        self.reviews = [r for r in self.reviews if not (r["user_id"] == user_id and r["spot_id"] == spot_id)]
+
+    def set_review_hidden(self, review_id, hidden):
+        self._need_reviews()
+        row = next((r for r in self.reviews if r["id"] == review_id), None)
+        if row is None:
+            return None
+        row["hidden"] = hidden
+        return dict(row)
 
     def reserve_chat_request(self, user_id):
         if self.chat_request_count >= self.chat_minute_limit:

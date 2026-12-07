@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from auth import AuthenticatedUser, get_current_user
-from repo import get_repo
+from repo import ReviewsSetupMissing, get_repo
 from schemas import (
     ChatLog,
     ChatLogSummary,
@@ -16,13 +16,19 @@ from schemas import (
     ConsentStatus,
     LocalFavoriteList,
     LocalFavoriteRequest,
+    MyReview,
+    ReviewInput,
     SavedChatRequest,
 )
 from services.chat_logs import ChatLogNotFound, ConsentRequired, TooManyLogs, delete_log, get_log, list_logs, save_log
 from services.consent import ConsentVersionMismatch, consent_status, record_consent, withdraw_consent
 from services.local_favorites import LocalItemNotFound, add_favorite, list_favorites, remove_favorite
 
+from services.reviews import ReviewNotFound, SpotNotFound, my_review, remove_review, write_review
+
 router = APIRouter(tags=["내 정보"])
+
+REVIEWS_SETUP_MESSAGE = "010_reviews.sql 을 아직 실행하지 않았어요. 잠시 뒤에 다시 시도해 주세요."
 
 
 @router.get("/me/consent", response_model=ConsentStatus)
@@ -69,6 +75,42 @@ def remove_local_favorite(
     repo=Depends(get_repo),
 ):
     remove_favorite(repo, str(user.id), item_type, item_id)
+    return Response(status_code=204)
+
+
+# ---------- 관광지 후기 ----------
+@router.get("/me/reviews/{spot_id}", response_model=MyReview)
+def my_review_of(spot_id: int, user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
+    try:
+        return my_review(repo, str(user.id), spot_id)
+    except ReviewNotFound:
+        raise HTTPException(status_code=404, detail="쓴 후기가 없어요.") from None
+
+
+@router.put("/me/reviews/{spot_id}", response_model=MyReview)
+def write_my_review(
+    spot_id: int,
+    body: ReviewInput,
+    response: Response,
+    user: AuthenticatedUser = Depends(get_current_user),
+    repo=Depends(get_repo),
+):
+    try:
+        review, created = write_review(repo, str(user.id), spot_id, body.rating, body.body)
+    except SpotNotFound:
+        raise HTTPException(status_code=404, detail="관광지를 찾을 수 없어요.") from None
+    except ReviewsSetupMissing:
+        raise HTTPException(status_code=503, detail=REVIEWS_SETUP_MESSAGE) from None
+    response.status_code = 201 if created else 200
+    return review
+
+
+@router.delete("/me/reviews/{spot_id}", status_code=204)
+def remove_my_review(spot_id: int, user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
+    try:
+        remove_review(repo, str(user.id), spot_id)
+    except ReviewsSetupMissing:
+        raise HTTPException(status_code=503, detail=REVIEWS_SETUP_MESSAGE) from None
     return Response(status_code=204)
 
 

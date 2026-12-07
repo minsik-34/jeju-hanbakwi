@@ -10,6 +10,8 @@
   관리자: admin_list(table) · admin_get(table, id) · admin_insert(table, row) · admin_update(table, id, patch)
           list_auth_users() · list_suspensions() · is_suspended(user_id) · set_suspension(user_id, reason) · clear_suspension(user_id)
   (숨긴 항목은 공개용 함수에서 빠집니다. 숨기기 칸이 아직 없어도 동작하도록 파이썬에서 거릅니다.)
+  후기: list_reviews(spot_id) · get_review(user_id, spot_id) · save_review(user_id, spot_id, rating, body) → (줄, 새로 만들었는지)
+        delete_review(user_id, spot_id) · set_review_hidden(review_id, hidden) → 줄 또는 None
   get_consent(user_id) → {version, agreed_at} 또는 None · save_consent(user_id, version) → 저장한 줄 · delete_consent(user_id)
 """
 
@@ -24,6 +26,10 @@ from config import settings
 
 class AdminSetupMissing(Exception):
     """009_admin.sql 을 아직 실행하지 않아 숨기기 · 정지 칸이 없을 때."""
+
+
+class ReviewsSetupMissing(Exception):
+    """010_reviews.sql 을 아직 실행하지 않아 후기 표가 없을 때."""
 
 
 def _visible(rows: list[dict]) -> list[dict]:
@@ -207,6 +213,74 @@ class SupabaseRepo:
             .eq("item_id", item_id)
             .execute()
         )
+
+    # ---------- 관광지 후기 ----------
+    # spot_reviews 는 사용자 글이라 쓰기 · 지우기에는 항상 user_id 조건을 붙입니다(서버는 RLS 를 건너뜀).
+    # 010_reviews.sql 을 실행하기 전에는 목록은 비어 있고, 쓰기는 ReviewsSetupMissing 입니다.
+    def list_reviews(self, spot_id: int):
+        """숨기지 않은 후기를 최신(id 큰 것)부터. 한 관광지의 후기는 많지 않아 한 번에 받습니다."""
+        try:
+            rows = (
+                self.db.table("spot_reviews")
+                .select("id, user_id, rating, body, created_at")
+                .eq("spot_id", spot_id)
+                .eq("hidden", False)
+                .order("id", desc=True)
+                .execute()
+                .data
+            )
+        except APIError:
+            return []
+        return rows
+
+    def get_review(self, user_id: str, spot_id: int):
+        try:
+            result = (
+                self.db.table("spot_reviews")
+                .select("id, user_id, rating, body, hidden, created_at")
+                .eq("user_id", user_id)
+                .eq("spot_id", spot_id)
+                .limit(1)
+                .execute()
+            )
+        except APIError:
+            return None
+        return result.data[0] if result.data else None
+
+    def save_review(self, user_id: str, spot_id: int, rating: int, body: str):
+        """없으면 만들고 있으면 고칩니다. hidden 은 건드리지 않습니다(숨긴 글은 고쳐도 숨김). → (줄, 새로 만들었는지)"""
+        existing = self.get_review(user_id, spot_id)
+        now = datetime.now(timezone.utc).isoformat()
+        if existing:
+            patch = {"rating": rating, "body": body, "updated_at": now}
+            data = self._review_write(
+                lambda: self.db.table("spot_reviews").update(patch).eq("id", existing["id"]).eq("user_id", user_id).execute()
+            )
+            return data[0], False
+        row = {"user_id": user_id, "spot_id": spot_id, "rating": rating, "body": body}
+        data = self._review_write(lambda: self.db.table("spot_reviews").insert(row).execute())
+        return data[0], True
+
+    def delete_review(self, user_id: str, spot_id: int) -> None:
+        self._review_write(
+            lambda: self.db.table("spot_reviews").delete().eq("user_id", user_id).eq("spot_id", spot_id).execute()
+        )
+
+    def set_review_hidden(self, review_id: int, hidden: bool):
+        """관리자용. → 바뀐 줄 또는 None(없는 후기)"""
+        data = self._review_write(
+            lambda: self.db.table("spot_reviews").update({"hidden": hidden}).eq("id", review_id).execute()
+        )
+        return data[0] if data else None
+
+    @staticmethod
+    def _review_write(run):
+        try:
+            return run().data
+        except APIError as error:
+            if error.code in ("PGRST204", "42703", "42P01", "PGRST205"):  # 표가 없음
+                raise ReviewsSetupMissing from error
+            raise
 
     # ---------- 저장한 상담 기록 ----------
     # chat_logs 도 항상 user_id 조건을 붙입니다. 남의 id 를 넣어도 내 것만 찾습니다.

@@ -64,6 +64,7 @@
 | GET | `/meta` | - | 화면에서 쓰는 선택지 |
 | GET | `/spots` | - | 관광지 목록 |
 | GET | `/spots/{id}` | - | 관광지 한 곳 (없으면 404) |
+| GET | `/spots/{id}/reviews` | - | 관광지 후기 목록 · 평균 별점 (커서) |
 | GET | `/local/drinks` | - | 내 주제: 제주 전통주 목록 |
 | GET | `/local/products` | - | 내 주제: 특산품 (`month` 로 제철 거르기) |
 | GET | `/local/breweries` | - | 내 주제: 양조장 (`drink` 로 거르기) |
@@ -86,6 +87,9 @@
 | GET | `/me/local-favorites` | 필요 | 찜한 술 · 특산품 목록 |
 | POST | `/me/local-favorites` | 필요 | 술 · 특산품 찜 추가 |
 | DELETE | `/me/local-favorites/{type}/{id}` | 필요 | 술 · 특산품 찜 삭제 |
+| GET | `/me/reviews/{spot_id}` | 필요 | 이 관광지에 내가 쓴 후기 (없으면 404) |
+| PUT | `/me/reviews/{spot_id}` | 필요 | 후기 쓰기 · 고치기 (관광지당 한 사람 한 개) |
+| DELETE | `/me/reviews/{spot_id}` | 필요 | 내 후기 지우기 |
 | GET | `/me/trips` | 필요 | 저장한 일정 목록 |
 | POST | `/me/trips` | 필요 | 일정 저장 |
 | DELETE | `/me/trips/{id}` | 필요 | 일정 삭제 |
@@ -94,6 +98,7 @@
 | POST | `/admin/{kind}` | 관리자 | 새로 만들기 (`breweries` · `drinks` · `products` 만) |
 | PUT | `/admin/{kind}/{id}` | 관리자 | 고치기 (같은 세 가지만) |
 | PUT | `/admin/{kind}/{id}/hidden` | 관리자 | 숨기기 · 다시 보이기 (`breweries` · `drinks` · `products` · `spots`) |
+| PUT | `/admin/reviews/{id}/hidden` | 관리자 | 후기 숨기기 · 다시 보이기 |
 | PUT | `/admin/spots/{id}/theme` | 관리자 | 관광지에 "술·특산품" 주제 태그 켜기 · 끄기 |
 | PUT | `/admin/users/{id}/suspension` | 관리자 | 사용자 이용 정지 · 해제 |
 | POST | `/admin/ai/plan` | 관리자 | 말로 시킨 일을 할 일 목록으로 바꿔 미리 보여 줌 (DB 안 바뀜) |
@@ -317,6 +322,19 @@ X-Gemini-Api-Key: <개인 Gemini API 키>
 - `POST /me/local-favorites` 요청 `{ "type": "product", "id": "tangerine" }` → `201` `{ "type": "product", "id": "tangerine" }`
   - `type` 은 `drink` 또는 `product`. 이미 찜했어도 `201`, 없는 술 · 특산품이면 `404`.
 - `DELETE /me/local-favorites/product/tangerine` → `204` (찜하지 않았어도 `204`)
+
+### 관광지 후기 (`supabase/migrations/010_reviews.sql`)
+
+관광지마다 로그인한 사용자가 별점(1~5)과 한 줄 후기(1~200자)를 남깁니다. 한 사람이 한 관광지에 한 개만 쓰고, 다시 쓰면 고쳐집니다.
+
+- `GET /spots/12/reviews?cursor=&limit=20` (누구나) → `{ "items": [ Review, ... ], "total": 3, "average": 4.3, "next_cursor": "..." | null }`
+  - 최신 글이 먼저이고 `limit` 은 1~50(기본 20). `total` · `average` 는 숨긴 후기를 뺀 전체 기준이고, 후기가 없으면 `average` 는 `null`. 없는(또는 숨긴) 관광지는 `404`, 잘못된 `cursor` 는 `422`.
+  - `Review`: `{ "id": 7, "author": "제주 여행자 4821", "rating": 5, "body": "...", "created_at": "..." }` — 이메일 · 사용자 ID 는 돌려주지 않고, `author` 는 사용자마다 늘 같은 익명 이름입니다.
+- `GET /me/reviews/12` → 내 `Review` (없으면 `404`). 숨겨진 내 후기도 보입니다(`hidden: true` 가 함께 옴).
+- `PUT /me/reviews/12` 요청 `{ "rating": 5, "body": "한라봉 막걸리가 맛있었어요" }` → `200` `Review` (처음 쓰면 `201`). 별점이 1~5 밖이거나 본문이 비었거나 200자를 넘으면 `422`, 없는 관광지는 `404`. 고치면 다시 보이는 상태는 바뀌지 않습니다(관리자가 숨긴 것은 그대로 숨김).
+- `DELETE /me/reviews/12` → `204` (쓰지 않았어도 `204`)
+- `PUT /admin/reviews/7/hidden` 요청 `{ "hidden": true }` → 바뀐 후기(`id`, `spot_id`, `hidden`). 없는 후기는 `404`. 지우기는 없고 숨기기만 있습니다.
+- 정지된 사용자는 쓰기 · 지우기가 `403`. `010_reviews.sql` 을 실행하기 전에는 목록은 빈 목록, 쓰기 · 숨기기는 `503` 입니다.
 
 ### 저장한 일정
 

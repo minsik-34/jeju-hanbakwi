@@ -301,6 +301,31 @@ class ProductInput(_AdminInput):
     image_source_url: str | None = Field(default=None, max_length=500)
 
 
+class ReviewInput(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    rating: int = Field(ge=1, le=5)
+    body: str = Field(min_length=1, max_length=200)
+
+
+class Review(BaseModel):
+    id: int
+    author: str  # 이메일 · 사용자 ID 대신 늘 같은 익명 이름
+    rating: int
+    body: str
+    created_at: str
+
+
+class MyReview(Review):
+    hidden: bool = False
+
+
+class ReviewList(BaseModel):
+    items: list[Review]
+    total: int
+    average: float | None = None  # 후기가 없으면 None
+    next_cursor: str | None = None
+
+
 class HiddenRequest(BaseModel):
     hidden: bool
 

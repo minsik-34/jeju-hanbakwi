@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import ValidationError
 
 from auth import AuthenticatedUser, get_admin_user
-from repo import AdminSetupMissing, get_repo
+from repo import AdminSetupMissing, ReviewsSetupMissing, get_repo
 from config import settings
 from schemas import (
     AdminAiPlan,
@@ -25,7 +25,7 @@ from schemas import (
     ThemeRequest,
 )
 from services import admin as service
-from services import admin_ai
+from services import admin_ai, reviews
 
 router = APIRouter(prefix="/admin", tags=["관리자"], dependencies=[Depends(get_admin_user)])
 
@@ -94,6 +94,18 @@ def list_items(
 @router.post("/{kind}", status_code=201)
 def create_item(kind: LocalKind, body: dict, repo=Depends(get_repo)):
     return _run(lambda: service.create_item(repo, kind, _body(kind, body)))
+
+
+@router.put("/reviews/{review_id}/hidden")
+def hide_review(review_id: int, body: HiddenRequest, repo=Depends(get_repo)):
+    try:
+        return reviews.set_hidden(repo, review_id, body.hidden)
+    except reviews.ReviewNotFound:
+        raise HTTPException(status_code=404, detail="없는 후기입니다.") from None
+    except ReviewsSetupMissing:
+        raise HTTPException(
+            status_code=503, detail="010_reviews.sql 을 아직 실행하지 않았습니다. Supabase SQL Editor 에서 실행해 주세요."
+        ) from None
 
 
 @router.put("/{kind}/{item_id}/hidden")
