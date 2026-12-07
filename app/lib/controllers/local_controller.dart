@@ -12,6 +12,7 @@ class LocalController extends ChangeNotifier with SafeNotifier {
   LocalController({required ApiClient api, int? month}) : month = month ?? local.currentMonth() {
     season = Loader(() => api.getSeason(this.month));
     drinks = Loader(api.getDrinks);
+    products = Loader(api.getProducts);
     breweries = Loader(api.getBreweries);
     gift = Loader(() => api.getGift(budget: giftBudget, recipient: giftRecipient, drink: giftDrink, month: this.month));
   }
@@ -21,6 +22,7 @@ class LocalController extends ChangeNotifier with SafeNotifier {
 
   late final Loader<Season> season;
   late final Loader<DrinkList> drinks;
+  late final Loader<ProductList> products; // 제철 달력(모든 특산품)
   late final Loader<BreweryList> breweries;
   late final Loader<GiftList> gift;
 
@@ -30,7 +32,7 @@ class LocalController extends ChangeNotifier with SafeNotifier {
   bool giftDrink = false;
 
   /// 세 부분을 한꺼번에 듣고 싶은 화면용.
-  Listenable get all => Listenable.merge([this, season, drinks, breweries, gift]);
+  Listenable get all => Listenable.merge([this, season, drinks, products, breweries, gift]);
 
   /// 맨 위 학습용 · 음주 안내. 서버가 보내 준 글을 그대로 씁니다(먼저 도착한 쪽).
   String? get notice => season.data?.notice ?? drinks.data?.notice ?? breweries.data?.notice;
@@ -38,7 +40,7 @@ class LocalController extends ChangeNotifier with SafeNotifier {
   /// 고른 술을 빚는 양조장.
   List<Brewery> get visibleBreweries => local.breweriesFor(breweries.data?.items ?? const [], drink);
 
-  Future<void> start() => Future.wait([season.load(), drinks.load(), breweries.load(), gift.load()]);
+  Future<void> start() => Future.wait([season.load(), drinks.load(), products.load(), breweries.load(), gift.load()]);
 
   /// 달을 바꾸면 제철과 선물(그 달 제철로 고름)을 다시 부릅니다.
   Future<void> setMonth(int value) {
@@ -64,6 +66,7 @@ class LocalController extends ChangeNotifier with SafeNotifier {
   void dispose() {
     season.dispose();
     drinks.dispose();
+    products.dispose();
     breweries.dispose();
     gift.dispose();
     super.dispose();

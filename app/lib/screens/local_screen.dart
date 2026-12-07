@@ -11,6 +11,7 @@ import '../models/local.dart';
 import '../theme.dart';
 import '../widgets/brewery_map_view.dart';
 import '../widgets/chip_row.dart';
+import '../widgets/season_calendar.dart';
 import '../widgets/spot_image.dart';
 import '../widgets/state_views.dart';
 
@@ -138,6 +139,12 @@ class _LocalScreenState extends State<LocalScreen> {
                       ),
                     ),
                   ],
+                  const SizedBox(height: 28),
+                  _heading(context.t('local.calendarTitle')),
+                  ListenableBuilder(
+                    listenable: c.products,
+                    builder: (context, _) => SeasonCalendar(products: c.products, month: c.month, onPick: c.setMonth),
+                  ),
                   const SizedBox(height: 28),
                   _heading(
                     context.t('local.headKnow', params: {'month': monthName}),

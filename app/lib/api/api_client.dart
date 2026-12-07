@@ -244,6 +244,9 @@ class ApiClient {
         as Map<String, dynamic>,
   );
 
+  Future<ProductList> getProducts() async =>
+      ProductList.fromJson(await _get('/local/products') as Map<String, dynamic>);
+
   Future<DrinkList> getDrinks() async =>
       DrinkList.fromJson(await _get('/local/drinks') as Map<String, dynamic>);
 

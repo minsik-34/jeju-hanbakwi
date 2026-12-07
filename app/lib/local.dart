@@ -40,3 +40,55 @@ List<BreweryPin> breweryPins(List<Brewery> breweries, String drink) => [
 
 /// 찜 하나를 가리키는 글자. 술과 특산품의 id 가 겹쳐도 헷갈리지 않게 종류를 앞에 붙입니다(웹 lib/local.ts 와 같음).
 String favoriteKey(String type, String id) => '$type:$id';
+
+// ---------- 제철 달력 (웹의 web/src/lib/calendar.ts 와 같은 결과) ----------
+
+/// 달력의 한 줄: 특산품 하나의 12칸. cells[0] 은 1월 … cells[11] 은 12월, 제철이면 true.
+class SeasonRow {
+  const SeasonRow({required this.id, required this.name, required this.kind, required this.cells, required this.allYear});
+  final String id;
+  final String name;
+  final String kind;
+  final List<bool> cells;
+  final bool allYear;
+}
+
+/// 특산품 목록을 달력의 한 줄씩으로. 제철 달이 하나도 없는 것도 빈 줄로 남깁니다(빠뜨리지 않음).
+List<SeasonRow> seasonRows(List<Product> products) => [
+  for (final p in products)
+    () {
+      final cells = [for (final m in months) p.months.contains(m)];
+      return SeasonRow(id: p.id, name: p.name, kind: p.kind, cells: cells, allYear: cells.every((c) => c));
+    }(),
+];
+
+/// 그 달이 제철인 줄. 연중(열두 달 내내)은 "이번 달 제철" 요약에서 뺍니다.
+List<SeasonRow> inSeason(List<SeasonRow> rows, int month) => [
+  for (final r in rows)
+    if (r.cells[month - 1] && !r.allYear) r,
+];
+
+/// 그 달 제철인 줄을 위로(나머지는 원래 순서 그대로). 원래 목록은 바꾸지 않습니다.
+List<SeasonRow> sortForMonth(List<SeasonRow> rows, int month) => [
+  ...inSeason(rows, month),
+  for (final r in rows)
+    if (!(r.cells[month - 1] && !r.allYear)) r,
+];
+
+/// 제철이 이어지는 달을 한 구간으로 묶음. [12, 1, 2] 처럼 해를 넘는 겨울도 한 구간. 열두 달 내내거나 비면 빈 목록.
+List<({int from, int to})> seasonSpans(List<bool> cells) {
+  if (cells.every((c) => c) || !cells.any((c) => c)) return const [];
+  final start = cells.indexOf(false); // 쉬는 달부터 돌아가며 훑어 12월→1월 이음을 한 구간으로 봅니다.
+  final spans = <({int from, int to})>[];
+  int? from;
+  for (var i = 1; i <= 12; i++) {
+    final idx = (start + i) % 12;
+    if (cells[idx]) {
+      from ??= idx + 1;
+    } else if (from != null) {
+      spans.add((from: from, to: (idx + 11) % 12 + 1));
+      from = null;
+    }
+  }
+  return spans;
+}

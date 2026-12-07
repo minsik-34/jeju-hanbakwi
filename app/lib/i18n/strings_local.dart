@@ -105,6 +105,31 @@ const Map<String, List<String>> kLocalStrings = {
   'local.giftKindDrink': ['🍶 전통주 · {kind}', '🍶 Traditional liquor · {kind}', '🍶 伝統酒 · {kind}', '🍶 传统酒 · {kind}'],
   'local.giftKindProduct': ['🎁 특산품 · {kind}', '🎁 Local specialty · {kind}', '🎁 特産品 · {kind}', '🎁 特产 · {kind}'],
 
+  // 제철 달력
+  'local.calendarTitle': ['제철 달력', 'Seasonal calendar', '旬のカレンダー', '时令日历'],
+  'local.calendarHint': [
+    '색이 칠해진 달이 제철이에요. 달을 누르면 그 달의 꽃과 제철 특산품을 볼 수 있어요.',
+    'Colored months are in season. Tap a month to see its flowers and seasonal goods.',
+    '色のついた月が旬です。月を押すと、その月の花と旬の特産品が見られます。',
+    '有颜色的月份是当季。点击月份可查看当月的花和时令特产。',
+  ],
+  'local.nowInSeason': [
+    '{month} 제철: {names}',
+    'In season in {month}: {names}',
+    '{month}の旬：{names}',
+    '{month}时令：{names}',
+  ],
+  'local.nowNone': [
+    '{month}에는 따로 제철로 적힌 특산품이 없어요.',
+    'No goods are marked in season for {month}.',
+    '{month}に旬とされている特産品はありません。',
+    '{month}没有标注为时令的特产。',
+  ],
+  'local.calendarProduct': ['특산품', 'Local goods', '特産品', '特产'],
+  'local.calendarCell': ['{name} {month}: 제철', '{name} {month}: in season', '{name} {month}：旬', '{name} {month}：当季'],
+  'local.calendarCellOff': ['{name} {month}: 제철 아님', '{name} {month}: not in season', '{name} {month}：旬ではありません', '{name} {month}：非当季'],
+  'local.calendarSpan': ['{from}~{to}', '{from} to {to}', '{from}〜{to}', '{from}至{to}'],
+
   // 찜
   'local.favNeedLogin': [
     '찜은 로그인한 뒤에 할 수 있어요.',

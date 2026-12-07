@@ -393,9 +393,9 @@ void main() {
       await pumpScreen(tester, FakeApi(), const LocalScreen(month: 11));
       expect(find.text(notice), findsOneWidget);
       expect(find.text('알기 — 11월의 꽃과 제철'), findsOneWidget);
-      expect(find.text('노지 감귤'), findsOneWidget);
+      expect(find.text('노지 감귤'), findsNWidgets(2)); // 제철 달력의 줄 + 아래 제철 카드
       expect(find.text('10 · 11 · 12 · 1월'), findsOneWidget);
-      expect(find.text('연중'), findsOneWidget);
+      expect(find.text('연중'), findsNWidgets(2)); // 제철 달력의 줄 + 아래 제철 카드
 
       await scrollTo(tester, find.text('고소리술'));
       expect(find.text('어울리는 음식: 돔베고기, 방어회'), findsOneWidget);
@@ -471,7 +471,7 @@ void main() {
       api.failSeason = false;
       await tester.tap(find.text('다시 시도'));
       await tester.pumpAndSettle();
-      expect(find.text('노지 감귤'), findsOneWidget);
+      expect(find.text('노지 감귤'), findsNWidgets(2)); // 제철 달력의 줄 + 아래 제철 카드
     });
 
     testWidgets('서버가 꺼져 있으면 세 부분 모두 오류지만 화면은 그대로', (tester) async {

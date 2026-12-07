@@ -182,6 +182,7 @@ class FakeApi extends ApiClient {
   bool failSpots = false;
   bool failSeason = false;
   bool failDrinks = false;
+  bool failProducts = false;
   bool failBreweries = false;
   bool failGift = false;
   bool failFavorites = false;
@@ -288,6 +289,19 @@ class FakeApi extends ApiClient {
     seasonMonths.add(month);
     if (failSeason) throw offline;
     return Season.fromJson(seasonJson(month: month));
+  }
+
+  @override
+  Future<ProductList> getProducts() async {
+    if (failProducts) throw offline;
+    return ProductList.fromJson({
+      'notice': notice,
+      'month': null,
+      'items': [
+        ...(seasonJson(month: 11)['products'] as List),
+        {'id': 'hallabong', 'name': '한라봉', 'kind': '과일', 'area': '서귀포', 'months': [12, 1, 2, 3], 'note': ''},
+      ],
+    });
   }
 
   @override

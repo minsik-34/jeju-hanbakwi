@@ -173,6 +173,19 @@ class Season {
   );
 }
 
+/// `GET /local/products` (달을 정하지 않으면 모든 특산품)
+class ProductList {
+  final String notice;
+  final List<Product> items;
+
+  const ProductList({required this.notice, required this.items});
+
+  factory ProductList.fromJson(Map<String, dynamic> json) => ProductList(
+    notice: (json['notice'] ?? '') as String,
+    items: (json['items'] as List).map((e) => Product.fromJson(e as Map<String, dynamic>)).toList(),
+  );
+}
+
 /// `GET /local/gift` 의 한 줄 — 제철 특산품(product) 또는 전통주(drink).
 class GiftItem {
   final String type;
