@@ -196,6 +196,7 @@ class FakeApi extends ApiClient {
   Map<String, Object> lastGift = const {};
   bool failPlan = false;
   List<String> lastInclude = const [];
+  List<int> lastSpotIds = const [];
   bool failChat = false;
 
   int spotsCalls = 0;
@@ -242,8 +243,10 @@ class FakeApi extends ApiClient {
     String? companions,
     DateTime? startDate,
     List<String> include = const [],
+    List<int> spotIds = const [],
   }) async {
     lastInclude = include;
+    lastSpotIds = spotIds;
     if (failPlan) throw offline;
     return PlanResult.fromJson(planJson());
   }

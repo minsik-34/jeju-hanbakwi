@@ -65,15 +65,32 @@ class _FavoriteSpotsScreenState extends State<FavoriteSpotsScreen> {
             maxWidth: 760,
             child: ListView.separated(
               padding: const EdgeInsets.all(16),
-              itemCount: spots.length,
+              itemCount: spots.length + 1,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, i) => SizedBox(
-                height: SpotCard.height,
-                child: SpotCard(
-                  spot: spots[i],
-                  onTap: () => SpotDetailScreen.open(context, spotId: spots[i].id, initial: spots[i]),
-                ),
-              ),
+              itemBuilder: (context, i) {
+                // 맨 위: 찜한 곳으로 일정 짜기(플래너 탭으로 넘어가 찜한 곳 안에서만 짭니다).
+                if (i == 0) {
+                  return Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).popUntil((route) => route.isFirst);
+                        AppScope.of(context).shell.goPlannerWithFavorites();
+                      },
+                      icon: const Icon(Icons.auto_awesome),
+                      label: Text(context.t('spotFav.plan')),
+                    ),
+                  );
+                }
+                final spot = spots[i - 1];
+                return SizedBox(
+                  height: SpotCard.height,
+                  child: SpotCard(
+                    spot: spot,
+                    onTap: () => SpotDetailScreen.open(context, spotId: spot.id, initial: spot),
+                  ),
+                );
+              },
             ),
           );
         },

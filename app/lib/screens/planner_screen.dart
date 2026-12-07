@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../auth/chat_auth.dart';
 import '../controllers/planner_controller.dart';
+import '../controllers/spot_favorites_controller.dart';
 import '../i18n/i18n.dart';
 import '../models/plan.dart';
 import '../models/spot.dart';
@@ -38,6 +40,11 @@ class _PlannerScreenState extends State<PlannerScreen> {
   String _companion = '';
   DateTime? _startDate;
   final Set<String> _include = {};
+  // 찜한 곳 안에서만 짜기. 찜한 곳 화면의 버튼으로 넘어오면 켜진 채 시작합니다.
+  bool _onlyFavorites = false;
+  late final SpotFavoritesController _favorites;
+  late final ChatAuth _auth;
+  late final ShellController _shell;
   bool _started = false;
 
   @override
@@ -45,15 +52,69 @@ class _PlannerScreenState extends State<PlannerScreen> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    _controller = PlannerController(api: AppScope.of(context).api);
+    final scope = AppScope.of(context);
+    _controller = PlannerController(api: scope.api);
+    _favorites = SpotFavoritesController(api: scope.api);
+    _auth = scope.auth..addListener(_syncFavorites);
+    _shell = scope.shell..addListener(_takeFavoritesFlag);
+    _syncFavorites();
+    _takeFavoritesFlag();
+  }
+
+  void _syncFavorites() => _favorites.loadFor(_auth.accessToken);
+
+  /// 찜한 곳 화면의 "일정 짜기" 로 넘어왔으면 칩을 켜고 표시를 지웁니다.
+  void _takeFavoritesFlag() {
+    if (!_shell.planWithFavorites) return;
+    _shell.planWithFavorites = false;
+    if (mounted) {
+      setState(() => _onlyFavorites = true);
+    } else {
+      _onlyFavorites = true;
+    }
   }
 
   @override
   void dispose() {
+    _auth.removeListener(_syncFavorites);
+    _shell.removeListener(_takeFavoritesFlag);
+    _favorites.dispose();
     _controller.dispose();
     _message.dispose();
     super.dispose();
   }
+
+  /// "♡ 찜한 N곳 안에서만 짜기" 칩. 로그인했고 찜이 있을 때만 보이고, 아니면 켜 둔 경우에 한해 이유를 알려 줍니다.
+  Widget _favoritesChip() {
+    return ListenableBuilder(
+      listenable: _favorites,
+      builder: (context, _) {
+        if (_auth.accessToken == null) {
+          return _onlyFavorites ? _note(context.t('spotFav.onlyFavLogin')) : const SizedBox.shrink();
+        }
+        if (_favorites.loading) return const SizedBox.shrink();
+        if (_favorites.spots.isEmpty) {
+          return _onlyFavorites ? _note(context.t('spotFav.onlyFavEmpty')) : const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FilterChip(
+              label: Text(context.t('spotFav.onlyFav', params: {'n': '${_favorites.spots.length}'})),
+              selected: _onlyFavorites,
+              onSelected: (on) => setState(() => _onlyFavorites = on),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _note(String text) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Text(text, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+  );
 
   Future<void> _submit() => _controller.createPlan(
     message: _message.text.trim(),
@@ -61,6 +122,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
     companions: _companion.isEmpty ? null : _companion,
     startDate: _startDate,
     include: _include.toList(),
+    spotIds: _onlyFavorites ? [for (final s in _favorites.spots.take(30)) s.id] : const [],
     lang: context.lang,
   );
 
@@ -221,6 +283,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                 style: const TextStyle(color: AppColors.muted, fontSize: 12),
               ),
             ),
+          if (_auth.configured) _favoritesChip(),
           const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: _chooseDate,

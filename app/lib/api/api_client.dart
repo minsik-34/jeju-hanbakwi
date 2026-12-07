@@ -84,8 +84,11 @@ class ApiClient {
     String? companions,
     DateTime? startDate,
     List<String> include = const [],
+    List<int> spotIds = const [],
   }) async {
     final body = <String, dynamic>{'message': message, 'days': days};
+    // 비어 있지 않으면 서버가 이 관광지들 안에서만 일정을 짭니다(찜한 곳으로 일정 짜기).
+    if (spotIds.isNotEmpty) body['spot_ids'] = spotIds;
     // 'brewery' = 양조장 들르기, 'season' = 제철 특산품 맛보기
     if (include.isNotEmpty) body['include'] = include;
     if (companions != null && companions.isNotEmpty) {

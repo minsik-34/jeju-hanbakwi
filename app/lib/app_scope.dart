@@ -22,9 +22,17 @@ class ShellController extends ChangeNotifier {
 
   int tab = homeTab;
   ExploreRequest? exploreRequest;
+  // "찜한 곳으로 일정 짜기" 로 넘어왔다는 표시. 플래너 화면이 한 번 읽고 false 로 돌립니다.
+  bool planWithFavorites = false;
 
   void goTab(int index) {
     tab = index;
+    notifyListeners();
+  }
+
+  void goPlannerWithFavorites() {
+    planWithFavorites = true;
+    tab = plannerTab;
     notifyListeners();
   }
 
