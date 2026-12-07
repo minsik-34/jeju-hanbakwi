@@ -90,6 +90,12 @@
 | POST | `/me/trips` | 필요 | 일정 저장 |
 | DELETE | `/me/trips/{id}` | 필요 | 일정 삭제 |
 | GET | `/admin/me` | 관리자 | 내가 관리자인지 확인 (관리자 화면이 열릴 때 부름) |
+| GET | `/admin/{kind}` | 관리자 | 목록 · 검색 · 커서 (`kind` = `breweries` · `drinks` · `products` · `spots` · `users`) |
+| POST | `/admin/{kind}` | 관리자 | 새로 만들기 (`breweries` · `drinks` · `products` 만) |
+| PUT | `/admin/{kind}/{id}` | 관리자 | 고치기 (같은 세 가지만) |
+| PUT | `/admin/{kind}/{id}/hidden` | 관리자 | 숨기기 · 다시 보이기 (`breweries` · `drinks` · `products` · `spots`) |
+| PUT | `/admin/spots/{id}/theme` | 관리자 | 관광지에 "술·특산품" 주제 태그 켜기 · 끄기 |
+| PUT | `/admin/users/{id}/suspension` | 관리자 | 사용자 이용 정지 · 해제 |
 
 ### GET /status
 
@@ -241,7 +247,27 @@ X-Gemini-Api-Key: <개인 Gemini API 키>
 - 로그인 토큰의 이메일이 서버 환경변수 `ADMIN_EMAILS`(쉼표로 구분, 대소문자 무시)에 있어야 합니다. 이메일 목록은 `api/.env` 에만 두고 코드·문서에 적지 않습니다.
 - 토큰이 없거나 만료되면 `401`, 로그인했지만 관리자가 아니면 `403`, `ADMIN_EMAILS` 가 비어 있으면 모두 `403` 입니다.
 - `GET /admin/me` → `{ "id": "사용자 UUID", "email": "admin@example.com", "admin": true }`
+- 지우기는 없습니다. 잘못 올린 것은 **숨기기**로 공개 목록에서 뺍니다(`hidden`, 되돌릴 수 있음). 숨긴 것은 `/spots` · `/local/...` · AI 일정 · 상담에서 보이지 않습니다.
+- 숨기기 칸은 `supabase/migrations/009_admin.sql` 로 만듭니다. 이 SQL 을 실행하기 전에는 숨기기 · 정지가 `503` 입니다.
 
+#### GET /admin/{kind}
+
+쿼리: `q`(이름 · 이메일 등에 포함, 대소문자 무시) · `hidden`(true/false, 사용자는 `suspended`) · `cursor` · `limit`(1~50, 기본 20). 응답은 `/spots` 와 같은 `{ "items": [...], "total": N, "next_cursor": "..." | null }` 이고, 숨긴 것도 `hidden: true` 로 함께 보입니다. 순서는 화면 순서(`sort_order`, 관광지는 id, 사용자는 가입 순)이고 잘못된 `cursor` 는 `422` 입니다.
+
+사용자 항목: `{ "id", "email", "created_at", "last_sign_in_at", "suspended", "suspended_reason" }`
+
+#### 만들기 · 고치기 (`POST` 는 `201`, `PUT` 은 전체 바꿈)
+
+- 양조장: `{ name, area("제주시"|"서귀포시"), town, lat, lng, drinks[], note }` — `lat`·`lng` 는 둘 다 넣거나 둘 다 비우고, 제주 안(위도 33.0~33.6, 경도 126.1~127.0)이어야 합니다. `drinks` 는 등록된 술 이름이어야 합니다.
+- 술: `{ name, kind, strength, story, taste, pairing[] }`
+- 특산품: `{ name, kind, area, months[1~12], note, image_url, image_credit, image_source_url }` — `image_url` 이 있으면 `http` 로 시작하고 출처(`image_credit`)도 있어야 합니다.
+- 이름 · 종류가 비면 `422`, 없는 `id` 는 `404`. `id` 는 서버가 정합니다.
+
+#### 숨기기 · 주제 태그 · 정지
+
+- `PUT .../hidden` 본문 `{ "hidden": true }` → 바뀐 항목.
+- `PUT /admin/spots/{id}/theme` 본문 `{ "on": true }` → 바뀐 관광지(`theme_tags` 에 "술·특산품" 을 넣거나 뺌).
+- `PUT /admin/users/{id}/suspension` 본문 `{ "suspended": true, "reason": "..." }` → 바뀐 사용자. 정지된 사용자는 로그인이 필요한 모든 주소에서 `403`. 자기 자신은 정지할 수 없습니다(`422`).
 ### 개인정보 수집·이용 동의 `/me/consent`
 
 처음 Google 로그인(= 가입) 뒤 상담을 쓰기 전에 받는 동의입니다. 문서는 [개인정보 처리방침](privacy-policy.md) · [수집·이용 동의서](privacy-consent.md).

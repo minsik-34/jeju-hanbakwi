@@ -123,15 +123,7 @@ def choose_planners(api_key: str, include: list[str] | None = None) -> list[Plan
 
 def plan_trip(request: PlanRequest, repo, api_key: str) -> PlanResponse:
     """DB 관광지를 모두 불러와 작성기를 차례로 시도합니다."""
-    spots: list[dict] = []
-    page = 1
-    total = 0
-    while page == 1 or len(spots) < total:
-        items, total = repo.list_spots(page=page, size=50)
-        if not items:
-            break
-        spots.extend(items)
-        page += 1
+    spots = repo.list_all_spots()  # 숨긴 관광지는 빠져 있습니다
 
     include = request.include
     context = PlanningInput(

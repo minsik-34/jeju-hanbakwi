@@ -72,28 +72,75 @@ class FakeRepo:
         self.consents = {}  # user_id → {version, agreed_at}
         self.chat_logs = []  # {id, user_id, title, messages, created_at}
         self.local_favorites = []  # {user_id, item_type, item_id, created_at} — 뒤가 최근
+        # 관리자: 표 이름 → 줄들(숨긴 것 포함), 가입한 사용자, 정지(user_id → 이유)
+        self.tables = {
+            "spots": self.spots,
+            "local_drinks": [dict(x, sort_order=i) for i, x in enumerate(DRINKS, 1)],
+            "local_products": [dict(x, sort_order=i) for i, x in enumerate(PRODUCTS, 1)],
+            "local_breweries": [dict(x, sort_order=i) for i, x in enumerate(BREWERIES, 1)],
+        }
+        self.auth_users = [
+            {"id": "11111111-1111-4111-8111-111111111111", "email": "a@example.com", "created_at": "2026-01-01T00:00:00+00:00", "last_sign_in_at": None},
+            {"id": "22222222-2222-4222-8222-222222222222", "email": "b@example.com", "created_at": "2026-02-01T00:00:00+00:00", "last_sign_in_at": None},
+        ]
+        self.suspensions = {}
 
     def list_spots(self, page=1, size=20):
         start = (page - 1) * size
         return self.spots[start : start + size], len(self.spots)
 
     def list_all_spots(self):
-        return list(self.spots)
+        return [dict(s) for s in self.spots if not s.get("hidden")]
 
     def get_spot(self, spot_id):
-        return next((s for s in self.spots if s["id"] == spot_id), None)
+        return next((s for s in self.spots if s["id"] == spot_id and not s.get("hidden")), None)
+
+    def _shown(self, table):
+        return [dict(x) for x in self.tables[table] if not x.get("hidden")]
 
     def list_local_flowers(self):
         return [dict(x) for x in FLOWERS]
 
     def list_local_drinks(self):
-        return [dict(x) for x in DRINKS]
+        return self._shown("local_drinks")
 
     def list_local_products(self):
-        return [dict(x) for x in PRODUCTS]
+        return self._shown("local_products")
 
     def list_local_breweries(self):
-        return [dict(x) for x in BREWERIES]
+        return self._shown("local_breweries")
+
+    def admin_list(self, table):
+        return [dict(x) for x in self.tables[table]]
+
+    def admin_get(self, table, item_id):
+        return next((dict(x) for x in self.tables[table] if x["id"] == item_id), None)
+
+    def admin_insert(self, table, row):
+        self.tables[table].append(dict(row))
+        return dict(row)
+
+    def admin_update(self, table, item_id, patch):
+        for row in self.tables[table]:
+            if row["id"] == item_id:
+                row.update(patch)
+                return dict(row)
+        return None
+
+    def list_auth_users(self):
+        return [dict(u) for u in self.auth_users]
+
+    def list_suspensions(self):
+        return dict(self.suspensions)
+
+    def is_suspended(self, user_id):
+        return user_id in self.suspensions
+
+    def set_suspension(self, user_id, reason):
+        self.suspensions[user_id] = reason
+
+    def clear_suspension(self, user_id):
+        self.suspensions.pop(user_id, None)
 
     def get_consent(self, user_id):
         row = self.consents.get(user_id)

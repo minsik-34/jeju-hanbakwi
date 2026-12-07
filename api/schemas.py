@@ -3,7 +3,7 @@
 import datetime as dt
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Spot(BaseModel):
@@ -264,3 +264,57 @@ class GiftList(BaseModel):
     month: int
     note: str  # 가격이 없어 개수로만 맞췄다는 안내 등
     items: list[GiftItem]
+
+
+# ---------- 관리자 (docs/api.md "관리자 주소") ----------
+class _AdminInput(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)  # 앞뒤 공백은 지움
+
+
+class BreweryInput(_AdminInput):
+    name: str = Field(min_length=1, max_length=60)
+    area: Literal["제주시", "서귀포시"]
+    town: str = Field(default="", max_length=30)
+    lat: float | None = None
+    lng: float | None = None
+    drinks: list[str] = Field(default=[], max_length=20)
+    note: str = Field(default="", max_length=500)
+
+
+class DrinkInput(_AdminInput):
+    name: str = Field(min_length=1, max_length=60)
+    kind: str = Field(min_length=1, max_length=30)
+    strength: str = Field(default="", max_length=30)
+    story: str = Field(default="", max_length=1000)
+    taste: str = Field(default="", max_length=300)
+    pairing: list[str] = Field(default=[], max_length=20)
+
+
+class ProductInput(_AdminInput):
+    name: str = Field(min_length=1, max_length=60)
+    kind: str = Field(min_length=1, max_length=30)
+    area: str = Field(default="", max_length=30)
+    months: list[int] = Field(default=[], max_length=12)
+    note: str = Field(default="", max_length=500)
+    image_url: str | None = Field(default=None, max_length=500)
+    image_credit: str | None = Field(default=None, max_length=200)
+    image_source_url: str | None = Field(default=None, max_length=500)
+
+
+class HiddenRequest(BaseModel):
+    hidden: bool
+
+
+class ThemeRequest(BaseModel):
+    on: bool
+
+
+class SuspensionRequest(BaseModel):
+    suspended: bool
+    reason: str = Field(default="", max_length=200)
+
+
+class AdminList(BaseModel):
+    items: list[dict]
+    total: int
+    next_cursor: str | None = None

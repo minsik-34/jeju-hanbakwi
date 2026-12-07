@@ -7,6 +7,7 @@ import httpx
 from fastapi import Depends, Header, HTTPException
 
 from config import settings
+from repo import get_repo
 
 
 @dataclass(frozen=True)
@@ -15,7 +16,7 @@ class AuthenticatedUser:
     email: str = ""
 
 
-def get_current_user(authorization: str | None = Header(default=None)) -> AuthenticatedUser:
+def get_current_user(authorization: str | None = Header(default=None), repo=Depends(get_repo)) -> AuthenticatedUser:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Google 로그인 후 이용해 주세요.")
     if not settings.supabase_url or not settings.supabase_service_role_key:
@@ -43,6 +44,8 @@ def get_current_user(authorization: str | None = Header(default=None)) -> Authen
     except (ValueError, KeyError, TypeError):
         raise HTTPException(status_code=401, detail="로그인 정보를 확인할 수 없습니다.") from None
     email = response.json().get("email")
+    if repo.is_suspended(str(user_id)):
+        raise HTTPException(status_code=403, detail="이용이 정지된 계정입니다. 문의해 주세요.")
     return AuthenticatedUser(id=user_id, email=email.lower() if isinstance(email, str) else "")
 
 

@@ -7,15 +7,27 @@
   list_spots(page, size) → (목록, 전체 개수) · list_all_spots() → 전부(id 순서)
   get_spot(spot_id) → 한 곳 또는 None
   list_local_flowers() · list_local_drinks() · list_local_products() · list_local_breweries() → 목록
+  관리자: admin_list(table) · admin_get(table, id) · admin_insert(table, row) · admin_update(table, id, patch)
+          list_auth_users() · list_suspensions() · is_suspended(user_id) · set_suspension(user_id, reason) · clear_suspension(user_id)
+  (숨긴 항목은 공개용 함수에서 빠집니다. 숨기기 칸이 아직 없어도 동작하도록 파이썬에서 거릅니다.)
   get_consent(user_id) → {version, agreed_at} 또는 None · save_consent(user_id, version) → 저장한 줄 · delete_consent(user_id)
 """
 
 from datetime import datetime, timezone
 from functools import lru_cache
 
+from postgrest.exceptions import APIError
 from supabase import Client, create_client
 
 from config import settings
+
+
+class AdminSetupMissing(Exception):
+    """009_admin.sql 을 아직 실행하지 않아 숨기기 · 정지 칸이 없을 때."""
+
+
+def _visible(rows: list[dict]) -> list[dict]:
+    return [row for row in rows if not row.get("hidden")]
 
 
 @lru_cache
@@ -48,11 +60,12 @@ class SupabaseRepo:
             chunk = self.db.table("spots").select("*").order("id").range(len(rows), len(rows) + 999).execute().data
             rows.extend(chunk)
             if len(chunk) < 1000:
-                return rows
+                return _visible(rows)
 
     def get_spot(self, spot_id: int):
         result = self.db.table("spots").select("*").eq("id", spot_id).limit(1).execute()
-        return result.data[0] if result.data else None
+        row = result.data[0] if result.data else None
+        return None if row is None or row.get("hidden") else row
 
     def upsert_spots(self, rows: list[dict]) -> int:
         """원본 출처·번호가 같은 관광지는 갱신하고, 새 관광지는 추가합니다."""
@@ -64,7 +77,7 @@ class SupabaseRepo:
     # ---------- 내 주제: 제주 술 · 특산품 ----------
     # 몇십 줄뿐이라 통째로 읽고, 달 · 술 이름으로 거르는 일은 services/local_topic.py 가 합니다.
     def _list_by_order(self, table: str):
-        return self.db.table(table).select("*").order("sort_order").execute().data
+        return _visible(self.db.table(table).select("*").order("sort_order").execute().data)
 
     def list_local_flowers(self):
         return self._list_by_order("local_flowers")
@@ -77,6 +90,77 @@ class SupabaseRepo:
 
     def list_local_breweries(self):
         return self._list_by_order("local_breweries")
+
+    # ---------- 관리자 ----------
+    # 숨긴 것까지 모두 다룹니다. 관리자 확인은 routers/admin.py 의 get_admin_user 가 합니다.
+    def admin_list(self, table: str):
+        order = "id" if table == "spots" else "sort_order"
+        rows: list[dict] = []
+        while True:
+            chunk = self.db.table(table).select("*").order(order).range(len(rows), len(rows) + 999).execute().data
+            rows.extend(chunk)
+            if len(chunk) < 1000:
+                return rows
+
+    def admin_get(self, table: str, item_id):
+        result = self.db.table(table).select("*").eq("id", item_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+    def admin_insert(self, table: str, row: dict):
+        return self._admin_write(lambda: self.db.table(table).insert(row).execute())[0]
+
+    def admin_update(self, table: str, item_id, patch: dict):
+        data = self._admin_write(lambda: self.db.table(table).update(patch).eq("id", item_id).execute())
+        return data[0] if data else None
+
+    @staticmethod
+    def _admin_write(run):
+        try:
+            return run().data
+        except APIError as error:
+            if error.code in ("PGRST204", "42703", "42P01", "PGRST205"):  # 칸 · 표가 없음
+                raise AdminSetupMissing from error
+            raise
+
+    def list_auth_users(self):
+        """가입한 사용자 전부(Supabase 인증). 비밀 키로만 부를 수 있습니다."""
+        users, page = [], 1
+        while True:
+            chunk = self.db.auth.admin.list_users(page=page, per_page=1000)
+            users.extend(chunk)
+            if len(chunk) < 1000:
+                break
+            page += 1
+        return [
+            {
+                "id": str(u.id),
+                "email": u.email or "",
+                "created_at": u.created_at.isoformat() if u.created_at else "",
+                "last_sign_in_at": u.last_sign_in_at.isoformat() if u.last_sign_in_at else None,
+            }
+            for u in users
+        ]
+
+    def list_suspensions(self):
+        try:
+            rows = self.db.table("user_suspensions").select("user_id, reason").execute().data
+        except APIError as error:
+            raise AdminSetupMissing from error
+        return {row["user_id"]: row["reason"] for row in rows}
+
+    def is_suspended(self, user_id: str) -> bool:
+        try:
+            result = self.db.table("user_suspensions").select("user_id").eq("user_id", user_id).limit(1).execute()
+        except APIError:
+            return False  # 009 를 실행하기 전에는 정지된 사람이 없습니다
+        return bool(result.data)
+
+    def set_suspension(self, user_id: str, reason: str) -> None:
+        row = {"user_id": user_id, "reason": reason}
+        self._admin_write(lambda: self.db.table("user_suspensions").upsert(row, on_conflict="user_id").execute())
+
+    def clear_suspension(self, user_id: str) -> None:
+        self._admin_write(lambda: self.db.table("user_suspensions").delete().eq("user_id", user_id).execute())
 
     # ---------- 개인정보 동의 ----------
     # user_consents 는 사용자마다 한 줄. 항상 user_id 조건을 붙입니다(서버는 RLS 를 건너뜀).
