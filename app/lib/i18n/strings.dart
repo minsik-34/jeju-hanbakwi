@@ -3,6 +3,7 @@ import 'strings_common.dart';
 import 'strings_explore.dart';
 import 'strings_home.dart';
 import 'strings_local.dart';
+import 'strings_reviews.dart';
 
 /// 모든 문구. 줄 하나는 [한국어, English, 日本語, 中文] 순서입니다.
 /// 키는 `화면.이름` 모양이고, 파일마다 맡은 접두사가 다릅니다(겹치면 아래에서 오류).
@@ -11,6 +12,7 @@ final Map<String, List<String>> kStrings = _merge([
   kHomeStrings,
   kExploreStrings,
   kLocalStrings,
+  kReviewsStrings,
   kChatStrings,
 ]);
 

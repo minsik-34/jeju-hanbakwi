@@ -11,6 +11,7 @@ import '../models/chat.dart';
 import '../models/consent.dart';
 import '../models/local.dart';
 import '../models/plan.dart';
+import '../models/review.dart';
 import '../models/spot.dart';
 
 /// 서버가 돌려준 오류(또는 서버에 닿지 못한 상황)를 한국어 메시지로 담습니다.
@@ -199,6 +200,29 @@ class ApiClient {
   Future<void> removeLocalFavorite(String accessToken, String type, String id) =>
       _delete('/me/local-favorites/${Uri.encodeComponent(type)}/${Uri.encodeComponent(id)}', headers: _bearer(accessToken));
 
+  // ---- 관광지 후기 ----
+
+  Future<ReviewPage> getReviews(int spotId, {String? cursor}) async => ReviewPage.fromJson(
+    await _get('/spots/$spotId/reviews', query: {'limit': '10', if (cursor != null) 'cursor': cursor}) as Map<String, dynamic>,
+  );
+
+  /// 아직 안 썼으면(404) 오류가 아니라 null.
+  Future<MyReview?> getMyReview(String accessToken, int spotId) async {
+    try {
+      return MyReview.fromJson(await _get('/me/reviews/$spotId', headers: _bearer(accessToken)) as Map<String, dynamic>);
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  /// 쓰기와 고치기를 같은 주소로 합니다(관광지당 한 사람 한 개).
+  Future<MyReview> saveReview(String accessToken, int spotId, int rating, String body) async => MyReview.fromJson(
+    await _putJson('/me/reviews/$spotId', {'rating': rating, 'body': body}, headers: _bearer(accessToken)) as Map<String, dynamic>,
+  );
+
+  Future<void> deleteReview(String accessToken, int spotId) => _delete('/me/reviews/$spotId', headers: _bearer(accessToken));
+
   Map<String, String> _bearer(String accessToken) => {
     'Authorization': 'Bearer $accessToken',
   };
@@ -309,6 +333,30 @@ class ApiClient {
       _detailOf(text, response.statusCode),
       statusCode: response.statusCode,
     );
+  }
+
+  Future<dynamic> _putJson(
+    String path,
+    Map<String, dynamic> body, {
+    Map<String, String> headers = const {},
+  }) async {
+    final http.Response response;
+    try {
+      response = await _client
+          .put(
+            Uri.parse('$baseUrl$path'),
+            headers: {'Accept': 'application/json', 'Content-Type': 'application/json', ...headers},
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 30));
+    } catch (_) {
+      throw const ApiException('서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.');
+    }
+    final text = utf8.decode(response.bodyBytes);
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return jsonDecode(text);
+    }
+    throw ApiException(_detailOf(text, response.statusCode), statusCode: response.statusCode);
   }
 
   /// 본문 없는 204 로 답하는 지우기 주소용.

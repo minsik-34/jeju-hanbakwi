@@ -8,6 +8,7 @@ import 'package:jeju_hanbakwi/models/chat.dart';
 import 'package:jeju_hanbakwi/models/consent.dart';
 import 'package:jeju_hanbakwi/models/local.dart';
 import 'package:jeju_hanbakwi/models/plan.dart';
+import 'package:jeju_hanbakwi/models/review.dart';
 import 'package:jeju_hanbakwi/models/spot.dart';
 
 /// 테스트에서 쓰는 관광지 JSON (docs/api.md 의 Spot 모양).
@@ -351,6 +352,53 @@ class FakeApi extends ApiClient {
   Future<void> removeLocalFavorite(String accessToken, String type, String id) async {
     if (failFavorites) throw offline;
     favorites.remove('$type:$id');
+  }
+
+  // ---- 후기: 서버처럼 최신(번호 큰 것)이 먼저, 한 사람 한 개(여기서는 로그인한 한 사람) ----
+  final List<MyReview> reviews = []; // 모두의 후기. 마지막에 있는 것이 가장 최근
+  int? myReviewId; // 로그인한 사람의 후기 번호
+  bool failReviews = false;
+  ApiException? saveReviewError;
+  int reviewListCalls = 0;
+
+  MyReview _fakeReview(int id, int rating, String body) =>
+      MyReview(id: id, author: '제주 여행자 0001', rating: rating, body: body, createdAt: '2026-12-0${id % 9}T00:00:00+00:00');
+
+  @override
+  Future<ReviewPage> getReviews(int spotId, {String? cursor}) async {
+    reviewListCalls++;
+    if (failReviews) throw offline;
+    final shown = reviews.reversed.where((r) => !r.hidden).toList();
+    final start = cursor == null ? 0 : int.parse(cursor);
+    final items = shown.skip(start).take(10).toList();
+    final end = start + items.length;
+    final average = shown.isEmpty ? null : shown.fold<int>(0, (s, r) => s + r.rating) / shown.length;
+    return ReviewPage(items: items, total: shown.length, average: average, nextCursor: end < shown.length ? '$end' : null);
+  }
+
+  @override
+  Future<MyReview?> getMyReview(String accessToken, int spotId) async {
+    if (failReviews) throw offline;
+    for (final r in reviews) {
+      if (r.id == myReviewId) return r;
+    }
+    return null;
+  }
+
+  @override
+  Future<MyReview> saveReview(String accessToken, int spotId, int rating, String body) async {
+    if (saveReviewError case final error?) throw error;
+    reviews.removeWhere((r) => r.id == myReviewId);
+    final review = _fakeReview(reviews.length + 100, rating, body);
+    myReviewId = review.id;
+    reviews.add(review);
+    return review;
+  }
+
+  @override
+  Future<void> deleteReview(String accessToken, int spotId) async {
+    reviews.removeWhere((r) => r.id == myReviewId);
+    myReviewId = null;
   }
 
   @override

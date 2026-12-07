@@ -1,0 +1,48 @@
+/// 관광지 후기 문구(접두사 reviews.). 줄 하나는 [한국어, English, 日本語, 中文].
+const Map<String, List<String>> kReviewsStrings = {
+  'reviews.title': ['여행자 후기', 'Traveler reviews', '旅行者のレビュー', '旅行者点评'],
+  'reviews.count': ['{n}개', '{n}', '{n}件', '{n}条'],
+  'reviews.average': ['평균 별점 {avg}', 'Average {avg}', '平均 {avg}', '平均 {avg}'],
+  'reviews.empty': ['아직 후기가 없어요', 'No reviews yet', 'まだレビューがありません', '还没有点评'],
+  'reviews.emptyHint': [
+    '다녀오셨다면 첫 후기를 남겨 주세요.',
+    'If you have been here, leave the first review.',
+    '行ったことがあれば、最初のレビューをどうぞ。',
+    '如果您去过，请留下第一条点评。',
+  ],
+  'reviews.loginNeeded': [
+    '후기를 쓰려면 로그인해 주세요.',
+    'Please sign in to write a review.',
+    'レビューを書くにはログインしてください。',
+    '请登录后再写点评。',
+  ],
+  'reviews.goLogin': ['로그인하러 가기', 'Go to sign in', 'ログインする', '去登录'],
+  'reviews.formNew': ['후기 남기기', 'Leave a review', 'レビューを書く', '写点评'],
+  'reviews.formEdit': ['내 후기 고치기', 'Edit my review', 'レビューを直す', '修改我的点评'],
+  'reviews.star': ['{n}점', '{n} stars', '{n}点', '{n}分'],
+  'reviews.bodyHint': [
+    '어땠는지 한 줄로 알려 주세요 (200자까지)',
+    'Tell us how it was in one line (up to 200 characters)',
+    '感想をひとことで（200文字まで）',
+    '用一句话说说感受（最多200字）',
+  ],
+  'reviews.save': ['남기기', 'Post', '投稿', '发布'],
+  'reviews.update': ['고치기', 'Update', '更新', '修改'],
+  'reviews.remove': ['지우기', 'Delete', '削除', '删除'],
+  'reviews.saving': ['저장 중...', 'Saving...', '保存中...', '保存中...'],
+  'reviews.noRating': ['별점을 골라 주세요.', 'Please pick a rating.', '評価を選んでください。', '请选择评分。'],
+  'reviews.noBody': ['후기를 한 줄 적어 주세요.', 'Please write a short review.', 'レビューを書いてください。', '请写一句点评。'],
+  'reviews.tooLong': [
+    '후기는 200자까지 쓸 수 있어요.',
+    'Reviews can be up to 200 characters.',
+    'レビューは200文字までです。',
+    '点评最多200字。',
+  ],
+  'reviews.hiddenNote': [
+    '관리자가 이 후기를 숨겼어요. 다른 사람에게는 보이지 않아요.',
+    'An admin has hidden this review. Other people cannot see it.',
+    '管理者がこのレビューを非表示にしました。他の人には見えません。',
+    '管理员已隐藏这条点评，其他人看不到。',
+  ],
+  'reviews.more': ['후기 더 보기', 'Show more reviews', 'もっと見る', '查看更多点评'],
+};

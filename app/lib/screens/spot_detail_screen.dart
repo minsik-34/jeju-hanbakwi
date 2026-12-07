@@ -5,6 +5,7 @@ import '../controllers/loader.dart';
 import '../i18n/i18n.dart';
 import '../models/spot.dart';
 import '../theme.dart';
+import '../widgets/reviews_section.dart';
 import '../widgets/spot_card.dart';
 import '../widgets/spot_image.dart';
 import '../widgets/state_views.dart';
@@ -142,6 +143,7 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
               ),
             ],
           ),
+          ReviewsSection(spotId: spot.id),
         ],
       ),
     );
