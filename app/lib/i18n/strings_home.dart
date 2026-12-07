@@ -76,6 +76,19 @@ const Map<String, List<String>> kHomeStrings = {
     '今月紹介できる季節の情報はまだありません',
     '本月暂无可介绍的季节资料',
   ],
+  'home.pairTitle': ['{month}월의 추천 술', 'Drinks for month {month}', '{month}月のおすすめのお酒', '{month}月推荐的酒'],
+  'home.pairDesc': [
+    '제철 안주와 어울리는 술이에요.',
+    'Drinks that go with foods in season.',
+    '旬の食材に合うお酒です。',
+    '与当季食材相配的酒。',
+  ],
+  'home.pairWith': [
+    '{food} · 지금 제철인 {product}',
+    '{food} · {product}, in season now',
+    '{food} · 今が旬の{product}',
+    '{food} · 当季的{product}',
+  ],
   'home.flowerLabel': ['이번 달의 꽃', "This month's flower", '今月の花', '本月的花'],
   'home.productLabel': [
     '제철 특산품 · {area}',

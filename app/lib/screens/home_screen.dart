@@ -30,6 +30,9 @@ class _HomeScreenState extends State<HomeScreen> with SpotFavoritesHost {
   final _search = TextEditingController();
   late final Loader<List<Spot>> _spots;
   late final Loader<Season> _season;
+  // 이달의 추천 술용. 덤 정보라서 불러오는 중 · 오류 · 없음이면 그 부분만 숨깁니다.
+  late final Loader<ProductList> _products;
+  late final Loader<DrinkList> _drinks;
   bool _started = false;
 
   @override
@@ -43,15 +46,19 @@ class _HomeScreenState extends State<HomeScreen> with SpotFavoritesHost {
     // 서버가 주제 장소를 먼저 주므로 첫 몇 곳만 받습니다.
     _spots = Loader(() async => (await api.getSpotPage(limit: HomeScreen.recommendCount)).items)..load();
     _season = Loader(() => api.getSeason(local.currentMonth()))..load();
+    _products = Loader(api.getProducts)..load();
+    _drinks = Loader(api.getDrinks)..load();
   }
 
-  Future<void> _refresh() => Future.wait([_spots.load(), _season.load()]);
+  Future<void> _refresh() => Future.wait([_spots.load(), _season.load(), _products.load(), _drinks.load()]);
 
   @override
   void dispose() {
     disposeSpotFavorites();
     _spots.dispose();
     _season.dispose();
+    _products.dispose();
+    _drinks.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -107,6 +114,10 @@ class _HomeScreenState extends State<HomeScreen> with SpotFavoritesHost {
               ListenableBuilder(
                 listenable: _season,
                 builder: (context, _) => _seasonal(shell),
+              ),
+              ListenableBuilder(
+                listenable: Listenable.merge([_products, _drinks]),
+                builder: (context, _) => _pairs(shell),
               ),
             ],
           ),
@@ -297,6 +308,42 @@ class _HomeScreenState extends State<HomeScreen> with SpotFavoritesHost {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// 이달의 추천 술: 제철 특산품과 어울리는 술 최대 3개. 누르면 술 · 특산품 탭으로 갑니다.
+  Widget _pairs(ShellController shell) {
+    final month = local.currentMonth();
+    final pairs = local.bestPairs(
+      _products.data?.items ?? const [],
+      _drinks.data?.items ?? const [],
+      month,
+      limit: 3,
+    );
+    if (pairs.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.t('home.pairTitle', params: {'month': month}),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(context.t('home.pairDesc'), style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+          const SizedBox(height: 8),
+          for (final pair in pairs)
+            Card(
+              child: ListTile(
+                onTap: () => shell.goTab(ShellController.localTab),
+                title: Text(pair.drink.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(context.t('home.pairWith', params: {'food': pair.food, 'product': pair.product.name})),
+                trailing: const Icon(Icons.chevron_right),
+              ),
+            ),
+        ],
       ),
     );
   }
