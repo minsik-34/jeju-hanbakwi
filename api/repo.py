@@ -185,6 +185,29 @@ class SupabaseRepo:
     def delete_consent(self, user_id: str) -> None:
         self.db.table("user_consents").delete().eq("user_id", user_id).execute()
 
+    # ---------- 관광지 찜 ----------
+    # favorites 도 항상 user_id 조건을 붙입니다(서버는 RLS 를 건너뜀).
+    def list_favorite_spot_ids(self, user_id: str) -> list[int]:
+        """최근에 찜한 순의 관광지 id."""
+        rows = (
+            self.db.table("favorites")
+            .select("spot_id")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .execute()
+            .data
+        )
+        return [r["spot_id"] for r in rows]
+
+    def add_favorite_spot(self, user_id: str, spot_id: int) -> None:
+        # 이미 찜했으면 그대로 둡니다(두 번 눌러도 오류 없이).
+        self.db.table("favorites").upsert(
+            {"user_id": user_id, "spot_id": spot_id}, on_conflict="user_id,spot_id", ignore_duplicates=True
+        ).execute()
+
+    def delete_favorite_spot(self, user_id: str, spot_id: int) -> None:
+        self.db.table("favorites").delete().eq("user_id", user_id).eq("spot_id", spot_id).execute()
+
     # ---------- 술 · 특산품 찜 ----------
     # local_favorites 도 항상 user_id 조건을 붙입니다(서버는 RLS 를 건너뜀).
     def list_local_favorites(self, user_id: str):

@@ -314,7 +314,7 @@ X-Gemini-Api-Key: <개인 Gemini API 키>
 - `POST /me/favorites` 요청 `{ "spot_id": 12 }` → `201` `{ "spot_id": 12 }` (이미 찜했어도 201, 없는 관광지면 404)
 - `DELETE /me/favorites/12` → `204` (본문 없음)
 
-> `my-jeju` 브랜치에는 관광지 찜(`/me/favorites`)이 아직 없습니다(4일차 기능). 술 · 특산품 찜만 있습니다.
+> 관광지가 없거나 숨겨졌으면 찜할 수 없고(404), 목록에서도 빠집니다. 다른 사람의 찜은 보이지도 지워지지도 않습니다.
 
 ### 술 · 특산품 찜 (`supabase/migrations/007_local_favorites.sql`)
 

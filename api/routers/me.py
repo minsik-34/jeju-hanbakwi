@@ -5,7 +5,7 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from auth import AuthenticatedUser, get_current_user
 from repo import ReviewsSetupMissing, get_repo
@@ -14,14 +14,18 @@ from schemas import (
     ChatLogSummary,
     ConsentRequest,
     ConsentStatus,
+    FavoriteSpotRequest,
     LocalFavoriteList,
     LocalFavoriteRequest,
     MyReview,
     ReviewInput,
     SavedChatRequest,
+    Spot,
 )
 from services.chat_logs import ChatLogNotFound, ConsentRequired, TooManyLogs, delete_log, get_log, list_logs, save_log
 from services.consent import ConsentVersionMismatch, consent_status, record_consent, withdraw_consent
+from services.photos import with_photo_address
+from services.spot_favorites import FavoriteSpotNotFound, add_favorite_spot, list_favorite_spots, remove_favorite_spot
 from services.local_favorites import LocalItemNotFound, add_favorite, list_favorites, remove_favorite
 
 from services.reviews import ReviewNotFound, SpotNotFound, my_review, remove_review, write_review
@@ -47,6 +51,27 @@ def agree(body: ConsentRequest, user: AuthenticatedUser = Depends(get_current_us
 @router.delete("/me/consent", status_code=204)
 def withdraw(user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
     withdraw_consent(repo, str(user.id))
+    return Response(status_code=204)
+
+
+# ---------- 관광지 찜 ----------
+@router.get("/me/favorites", response_model=list[Spot])
+def my_spot_favorites(request: Request, user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
+    return [with_photo_address(s, request) for s in list_favorite_spots(repo, str(user.id))]
+
+
+@router.post("/me/favorites", status_code=201, response_model=FavoriteSpotRequest)
+def add_spot_favorite(body: FavoriteSpotRequest, user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
+    try:
+        add_favorite_spot(repo, str(user.id), body.spot_id)
+    except FavoriteSpotNotFound:
+        raise HTTPException(status_code=404, detail="관광지를 찾을 수 없습니다.") from None
+    return body
+
+
+@router.delete("/me/favorites/{spot_id}", status_code=204)
+def remove_spot_favorite(spot_id: int, user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
+    remove_favorite_spot(repo, str(user.id), spot_id)
     return Response(status_code=204)
 
 

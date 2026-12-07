@@ -73,6 +73,7 @@ class FakeRepo:
         self.chat_logs = []  # {id, user_id, title, messages, created_at}
         self.reviews = []  # {id, spot_id, user_id, rating, body, hidden, created_at}
         self.reviews_ready = True  # False 면 010_reviews.sql 을 실행하기 전 상태를 흉내
+        self.favorite_spots = []  # {user_id, spot_id} — 뒤가 최근
         self.local_favorites = []  # {user_id, item_type, item_id, created_at} — 뒤가 최근
         # 관리자: 표 이름 → 줄들(숨긴 것 포함), 가입한 사용자, 정지(user_id → 이유)
         self.tables = {
@@ -179,6 +180,17 @@ class FakeRepo:
 
     def delete_all_chat_logs(self, user_id):
         self.chat_logs = [r for r in self.chat_logs if r["user_id"] != user_id]
+
+    def list_favorite_spot_ids(self, user_id):
+        return [f["spot_id"] for f in reversed(self.favorite_spots) if f["user_id"] == user_id]
+
+    def add_favorite_spot(self, user_id, spot_id):
+        if any((f["user_id"], f["spot_id"]) == (user_id, spot_id) for f in self.favorite_spots):
+            return
+        self.favorite_spots.append({"user_id": user_id, "spot_id": spot_id})
+
+    def delete_favorite_spot(self, user_id, spot_id):
+        self.favorite_spots = [f for f in self.favorite_spots if (f["user_id"], f["spot_id"]) != (user_id, spot_id)]
 
     def list_local_favorites(self, user_id):
         return [dict(f) for f in reversed(self.local_favorites) if f["user_id"] == user_id]

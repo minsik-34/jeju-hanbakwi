@@ -168,6 +168,10 @@ class ConsentRequest(BaseModel):
 
 
 # ---------- 술 · 특산품 찜 ----------
+class FavoriteSpotRequest(BaseModel):
+    spot_id: int
+
+
 class LocalFavoriteRequest(BaseModel):
     type: Literal["drink", "product"]
     id: str = Field(min_length=1, max_length=60)
