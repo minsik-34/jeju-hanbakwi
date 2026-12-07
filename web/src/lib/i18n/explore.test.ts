@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Dict } from "./core";
 import { explore, labelFor, valueNames } from "./explore";
 import { maps } from "./maps";
+import { THEMES } from "../spots";
 import { spotDetail } from "./spotDetail";
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
@@ -24,5 +25,10 @@ describe("labelFor", () => {
     expect(labelFor("en", "바다")).toBe("Sea");
     expect(labelFor("ko", "동부")).toBe("동부");
     expect(labelFor("ja", "새로운값")).toBe("새로운값");
+  });
+  it("테마 칩은 모두 번역이 있고, 내 주제 테마가 맨 앞이다", () => {
+    expect(THEMES[0]).toBe("술·특산품");
+    for (const theme of THEMES) expect(Object.keys(valueNames.ko)).toContain(theme);
+    expect(labelFor("en", "술·특산품")).toBe("Drinks & specialties");
   });
 });
