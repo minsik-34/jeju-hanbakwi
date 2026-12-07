@@ -13,7 +13,7 @@ values
   ('buckwheat-flower', '메밀꽃', array[5,6,9,10]::int[], '제주는 메밀을 한 해에 두 번 가꿉니다. 제주 신화(세경본풀이)에서는 농사의 신 자청비가 하늘에서 뒤늦게 가져온 씨앗이 메밀이라고 전합니다.', 3)
 on conflict (id) do update set name = excluded.name, months = excluded.months, story = excluded.story, sort_order = excluded.sort_order;
 
--- 술 6가지
+-- 술 10가지
 insert into public.local_drinks
   (id, name, kind, strength, story, taste, pairing, sort_order)
 values
@@ -22,10 +22,15 @@ values
   ('citrus-wine', '감귤 와인', '과실주', '12도 안팎', '감귤즙을 발효해 만드는 술입니다. 감귤 농가가 모여 만든 양조장에서 시작했습니다.', '감귤 향과 산뜻한 신맛', array['회','샐러드']::text[], 3),
   ('makgeolli', '제주 막걸리', '탁주', '6도 안팎', '제주 사람들이 가장 흔하게 마시는 술입니다. 좁쌀이나 땅콩을 넣은 막걸리도 있습니다.', '부드럽고 살짝 달큰함', array['해물파전','몸국']::text[], 4),
   ('craft-beer', '제주 수제 맥주', '맥주', '5도 안팎', '제주에 양조장을 둔 수제 맥주입니다. 감귤 껍질을 넣은 밀맥주가 널리 알려져 있습니다.', '가볍고 감귤 향이 남', array['흑돼지 튀김','피자']::text[], 5),
-  ('soju', '제주 지역 소주', '희석식 소주', '17~21도', '제주의 화산 암반수로 만드는 지역 소주입니다. 제주 식당 어디서나 볼 수 있습니다.', '깔끔하고 뒤가 짧음', array['회','고기국수']::text[], 6)
+  ('soju', '제주 지역 소주', '희석식 소주', '17~21도', '제주의 화산 암반수로 만드는 지역 소주입니다. 제주 식당 어디서나 볼 수 있습니다.', '깔끔하고 뒤가 짧음', array['회','고기국수']::text[], 6),
+  -- 2026-12-07 더함 (주제 데이터 3단계)
+  ('citrus-makgeolli', '감귤 막걸리', '탁주', '6도 안팎', '막걸리에 감귤즙이나 감귤 껍질을 더해 귤 향을 낸 술입니다. 제주 기념품 가게에서 흔히 봅니다.', '새콤달콤하고 귤 향이 남', array['해물파전','한치 물회']::text[], 7),
+  ('peanut-makgeolli', '우도 땅콩 막걸리', '탁주', '6도 안팎', '우도 땅콩을 넣어 고소한 맛을 낸 막걸리입니다. 우도 여행길에 많이 찾습니다.', '고소하고 부드러움', array['해물파전','흑돼지 수육']::text[], 8),
+  ('citrus-spirit', '감귤 증류주', '증류식 소주', '20~40도 (제품마다 다름)', '감귤로 빚은 술을 증류하거나 감귤 껍질을 넣어 감귤 향을 살린 소주입니다.', '감귤 향이 은은하고 뒤가 깔끔함', array['방어회','옥돔구이']::text[], 9),
+  ('shindari', '쉰다리', '발효 음료', '아주 낮음 (만드는 법마다 다름)', '남은 보리밥에 누룩을 넣어 삭힌 제주의 여름 음료입니다. 밥이 쉬기 쉬운 여름에 버리지 않고 마시던 지혜에서 나왔습니다.', '새콤하고 은근히 달콤함', array['빙떡','보리빵']::text[], 10)
 on conflict (id) do update set name = excluded.name, kind = excluded.kind, strength = excluded.strength, story = excluded.story, taste = excluded.taste, pairing = excluded.pairing, sort_order = excluded.sort_order;
 
--- 특산품 20가지 (사진은 Wikimedia Commons 의 퍼블릭 도메인 · CC0 사진. 그 지역에서 찍은 것이 아니라 같은 종류의 예시 사진입니다)
+-- 특산품 30가지 (사진은 Wikimedia Commons 의 퍼블릭 도메인 · CC0 사진. 그 지역에서 찍은 것이 아니라 같은 종류의 예시 사진입니다)
 -- 004_local_product_images.sql 을 먼저 실행해야 사진 칸이 있습니다.
 insert into public.local_products
   (id, name, kind, area, months, note, sort_order, image_url, image_credit, image_source_url)
@@ -49,19 +54,32 @@ values
   ('abalone', '전복', '수산물', '제주 연안', array[5,6,7,8]::int[], '해녀가 물질로 따 올리는 조개. 전복죽과 구이로 먹습니다.', 17, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Sashimi_of_Haliotis_discus.jpg/960px-Sashimi_of_Haliotis_discus.jpg', 'Wikimedia Commons · 퍼블릭 도메인', 'https://commons.wikimedia.org/wiki/File:Sashimi_of_Haliotis_discus.jpg'),
   ('shiitake', '표고버섯', '버섯', '한라산 중산간', array[3,4,10,11]::int[], '참나무 원목에서 기릅니다. 봄과 가을에 많이 납니다.', 18, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Lentinula_edodes_20101113_a.jpg/960px-Lentinula_edodes_20101113_a.jpg', 'Wikimedia Commons · 퍼블릭 도메인', 'https://commons.wikimedia.org/wiki/File:Lentinula_edodes_20101113_a.jpg'),
   ('opuntia', '백년초 (손바닥선인장 열매)', '과일', '한림읍 월령리', array[10,11,12]::int[], '월령리 바닷가 돌담에 선인장이 저절로 자랍니다. 보랏빛 열매로 즙과 초콜릿을 만듭니다.', 19, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Opuntia_ficus_indica_Spain.jpg/960px-Opuntia_ficus_indica_Spain.jpg', 'Wikimedia Commons · CC0', 'https://commons.wikimedia.org/wiki/File:Opuntia_ficus_indica_Spain.jpg'),
-  ('garlic', '대정 마늘', '채소', '대정읍', array[5,6]::int[], '바닷바람을 맞고 자란 마늘. 초여름에 거둡니다.', 20, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Garlic_Bulbs_%28Unsplash%29.jpg/960px-Garlic_Bulbs_%28Unsplash%29.jpg', 'Wikimedia Commons · CC0', 'https://commons.wikimedia.org/wiki/File:Garlic_Bulbs_(Unsplash).jpg')
+  ('garlic', '대정 마늘', '채소', '대정읍', array[5,6]::int[], '바닷바람을 맞고 자란 마늘. 초여름에 거둡니다.', 20, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Garlic_Bulbs_%28Unsplash%29.jpg/960px-Garlic_Bulbs_%28Unsplash%29.jpg', 'Wikimedia Commons · CC0', 'https://commons.wikimedia.org/wiki/File:Garlic_Bulbs_(Unsplash).jpg'),
+  -- 2026-12-07 더함 (주제 데이터 3단계). 사진은 라이선스를 확인한 뒤 넣습니다 — 그 전에는 화면이 대체 그림을 보여 줍니다.
+  ('redhyang', '레드향', '과일', '서귀포', array[12,1,2]::int[], '껍질이 붉고 얇으며 과즙이 많습니다. 설 선물로 많이 찾습니다.', 21, null, null, null),
+  ('kumquat', '금귤 (낑깡)', '과일', '서귀포', array[1,2,3]::int[], '껍질째 먹는 작은 귤. 새콤달콤해 정과나 청으로도 만듭니다.', 22, null, null, null),
+  ('jinpi', '진피 (말린 귤껍질)', '차', '제주 전역', array[1,2,3,4,5,6,7,8,9,10,11,12]::int[], '감귤 껍질을 말린 것. 차로 우리거나 술과 요리에 향을 더합니다.', 23, null, null, null),
+  ('broccoli', '제주 브로콜리', '채소', '제주 전역', array[12,1,2,3]::int[], '겨울에도 밭에서 자라는 제주의 대표 겨울 채소입니다.', 24, null, null, null),
+  ('chajo', '차조 (오메기)', '곡물', '중산간', array[9,10]::int[], '오메기떡과 오메기술의 재료. 쌀이 귀하던 제주에서 밭에 길러 먹었습니다.', 25, null, null, null),
+  ('barley', '가파도 청보리', '곡물', '가파도', array[5,6]::int[], '봄이면 섬 전체가 푸른 보리밭이 됩니다. 쉰다리와 보리빵의 재료입니다.', 26, null, null, null),
+  ('mom', '모자반 (몸)', '해조류', '제주 연안', array[2,3,4]::int[], '돼지 육수에 넣어 끓인 몸국의 재료입니다. 막걸리와 잘 어울립니다.', 27, null, null, null),
+  ('tot', '톳', '해조류', '제주 연안', array[3,4,5]::int[], '봄에 해녀가 바위에서 거둡니다. 무침이나 톳밥으로 먹습니다.', 28, null, null, null),
+  ('seongge', '성게', '수산물', '제주 연안', array[5,6]::int[], '초여름 해녀가 물질로 잡습니다. 성게 미역국과 비빔밥으로 먹습니다.', 29, null, null, null),
+  ('godeungeo', '고등어', '수산물', '제주 연안', array[9,10,11]::int[], '가을에 살이 오릅니다. 회와 구이, 조림으로 먹습니다.', 30, null, null, null)
 on conflict (id) do update set name = excluded.name, kind = excluded.kind, area = excluded.area, months = excluded.months, note = excluded.note, sort_order = excluded.sort_order,
   image_url = excluded.image_url, image_credit = excluded.image_credit, image_source_url = excluded.image_source_url;
 
--- 양조장 6곳
+-- 양조장 7곳
 insert into public.local_breweries
   (id, name, area, town, lat, lng, drinks, note, sort_order)
 values
-  ('jeju-saemju', '제주샘주', '제주시', '애월읍', 33.433, 126.357, array['오메기술','고소리술']::text[], '오메기술과 고소리술을 함께 빚는 양조장.', 1),
+  ('jeju-saemju', '제주샘주', '제주시', '애월읍', 33.433, 126.357, array['오메기술','고소리술','감귤 증류주']::text[], '오메기술과 고소리술, 감귤 증류주를 빚는 양조장.', 1),
   ('sul-ikneun-jip', '제주술익는집', '서귀포시', '표선면 성읍리', 33.387, 126.8, array['고소리술','오메기술']::text[], '성읍민속마을 가까이에서 대를 이어 고소리술을 내립니다.', 2),
   ('citrus', '시트러스', '서귀포시', '남원읍 신례리', 33.283, 126.632, array['감귤 와인']::text[], '감귤 농가가 모여 감귤로 술을 만듭니다.', 3),
   ('hallasan-soju', '한라산소주', '제주시', '한림읍', 33.405, 126.258, array['제주 지역 소주']::text[], '제주를 대표하는 지역 소주 공장.', 4),
   ('jeju-beer', '제주맥주 양조장', '제주시', '한림읍 금능', 33.389, 126.235, array['제주 수제 맥주']::text[], '감귤 껍질을 넣은 밀맥주로 알려진 양조장.', 5),
-  ('magpie', '맥파이 브루어리', '제주시', '회천동', 33.49, 126.62, array['제주 수제 맥주']::text[], '감귤 창고를 고쳐 만든 수제 맥주 양조장.', 6)
+  ('magpie', '맥파이 브루어리', '제주시', '회천동', 33.49, 126.62, array['제주 수제 맥주']::text[], '감귤 창고를 고쳐 만든 수제 맥주 양조장.', 6),
+  -- 2026-12-07 더함 (주제 데이터 3단계). 위치는 대략 값입니다.
+  ('jeju-takju', '제주 막걸리 양조장', '제주시', '제주시 동쪽', 33.51, 126.58, array['제주 막걸리','감귤 막걸리','우도 땅콩 막걸리']::text[], '제주 막걸리와 감귤 · 땅콩을 넣은 막걸리를 만드는 곳 (위치는 대략 값).', 7)
 on conflict (id) do update set name = excluded.name, area = excluded.area, town = excluded.town, lat = excluded.lat, lng = excluded.lng, drinks = excluded.drinks, note = excluded.note, sort_order = excluded.sort_order;
 
