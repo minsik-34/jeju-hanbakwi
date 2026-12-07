@@ -19,6 +19,7 @@ import { local, monthLabel, type LocalKey } from "@/lib/i18n/local";
 import { labelFor } from "@/lib/i18n/explore";
 import { useLang, useT } from "@/lib/i18n/useLang";
 import { breweriesFor, breweryPins, currentMonth, monthsParts, MONTHS } from "@/lib/local";
+import { httpUrlOrNull } from "@/lib/safeUrl";
 import { bestPairs, drinksForProduct, foodLinks, monthToShow } from "@/lib/pairing";
 import type { Brewery, GiftBudget, GiftRecipient, LocalItemType } from "@/lib/types";
 
@@ -231,8 +232,8 @@ function Local() {
                       {p.image_url && p.image_credit && (
                         <p className="text-xs text-muted">
                           {t("photo")}{" "}
-                          {p.image_source_url ? (
-                            <a href={p.image_source_url} target="_blank" rel="noreferrer" className="underline">
+                          {httpUrlOrNull(p.image_source_url) ? (
+                            <a href={httpUrlOrNull(p.image_source_url) ?? undefined} target="_blank" rel="noreferrer" className="underline">
                               {p.image_credit}
                             </a>
                           ) : (

@@ -13,7 +13,7 @@ ADMIN_ID = "22222222-2222-4222-8222-222222222222"
 def admin(client, monkeypatch):
     monkeypatch.setattr(settings, "admin_emails", {"b@example.com"})
     monkeypatch.setattr(settings, "gemini_api_key", "test-key")
-    client.app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(id=UUID(ADMIN_ID), email="b@example.com")
+    client.app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(id=UUID(ADMIN_ID), email="b@example.com", verified_google=True)
     return client
 
 

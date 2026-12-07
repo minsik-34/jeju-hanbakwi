@@ -143,6 +143,10 @@ def _check(kind: str, data: dict, repo, extra_drinks: tuple[str, ...] = ()) -> d
                 raise AdminInvalid("사진 주소는 http 또는 https 로 시작해야 합니다.")
             if not data.get("image_credit"):
                 raise AdminInvalid("사진을 넣으면 출처(image_credit)도 적어 주세요.")
+        # 화면에서 누르는 링크가 되므로 javascript: 같은 주소는 막습니다(저장형 XSS 예방).
+        source_url = data.get("image_source_url")
+        if source_url and not source_url.startswith(("http://", "https://")):
+            raise AdminInvalid("사진 원본 주소는 http 또는 https 로 시작해야 합니다.")
     return data
 
 

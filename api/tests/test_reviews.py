@@ -10,7 +10,7 @@ USER_B = "22222222-2222-4222-8222-2222222222b2"
 
 
 def _login(client, user_id=USER_A, email="a@example.com"):
-    client.app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(id=UUID(user_id), email=email)
+    client.app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(id=UUID(user_id), email=email, verified_google=True)
 
 
 def _write(client, spot=1, rating=5, body="좋았어요"):

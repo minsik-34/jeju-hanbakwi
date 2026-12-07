@@ -11,7 +11,7 @@ USER_ID = "44444444-4444-4444-8444-444444444444"
 
 
 def _login(client, email):
-    client.app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(id=UUID(USER_ID), email=email)
+    client.app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(id=UUID(USER_ID), email=email, verified_google=True)
 
 
 def test_admin_needs_login(client):
@@ -54,7 +54,7 @@ OTHER = "11111111-1111-4111-8111-111111111111"  # fakes 의 사용자 a
 
 def _admin(client, monkeypatch):
     monkeypatch.setattr(settings, "admin_emails", {"b@example.com"})
-    client.app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(id=UUID(ADMIN_ID), email="b@example.com")
+    client.app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(id=UUID(ADMIN_ID), email="b@example.com", verified_google=True)
 
 
 def test_every_admin_route_is_403_for_non_admin(client, monkeypatch):
@@ -178,3 +178,48 @@ def test_suspended_user_is_blocked_with_403(monkeypatch, repo):
         raise AssertionError("정지된 사용자가 통과함")
     except auth.HTTPException as error:
         assert error.status_code == 403
+
+
+# ---------- 관리자는 구글 로그인 + 이메일 인증된 계정만 ----------
+def _token_reply(monkeypatch, **extra):
+    monkeypatch.setattr(settings, "supabase_url", "https://x.example")
+    monkeypatch.setattr(settings, "supabase_service_role_key", "test")
+    reply = httpx.Response(200, json={"id": USER_ID, "email": "boss@example.com", **extra})
+    monkeypatch.setattr(auth.httpx, "get", lambda *a, **k: reply)
+
+
+def test_verified_google_login_is_trusted(monkeypatch):
+    _token_reply(monkeypatch, email_confirmed_at="2026-01-01T00:00:00Z", app_metadata={"provider": "google"})
+    assert get_current_user("Bearer t", FakeRepo()).verified_google is True
+
+
+def test_unverified_or_email_signup_is_not_trusted(monkeypatch):
+    # 이메일 인증을 안 한 계정
+    _token_reply(monkeypatch, email_confirmed_at=None, app_metadata={"provider": "google"})
+    assert get_current_user("Bearer t", FakeRepo()).verified_google is False
+    # 이메일/비밀번호로 가입한 계정(인증을 했더라도 구글이 아님)
+    _token_reply(monkeypatch, email_confirmed_at="2026-01-01T00:00:00Z", app_metadata={"provider": "email"})
+    assert get_current_user("Bearer t", FakeRepo()).verified_google is False
+    # 응답에 정보가 없으면 믿지 않음
+    _token_reply(monkeypatch)
+    assert get_current_user("Bearer t", FakeRepo()).verified_google is False
+
+
+def test_admin_email_without_verified_google_is_403(client, monkeypatch):
+    monkeypatch.setattr(settings, "admin_emails", {"boss@example.com"})
+    # 관리자 이메일이지만 구글 인증 계정이 아님(이메일 가입으로 흉내 낸 경우)
+    client.app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(id=UUID(USER_ID), email="boss@example.com")
+    assert client.get("/admin/me").status_code == 403
+    client.app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
+        id=UUID(USER_ID), email="boss@example.com", verified_google=True
+    )
+    assert client.get("/admin/me").status_code == 200
+
+
+def test_product_image_source_url_must_be_http(client, monkeypatch):
+    _admin(client, monkeypatch)
+    base = {"name": "테스트 특산품", "kind": "과일", "months": [1], "image_url": "https://img.example/a.jpg", "image_credit": "출처"}
+    bad = client.post("/admin/products", json={**base, "image_source_url": "javascript:alert(1)"})
+    assert bad.status_code == 422
+    ok = client.post("/admin/products", json={**base, "image_source_url": "https://commons.example/file"})
+    assert ok.status_code == 201
