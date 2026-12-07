@@ -207,11 +207,21 @@ class FakeApi extends ApiClient {
   int agreeCalls = 0;
   int withdrawCalls = 0;
 
+  /// 서버처럼 거르고(q · theme, 대소문자 무시) 커서(여기서는 건너뛸 개수)로 이어 줍니다.
   @override
-  Future<List<Spot>> getSpots() async {
+  Future<SpotPage> getSpotPage({String q = '', String theme = '', String? cursor, int limit = 20}) async {
     spotsCalls++;
     if (failSpots) throw offline;
-    return spots;
+    final word = q.trim().toLowerCase();
+    final found = spots.where((s) {
+      if (word.isNotEmpty && !'${s.title} ${s.oneLiner}'.toLowerCase().contains(word)) return false;
+      if (theme.isNotEmpty && !s.themeTags.contains(theme)) return false;
+      return true;
+    }).toList();
+    final start = cursor == null ? 0 : int.parse(cursor);
+    final items = found.skip(start).take(limit).toList();
+    final end = start + items.length;
+    return SpotPage(items: items, total: found.length, nextCursor: end < found.length ? '$end' : null);
   }
 
   @override

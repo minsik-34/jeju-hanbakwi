@@ -53,3 +53,12 @@ class Spot {
     );
   }
 }
+
+/// 관광지 목록의 한 쪽(커서 방식). [nextCursor] 가 null 이면 끝입니다. [total] 은 조건에 맞는 전체 개수.
+class SpotPage {
+  final List<Spot> items;
+  final int total;
+  final String? nextCursor;
+
+  const SpotPage({required this.items, required this.total, required this.nextCursor});
+}

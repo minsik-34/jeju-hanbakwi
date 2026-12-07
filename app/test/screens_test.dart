@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/app_scope.dart';
 import 'package:jeju_hanbakwi/brand.dart';
+import 'package:jeju_hanbakwi/models/spot.dart';
 import 'package:jeju_hanbakwi/screens/local_screen.dart';
 import 'package:jeju_hanbakwi/screens/planner_screen.dart';
 import 'package:jeju_hanbakwi/screens/spot_detail_screen.dart';
@@ -111,6 +112,19 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
       expect(find.text('조건에 맞는 장소가 없어요'), findsOneWidget);
+    });
+
+    testWidgets('탐색: 목록 끝의 더 보기를 누르면 다음 쪽이 이어진다', (tester) async {
+      final spots = List.generate(25, (i) => Spot.fromJson(spotJson(id: i + 1, title: '장소 ${i + 1}')));
+      await pumpApp(tester, FakeApi(spots: spots));
+      await tester.tap(find.byIcon(Icons.explore_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('총 25곳'), findsOneWidget); // 전체 개수는 서버가 알려 줌
+
+      await tester.scrollUntilVisible(find.text('더 보기'), 400, scrollable: find.byType(Scrollable).last);
+      await tester.tap(find.text('더 보기'));
+      await tester.pumpAndSettle();
+      expect(find.text('더 보기'), findsNothing); // 끝까지 받으면 버튼이 사라짐
     });
 
     testWidgets('탐색 지도에서 마커를 누르면 장소 상세를 연다', (tester) async {

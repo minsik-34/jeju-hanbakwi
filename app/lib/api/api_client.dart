@@ -37,26 +37,44 @@ class ApiClient {
 
   // ---- 관광지 ----
 
-  /// 관광지 전체 목록. 검색 · 테마 거르기는 화면 쪽 순수 함수(spots.dart 의 findSpots)가 합니다.
-  Future<List<Spot>> getSpots() async {
-    final spots = <Spot>[];
-    var page = 1;
-    var total = 0;
-
-    do {
-      final json =
-          await _get('/spots', query: {'page': '$page', 'size': '50'})
-              as Map<String, dynamic>;
-      final items = (json['items'] as List)
+  /// 관광지 한 쪽. 검색 · 테마 거르기는 서버가 하고, [cursor] 로 이어 받습니다(커서 방식, docs/api.md).
+  Future<SpotPage> getSpotPage({
+    String q = '',
+    String theme = '',
+    String? cursor,
+    int limit = 20,
+  }) async {
+    final json =
+        await _get(
+              '/spots',
+              query: {
+                if (q.isNotEmpty) 'q': q,
+                if (theme.isNotEmpty) 'theme': theme,
+                if (cursor != null) 'cursor': cursor,
+                'limit': '$limit',
+              },
+            )
+            as Map<String, dynamic>;
+    return SpotPage(
+      items: (json['items'] as List)
           .map((e) => Spot.fromJson(e as Map<String, dynamic>))
-          .toList();
-      spots.addAll(items);
-      total = json['total'] as int;
-      page++;
-      if (items.isEmpty) break;
-    } while (spots.length < total);
+          .toList(),
+      total: json['total'] as int,
+      nextCursor: json['next_cursor'] as String?,
+    );
+  }
 
-    return spots;
+  /// 조건에 맞는 곳을 모두 이어 받습니다(지도처럼 한꺼번에 보여야 할 때). 커서를 끝까지 따라갑니다.
+  Future<SpotPage> getAllSpots({String q = '', String theme = ''}) async {
+    final first = await getSpotPage(q: q, theme: theme, limit: 50);
+    final items = [...first.items];
+    var cursor = first.nextCursor;
+    while (cursor != null) {
+      final next = await getSpotPage(q: q, theme: theme, cursor: cursor, limit: 50);
+      items.addAll(next.items);
+      cursor = next.nextCursor;
+    }
+    return SpotPage(items: items, total: first.total, nextCursor: null);
   }
 
   Future<PlanResult> createPlan({

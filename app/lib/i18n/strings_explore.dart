@@ -15,6 +15,8 @@ const Map<String, List<String>> kExploreStrings = {
     '试试更换关键词或主题。',
   ],
   'explore.total': ['총 {n}곳', '{n} places', '全{n}件', '共{n}处'],
+  'explore.more': ['더 보기', 'Load more', 'もっと見る', '加载更多'],
+  'explore.loadingMore': ['불러오는 중...', 'Loading...', '読み込み中...', '加载中...'],
   'explore.list': ['목록', 'List', 'リスト', '列表'],
   'explore.map': ['지도', 'Map', '地図', '地图'],
   'explore.search': ['검색', 'Search', '検索', '搜索'],

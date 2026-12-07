@@ -94,6 +94,29 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
+  /// 목록 맨 아래 "더 보기". 끝이면 아무것도 그리지 않고, 실패하면 안내 글을 보여 줍니다.
+  Widget _moreButton() {
+    final c = _controller;
+    if (!c.hasMore && c.moreError == null) return const SizedBox(height: 8);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      child: Column(
+        children: [
+          if (c.moreError != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(context.tx(c.moreError!), style: const TextStyle(color: AppColors.muted), textAlign: TextAlign.center),
+            ),
+          if (c.hasMore)
+            OutlinedButton(
+              onPressed: c.loadingMore ? null : c.loadMore,
+              child: Text(context.t(c.loadingMore ? 'explore.loadingMore' : 'explore.more')),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _body() {
     final c = _controller;
     if (c.loading) return const LoadingView();
@@ -108,7 +131,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             children: [
               Expanded(
                 child: Text(
-                  context.t('explore.total', params: {'n': spots.length}),
+                  context.t('explore.total', params: {'n': c.total}),
                   style: const TextStyle(color: AppColors.muted),
                 ),
               ),
@@ -119,7 +142,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ButtonSegment(value: true, label: Text(context.t('explore.map')), icon: const Icon(Icons.map_outlined)),
                 ],
                 selected: {_showMap},
-                onSelectionChanged: (selection) => setState(() => _showMap = selection.single),
+                onSelectionChanged: (selection) {
+                  setState(() => _showMap = selection.single);
+                  c.setMapMode(_showMap); // 지도는 조건에 맞는 곳을 모두, 목록은 첫 쪽부터
+                },
               ),
             ],
           ),
@@ -152,6 +178,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           itemBuilder: (context, i) => SpotCard(spot: spots[i], onTap: () => _openDetail(spots[i])),
                         ),
                       ),
+                      SliverToBoxAdapter(child: _moreButton()),
                     ],
                   ),
                 ),

@@ -8,6 +8,7 @@ import 'package:jeju_hanbakwi/controllers/chat_logs_controller.dart';
 import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/models/chat.dart';
 import 'package:jeju_hanbakwi/models/local.dart';
+import 'package:jeju_hanbakwi/models/spot.dart';
 
 import '../support.dart';
 
@@ -42,32 +43,102 @@ void main() {
   });
 
   group('ExploreController', () {
-    test('한 번 받고, 검색어 · 테마는 받은 목록을 거르기만 한다', () async {
+    List<Spot> many(int n) => List.generate(n, (i) => Spot.fromJson(spotJson(id: i + 1, title: '장소 ${i + 1}')));
+
+    test('처음 한 번 받고, 검색어 · 테마를 바꾸면 서버에 그 조건으로 다시 묻는다', () async {
       final api = FakeApi();
       final c = ExploreController(api: api);
       await c.load();
       expect(c.visible, hasLength(3));
+      expect(c.total, 3);
+      expect(api.spotsCalls, 1);
 
-      c.search('  폭포 ');
+      await c.search('  폭포 ');
       expect(c.query, '폭포');
       expect(c.visible.map((s) => s.title), ['천지연폭포']);
+      expect(c.total, 1);
 
-      c.search('');
-      c.toggleTheme('바다');
+      await c.search('');
+      await c.toggleTheme('바다');
       expect(c.visible, hasLength(2));
-      c.toggleTheme('바다'); // 같은 테마를 다시 누르면 풀림
+      await c.toggleTheme('바다'); // 같은 테마를 다시 누르면 풀림
       expect(c.theme, '');
-      expect(api.spotsCalls, 1); // 조건을 바꿔도 서버는 다시 부르지 않음
+      expect(c.visible, hasLength(3));
+      expect(api.spotsCalls, 5); // 조건이 바뀔 때마다 서버가 거름
     });
 
     test('apply 는 검색어와 테마를 한꺼번에 바꾼다', () async {
       final c = ExploreController(api: FakeApi());
       await c.load();
-      c.apply(q: '일출', theme: '바다');
+      await c.apply(q: '일출', theme: '바다');
       expect(c.visible.map((s) => s.title), ['성산일출봉']);
-      c.apply(theme: '폭포');
+      await c.apply(theme: '폭포');
       expect(c.query, '');
       expect(c.visible.map((s) => s.title), ['천지연폭포']);
+    });
+
+    test('첫 쪽만 받고 loadMore 로 커서를 따라 이어 붙인다(겹침 없음)', () async {
+      final api = FakeApi(spots: many(45));
+      final c = ExploreController(api: api);
+      await c.load();
+      expect(c.visible, hasLength(20));
+      expect(c.total, 45);
+      expect(c.hasMore, isTrue);
+
+      await c.loadMore();
+      expect(c.visible, hasLength(40));
+      await c.loadMore();
+      expect(c.visible, hasLength(45));
+      expect(c.hasMore, isFalse);
+      expect(c.visible.map((s) => s.id).toSet(), hasLength(45));
+
+      final calls = api.spotsCalls;
+      await c.loadMore(); // 끝이면 서버를 부르지 않음
+      expect(api.spotsCalls, calls);
+    });
+
+    test('조건을 바꾸면 처음부터 다시 받고, 지도 모드는 모두 받는다', () async {
+      final c = ExploreController(api: FakeApi(spots: many(45)));
+      await c.load();
+      await c.loadMore();
+      expect(c.visible, hasLength(40));
+
+      await c.search('장소 4'); // 4, 40~45 → 7곳
+      expect(c.visible, hasLength(7));
+      expect(c.hasMore, isFalse);
+
+      await c.search('');
+      expect(c.visible, hasLength(20)); // 다시 첫 쪽부터
+      await c.setMapMode(true);
+      expect(c.visible, hasLength(45));
+      expect(c.hasMore, isFalse);
+      await c.setMapMode(false);
+      expect(c.visible, hasLength(20));
+    });
+
+    test('더 보기가 실패하면 받은 목록은 그대로 두고 안내 글만 남기며, 다시 누르면 이어진다', () async {
+      final api = FakeApi(spots: many(45));
+      final c = ExploreController(api: api);
+      await c.load();
+      api.failSpots = true;
+      await c.loadMore();
+      expect(c.moreError, isNotNull);
+      expect(c.visible, hasLength(20));
+      expect(c.loadingMore, isFalse);
+      expect(c.hasMore, isTrue);
+
+      api.failSpots = false;
+      await c.loadMore();
+      expect(c.moreError, isNull);
+      expect(c.visible, hasLength(40));
+    });
+
+    test('처음 불러오기가 실패하면 오류 글을 두고 목록을 비운다', () async {
+      final api = FakeApi()..failSpots = true;
+      final c = ExploreController(api: api);
+      await c.load();
+      expect(c.error, isNotNull);
+      expect(c.visible, isEmpty);
     });
   });
 

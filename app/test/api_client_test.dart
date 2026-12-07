@@ -30,46 +30,44 @@ http.Response jsonResponse(Object body, [int status = 200]) =>
     );
 
 void main() {
-  test('getSpots 는 첫 페이지를 받고 items 를 관광지로 바꾼다', () async {
+  test('getSpotPage 는 조건 · 커서 · limit 을 보내고 next_cursor 를 읽는다', () async {
     final seen = <Uri>[];
     final api = clientWith(
       (_) => jsonResponse({
         'items': [spotJson(), spotJson(id: 2, title: '천지연폭포')],
-        'total': 2,
-        'page': 1,
-        'size': 50,
+        'total': 69,
+        'next_cursor': 'abc',
       }),
       seen,
     );
-    final spots = await api.getSpots();
+    final page = await api.getSpotPage(q: '폭포', cursor: 'c1', limit: 2);
     expect(seen.single.path, '/spots');
-    expect(seen.single.queryParameters, {'page': '1', 'size': '50'});
-    expect(spots.map((s) => s.title), ['성산일출봉', '천지연폭포']); // 한글이 깨지지 않음
+    expect(seen.single.queryParameters, {'q': '폭포', 'cursor': 'c1', 'limit': '2'}); // 빈 theme 는 보내지 않음
+    expect(page.items.map((s) => s.title), ['성산일출봉', '천지연폭포']); // 한글이 깨지지 않음
+    expect(page.total, 69);
+    expect(page.nextCursor, 'abc');
   });
 
-  test('getSpots 는 50개를 넘는 전체 페이지를 받아 검색 누락을 막는다', () async {
+  test('getAllSpots 는 커서를 끝까지 따라가 겹침 · 빠짐 없이 이어 붙인다', () async {
     final seen = <Uri>[];
-    final all = List.generate(
-      69,
-      (index) => spotJson(id: index + 1, title: '장소 ${index + 1}'),
-    );
+    final all = List.generate(69, (index) => spotJson(id: index + 1, title: '장소 ${index + 1}'));
     final api = clientWith((request) {
-      final page = int.parse(request.url.queryParameters['page']!);
-      final start = (page - 1) * 50;
-      final items = all.skip(start).take(50).toList();
-      return jsonResponse({
-        'items': items,
-        'total': all.length,
-        'page': page,
-        'size': 50,
-      });
+      final cursor = request.url.queryParameters['cursor'];
+      final start = cursor == null ? 0 : int.parse(cursor);
+      final limit = int.parse(request.url.queryParameters['limit']!);
+      final items = all.skip(start).take(limit).toList();
+      final end = start + items.length;
+      return jsonResponse({'items': items, 'total': all.length, 'next_cursor': end < all.length ? '$end' : null});
     }, seen);
 
-    final spots = await api.getSpots();
+    final result = await api.getAllSpots(theme: '바다');
 
-    expect(spots, hasLength(69));
-    expect(spots.last.title, '장소 69');
-    expect(seen.map((uri) => uri.queryParameters['page']), ['1', '2']);
+    expect(result.items, hasLength(69));
+    expect(result.items.map((s) => s.id).toSet(), hasLength(69));
+    expect(result.items.last.title, '장소 69');
+    expect(result.nextCursor, isNull);
+    expect(seen.map((uri) => uri.queryParameters['cursor']), [null, '50']);
+    expect(seen.every((uri) => uri.queryParameters['theme'] == '바다' && uri.queryParameters['limit'] == '50'), isTrue);
   });
 
   test('createPlan 은 요청을 보내고 일정 응답을 읽는다', () async {

@@ -38,7 +38,8 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_started) return;
     _started = true;
     final api = AppScope.of(context).api;
-    _spots = Loader(api.getSpots)..load();
+    // 서버가 주제 장소를 먼저 주므로 첫 몇 곳만 받습니다.
+    _spots = Loader(() async => (await api.getSpotPage(limit: HomeScreen.recommendCount)).items)..load();
     _season = Loader(() => api.getSeason(local.currentMonth()))..load();
   }
 
