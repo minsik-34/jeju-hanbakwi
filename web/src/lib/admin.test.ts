@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applicableActions, buildPayload, describeAction, emptyForm, formFromItem, hasLocalTheme, itemMeta, itemTitle } from "./admin";
+import { applicableActions, buildPayload, describeAction, emptyForm, formFromItem, hasLocalTheme, isEditable, itemMeta, itemTitle } from "./admin";
 import type { AdminAction } from "./types";
 
 describe("buildPayload", () => {
@@ -41,6 +41,11 @@ describe("항목 → 화면", () => {
     expect(itemTitle("spots", { id: 1, title: "성산일출봉" })).toBe("성산일출봉");
     expect(itemTitle("users", { id: "u", email: "a@b.c" })).toBe("a@b.c");
     expect(itemMeta("products", { id: "p", kind: "과일", area: "서귀포", months: [10, 11] })).toBe("과일 · 서귀포 · 10·11월");
+    expect(itemTitle("reviews", { id: 7, rating: 4, body: "맛있었어요" })).toBe("★★★★☆ 맛있었어요");
+    expect(itemMeta("reviews", { id: 7, spot_title: "성산일출봉", author: "제주 여행자 0001", created_at: "2026-12-03T01:00:00+00:00" })).toBe(
+      "성산일출봉 · 제주 여행자 0001 · 2026-12-03",
+    );
+    expect(isEditable("reviews")).toBe(false); // 후기는 고칠 수 없고 숨기기만
     expect(itemMeta("users", { id: "u", created_at: "2026-01-02T00:00:00", suspended_reason: "스팸" })).toBe("가입 2026-01-02 · 스팸");
     expect(hasLocalTheme({ id: 1, theme_tags: ["술·특산품"] })).toBe(true);
     expect(hasLocalTheme({ id: 1 })).toBe(false);

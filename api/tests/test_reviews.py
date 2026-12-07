@@ -153,3 +153,41 @@ def test_before_010_list_is_empty_and_writes_are_503(client, repo, monkeypatch):
     assert client.delete("/me/reviews/1").status_code == 503
     monkeypatch.setattr(settings, "admin_emails", {"a@example.com"})
     assert client.put("/admin/reviews/1/hidden", json={"hidden": True}).status_code == 503
+
+
+def test_admin_review_list_search_hidden_and_cursor(client, repo, monkeypatch):
+    monkeypatch.setattr(settings, "admin_emails", {"boss@example.com"})
+    _login(client, USER_A, "someone@example.com")
+    assert client.get("/admin/reviews").status_code == 403
+    for n in range(5):
+        repo.save_review(f"00000000-0000-4000-8000-00000000000{n}", 1 if n < 4 else 2, 5, f"글 {n}")
+    repo.set_review_hidden(2, True)
+    _login(client, USER_B, "boss@example.com")
+
+    body = client.get("/admin/reviews").json()
+    assert body["total"] == 5  # 숨긴 것도 보임
+    assert [i["id"] for i in body["items"]] == [5, 4, 3, 2, 1]  # 최신 먼저
+    item = body["items"][-1]
+    assert set(item) >= {"id", "spot_id", "spot_title", "user_id", "author", "rating", "body", "hidden", "created_at"}
+    assert item["spot_title"] == "성산일출봉" and item["author"].startswith("제주 여행자 ")
+
+    assert [i["id"] for i in client.get("/admin/reviews", params={"hidden": "true"}).json()["items"]] == [2]
+    assert [i["id"] for i in client.get("/admin/reviews", params={"q": "만장굴"}).json()["items"]] == [5]
+    assert [i["id"] for i in client.get("/admin/reviews", params={"q": "글 3"}).json()["items"]] == [4]
+
+    seen, cursor = [], None
+    while True:
+        page = client.get("/admin/reviews", params={"limit": 2, **({"cursor": cursor} if cursor else {})}).json()
+        seen += [i["id"] for i in page["items"]]
+        cursor = page["next_cursor"]
+        if not cursor:
+            break
+    assert seen == [5, 4, 3, 2, 1]
+    assert client.get("/admin/reviews", params={"cursor": "###"}).status_code == 422
+
+
+def test_admin_review_list_is_empty_before_010(client, repo, monkeypatch):
+    monkeypatch.setattr(settings, "admin_emails", {"boss@example.com"})
+    repo.reviews_ready = False
+    _login(client, USER_B, "boss@example.com")
+    assert client.get("/admin/reviews").json() == {"items": [], "total": 0, "next_cursor": None}

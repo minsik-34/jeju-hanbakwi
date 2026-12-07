@@ -10,6 +10,7 @@ export const ADMIN_TABS: { kind: AdminKind; label: string }[] = [
   { kind: "products", label: "특산품" },
   { kind: "spots", label: "관광지" },
   { kind: "users", label: "사용자" },
+  { kind: "reviews", label: "후기" },
 ];
 
 export const isEditable = (kind: AdminKind): kind is EditableKind =>
@@ -104,6 +105,7 @@ export function buildPayload(kind: EditableKind, form: Form): PayloadResult {
 
 /** 목록 카드의 제목과 보조 글. */
 export function itemTitle(kind: AdminKind, item: AdminItem): string {
+  if (kind === "reviews") return `${"★".repeat(Number(item.rating) || 0)}${"☆".repeat(5 - (Number(item.rating) || 0))} ${item.body ?? ""}`;
   return String((kind === "spots" ? item.title : kind === "users" ? item.email : item.name) ?? item.id);
 }
 
@@ -119,6 +121,8 @@ export function itemMeta(kind: AdminKind, item: AdminItem): string {
       return join(item.kind, item.area, Array.isArray(item.months) && item.months.length ? `${item.months.join("·")}월` : "");
     case "spots":
       return join(item.category, item.area);
+    case "reviews":
+      return join(item.spot_title, item.author, date(item.created_at));
     case "users":
       return join(
         date(item.created_at) && `가입 ${date(item.created_at)}`,

@@ -199,6 +199,9 @@ class FakeRepo:
             return []
         return [dict(r) for r in reversed(self.reviews) if r["spot_id"] == spot_id and not r["hidden"]]
 
+    def admin_list_reviews(self):
+        return [dict(r) for r in self.reviews] if self.reviews_ready else []
+
     def get_review(self, user_id, spot_id):
         row = next((r for r in self.reviews if r["user_id"] == user_id and r["spot_id"] == spot_id), None)
         return dict(row) if row and self.reviews_ready else None

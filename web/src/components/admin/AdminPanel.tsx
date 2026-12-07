@@ -41,7 +41,7 @@ export function AdminPanel({ accessToken, kind }: { accessToken: string; kind: A
       <form onSubmit={search} className="flex flex-wrap gap-2" role="search">
         <input
           className={`${inputClass} min-w-0 flex-1`}
-          placeholder={kind === "users" ? "이메일로 찾기" : "이름으로 찾기"}
+          placeholder={kind === "users" ? "이메일로 찾기" : kind === "reviews" ? "후기 글 · 관광지 이름으로 찾기" : "이름으로 찾기"}
           aria-label="검색"
           value={text}
           onChange={(e) => setText(e.target.value)}

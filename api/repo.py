@@ -11,7 +11,7 @@
           list_auth_users() · list_suspensions() · is_suspended(user_id) · set_suspension(user_id, reason) · clear_suspension(user_id)
   (숨긴 항목은 공개용 함수에서 빠집니다. 숨기기 칸이 아직 없어도 동작하도록 파이썬에서 거릅니다.)
   후기: list_reviews(spot_id) · get_review(user_id, spot_id) · save_review(user_id, spot_id, rating, body) → (줄, 새로 만들었는지)
-        delete_review(user_id, spot_id) · set_review_hidden(review_id, hidden) → 줄 또는 None
+        delete_review(user_id, spot_id) · set_review_hidden(review_id, hidden) → 줄 또는 None · admin_list_reviews() → 모든 후기
   get_consent(user_id) → {version, agreed_at} 또는 None · save_consent(user_id, version) → 저장한 줄 · delete_consent(user_id)
 """
 
@@ -232,6 +232,18 @@ class SupabaseRepo:
         except APIError:
             return []
         return rows
+
+    def admin_list_reviews(self):
+        """관리자용: 숨긴 것까지 모든 후기(id 순서). 010 전에는 빈 목록."""
+        rows: list[dict] = []
+        try:
+            while True:
+                chunk = self.db.table("spot_reviews").select("*").order("id").range(len(rows), len(rows) + 999).execute().data
+                rows.extend(chunk)
+                if len(chunk) < 1000:
+                    return rows
+        except APIError:
+            return []
 
     def get_review(self, user_id: str, spot_id: int):
         try:

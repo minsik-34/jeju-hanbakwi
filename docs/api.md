@@ -94,7 +94,7 @@
 | POST | `/me/trips` | 필요 | 일정 저장 |
 | DELETE | `/me/trips/{id}` | 필요 | 일정 삭제 |
 | GET | `/admin/me` | 관리자 | 내가 관리자인지 확인 (관리자 화면이 열릴 때 부름) |
-| GET | `/admin/{kind}` | 관리자 | 목록 · 검색 · 커서 (`kind` = `breweries` · `drinks` · `products` · `spots` · `users`) |
+| GET | `/admin/{kind}` | 관리자 | 목록 · 검색 · 커서 (`kind` = `breweries` · `drinks` · `products` · `spots` · `users` · `reviews`) |
 | POST | `/admin/{kind}` | 관리자 | 새로 만들기 (`breweries` · `drinks` · `products` 만) |
 | PUT | `/admin/{kind}/{id}` | 관리자 | 고치기 (같은 세 가지만) |
 | PUT | `/admin/{kind}/{id}/hidden` | 관리자 | 숨기기 · 다시 보이기 (`breweries` · `drinks` · `products` · `spots`) |
@@ -333,6 +333,7 @@ X-Gemini-Api-Key: <개인 Gemini API 키>
 - `GET /me/reviews/12` → 내 `Review` (없으면 `404`). 숨겨진 내 후기도 보입니다(`hidden: true` 가 함께 옴).
 - `PUT /me/reviews/12` 요청 `{ "rating": 5, "body": "한라봉 막걸리가 맛있었어요" }` → `200` `Review` (처음 쓰면 `201`). 별점이 1~5 밖이거나 본문이 비었거나 200자를 넘으면 `422`, 없는 관광지는 `404`. 고치면 다시 보이는 상태는 바뀌지 않습니다(관리자가 숨긴 것은 그대로 숨김).
 - `DELETE /me/reviews/12` → `204` (쓰지 않았어도 `204`)
+- `GET /admin/reviews?q=&hidden=&cursor=&limit=` (관리자) → 후기 전체(숨긴 것 포함, 최신 먼저). 항목: `{ "id", "spot_id", "spot_title", "user_id", "author", "rating", "body", "hidden", "created_at" }`. `q` 는 후기 글 · 관광지 이름에 포함, 응답은 `/admin/...` 목록과 같은 `{ items, total, next_cursor }`. `010_reviews.sql` 전에는 빈 목록.
 - `PUT /admin/reviews/7/hidden` 요청 `{ "hidden": true }` → 바뀐 후기(`id`, `spot_id`, `hidden`). 없는 후기는 `404`. 지우기는 없고 숨기기만 있습니다.
 - 정지된 사용자는 쓰기 · 지우기가 `403`. `010_reviews.sql` 을 실행하기 전에는 목록은 빈 목록, 쓰기 · 숨기기는 `503` 입니다.
 

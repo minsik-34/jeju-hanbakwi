@@ -78,7 +78,7 @@ def ai_apply(body: AdminApplyRequest, repo=Depends(get_repo)):
 
 @router.get("/{kind}", response_model=AdminList)
 def list_items(
-    kind: Literal["breweries", "drinks", "products", "spots", "users"],
+    kind: Literal["breweries", "drinks", "products", "spots", "users", "reviews"],
     q: str | None = Query(default=None, max_length=50),
     hidden: bool | None = None,
     suspended: bool | None = None,

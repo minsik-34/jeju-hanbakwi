@@ -3,7 +3,7 @@
 후기에는 이메일 · 사용자 ID 를 싣지 않고, 사용자마다 늘 같은 익명 이름("제주 여행자 1234")만 보여 줍니다.
 """
 
-from services.admin import AdminInvalid, decode_cursor, encode_cursor
+from services.admin import AdminInvalid, author_name, decode_cursor, encode_cursor
 
 
 class SpotNotFound(Exception):
@@ -12,11 +12,6 @@ class SpotNotFound(Exception):
 
 class ReviewNotFound(Exception):
     """없는 후기 → 404."""
-
-
-def author_name(user_id: str) -> str:
-    """사용자 ID 의 끝 4자리(16진수)로 만든 익명 이름. 같은 사용자는 늘 같은 이름입니다."""
-    return f"제주 여행자 {int(user_id.replace('-', '')[-4:], 16) % 10000:04d}"
 
 
 def _public(row: dict) -> dict:

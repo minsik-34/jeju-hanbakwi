@@ -28,10 +28,16 @@ SEARCH_FIELDS = {
     "products": ("name", "kind", "area", "note"),
     "spots": ("title", "one_liner", "address"),
     "users": ("email",),
+    "reviews": ("body", "spot_title"),
 }
 # 제주도가 들어가는 대략의 네모. 이 밖의 좌표는 잘못 넣은 것으로 봅니다.
 JEJU_LAT = (33.0, 33.6)
 JEJU_LNG = (126.1, 127.0)
+
+
+def author_name(user_id: str) -> str:
+    """사용자 ID 의 끝 4자리(16진수)로 만든 익명 이름. 같은 사용자는 늘 같은 이름입니다(후기에 씀)."""
+    return f"제주 여행자 {int(user_id.replace('-', '')[-4:], 16) % 10000:04d}"
 
 
 class AdminInvalid(Exception):
@@ -46,6 +52,8 @@ def sort_key(kind: str, item: dict) -> list:
     """화면 순서이자 커서의 자리."""
     if kind == "spots":
         return [item["id"]]
+    if kind == "reviews":
+        return [-item["id"]]  # 최신(번호 큰 것)이 먼저 오도록
     if kind == "users":
         return [item.get("created_at", ""), item["id"]]
     return [item.get("sort_order", 0), item["id"]]
@@ -66,6 +74,12 @@ def decode_cursor(text: str) -> list:
 
 
 def _all_items(repo, kind: str) -> list[dict]:
+    if kind == "reviews":
+        titles = {spot["id"]: spot["title"] for spot in repo.admin_list("spots")}
+        return [
+            {**row, "spot_title": titles.get(row["spot_id"], ""), "author": author_name(str(row["user_id"]))}
+            for row in repo.admin_list_reviews()
+        ]
     if kind != "users":
         return repo.admin_list(TABLES[kind])
     suspended = repo.list_suspensions()
