@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import {
   Compass,
   Globe,
+  Bookmark,
   Heart,
   Home,
   LogIn,
@@ -21,6 +22,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { BRAND, NAV_ITEMS } from "@/lib/brand";
 import { common } from "@/lib/i18n/common";
 import { favorites } from "@/lib/i18n/favorites";
+import { trips } from "@/lib/i18n/trips";
 import { isLang, LANGS } from "@/lib/i18n/core";
 import { setLang, useLang, useT } from "@/lib/i18n/useLang";
 
@@ -76,6 +78,7 @@ function AuthButton() {
   const auth = useAuth();
   const t = useT(common);
   const tf = useT(favorites);
+  const tt = useT(trips);
   const pathname = usePathname();
   if (!auth.ready || !auth.configured) return null;
   const signedIn = auth.session !== null;
@@ -90,6 +93,16 @@ function AuthButton() {
         >
           <Heart size={16} aria-hidden="true" />
           <span className="hidden sm:inline">{tf("nav")}</span>
+        </Link>
+      )}
+      {signedIn && (
+        <Link
+          href="/trips"
+          aria-label={tt("nav")}
+          className="flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-sand"
+        >
+          <Bookmark size={16} aria-hidden="true" />
+          <span className="hidden sm:inline">{tt("nav")}</span>
         </Link>
       )}
       <button

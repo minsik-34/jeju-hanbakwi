@@ -73,6 +73,14 @@ export type PlanResponse = {
   sources: Spot[];
 };
 
+/** 저장한 일정 (GET · POST /me/trips) */
+export type Trip = {
+  id: number;
+  title: string;
+  itinerary: ItineraryDay[];
+  created_at: string;
+};
+
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 export type ChatRequest = { messages: ChatTurn[] };
 export type ChatResponse = { answer: string; free_remaining: number; used_personal_key: boolean };

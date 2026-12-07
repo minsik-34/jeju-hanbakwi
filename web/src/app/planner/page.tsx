@@ -3,16 +3,19 @@
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CalendarDays, Clock3, Sparkles } from "lucide-react";
+import { Bookmark, CalendarDays, Sparkles } from "lucide-react";
+import { ItineraryView } from "@/components/ItineraryView";
 import { ErrorState, Loading } from "@/components/States";
 import { card, chip } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { usePlanner } from "@/hooks/usePlanner";
 import { useSpotFavorites } from "@/hooks/useSpotFavorites";
-import { itineraryHref } from "@/lib/format";
+import { useTrips } from "@/hooks/useTrips";
 import { planner } from "@/lib/i18n/planner";
+import { trips } from "@/lib/i18n/trips";
 import { useT } from "@/lib/i18n/useLang";
-import type { PlanInclude, PlanRequest } from "@/lib/types";
+import { canSaveTrip, tripTitle } from "@/lib/trips";
+import type { PlanInclude, PlanRequest, PlanResponse } from "@/lib/types";
 
 // 값(value)은 서버로 보내는 한국어 그대로, 화면에 보이는 이름(labelKey)만 번역합니다.
 const COMPANIONS = [
@@ -28,8 +31,6 @@ const INCLUDES: { value: PlanInclude; labelKey: "includeBrewery" | "includeSeaso
   { value: "season", labelKey: "includeSeason" },
 ];
 const EXAMPLES = ["ex1", "ex2", "ex3"] as const;
-// 일정 시간대 값("오전" 등)은 서버 데이터라 그대로 두고, 보이는 글만 번역합니다.
-const TIME_KEYS = { 오전: "timeMorning", 점심: "timeLunch", 오후: "timeAfternoon", 저녁: "timeEvening" } as const;
 
 // useSearchParams 는 Suspense 안에서 써야 빌드(미리 그리기)가 됩니다.
 export default function PlannerPage() {
@@ -218,41 +219,50 @@ function PlannerForm() {
             <p className="text-sm leading-relaxed">{result.answer}</p>
           </div>
 
-          {result.itinerary.map((day) => (
-            <article key={day.day} className={`${card} overflow-hidden`}>
-              <header className="flex items-center gap-2 border-b border-line bg-sand px-5 py-3">
-                <CalendarDays size={17} className="text-primary" aria-hidden="true" />
-                <h3 className="font-bold">{t("dayN", { n: day.day })}</h3>
-                {day.date && <span className="text-sm text-muted">{formatDate(day.date, t)}</span>}
-                {day.weather && <span className="ml-auto text-sm text-muted">{day.weather}</span>}
-              </header>
-              <ol className="divide-y divide-line px-5">
-                {day.items.map((item) => (
-                  <li key={`${day.day}-${item.kind ?? "spot"}-${item.spot_id ?? item.brewery_id}`} className="flex gap-3 py-4">
-                    <div className="flex w-16 shrink-0 items-start gap-1 pt-0.5 text-xs font-semibold text-secondary">
-                      <Clock3 size={14} aria-hidden="true" />
-                      {item.time in TIME_KEYS ? t(TIME_KEYS[item.time as keyof typeof TIME_KEYS]) : item.time}
-                    </div>
-                    <div className="min-w-0 space-y-1">
-                      <Link href={itineraryHref(item)} className="font-bold hover:text-primary">
-                        {item.kind === "brewery" && "🍶 "}
-                        {item.title}
-                      </Link>
-                      <p className="text-sm leading-relaxed text-muted">{item.reason}</p>
-                    </div>
-                  </li>
-                ))}
-                {day.items.length === 0 && <li className="py-4 text-sm text-muted">{t("noPlaces")}</li>}
-              </ol>
-            </article>
-          ))}
+          <ItineraryView itinerary={result.itinerary} />
+          <SaveTrip key={result.answer} message={message} days={days} result={result} />
         </section>
       )}
     </div>
   );
 }
 
-function formatDate(value: string, t: (key: "dateFmt", params: Record<string, string | number>) => string) {
-  const [year, month, day] = value.split("-");
-  return t("dateFmt", { year, month: Number(month), day: Number(day) });
+// "이 일정 저장": 로그인했으면 저장 버튼, 아니면 로그인 안내. 새 결과가 오면(key) 처음 상태로 돌아갑니다.
+function SaveTrip({ message, days, result }: { message: string; days: number; result: PlanResponse }) {
+  const tt = useT(trips);
+  const auth = useAuth();
+  const trip = useTrips(auth.session?.access_token ?? null);
+  if (!auth.ready || !auth.configured || !canSaveTrip(result.itinerary)) return null;
+  if (!auth.session) {
+    return (
+      <div className={`${card} flex flex-wrap items-center justify-between gap-3 p-4 text-sm`}>
+        <p className="text-muted">{tt("loginToSave")}</p>
+        <button type="button" className="font-semibold text-primary underline" onClick={() => void auth.signInWithGoogle("/planner")}>
+          {tt("goLogin")}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className={`${card} flex flex-wrap items-center gap-3 p-4`}>
+      {trip.savedId === null ? (
+        <button
+          type="button"
+          disabled={trip.busy}
+          onClick={() => void trip.save(tripTitle(message, tt("fallbackTitle", { days })), result.itinerary)}
+          className="inline-flex items-center gap-2 rounded-pill bg-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-dark disabled:opacity-50"
+        >
+          <Bookmark size={16} aria-hidden="true" />
+          {trip.busy ? tt("saving") : tt("save")}
+        </button>
+      ) : (
+        <Link href="/trips" className="inline-flex items-center gap-2 rounded-pill border border-primary px-5 py-2.5 text-sm font-bold text-primary hover:bg-primary-soft">
+          <Bookmark size={16} aria-hidden="true" />
+          {tt("goList")}
+        </Link>
+      )}
+      {trip.notice && <p role="status" className="text-sm text-secondary">{trip.notice}</p>}
+      {trip.error && <p role="alert" className="text-sm text-primary-dark">{trip.error}</p>}
+    </div>
+  );
 }
