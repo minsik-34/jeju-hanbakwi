@@ -1,6 +1,9 @@
 // 서버(api)를 부르는 곳은 이 파일 하나뿐입니다. 화면은 hooks/ 를 거쳐 여기 함수를 씁니다.
 // 주소와 응답 모양은 docs/api.md 와 같습니다.
 import type {
+  AdminAction,
+  AdminAiPlan,
+  AdminApplyResult,
   AdminItem,
   AdminKind,
   AdminList,
@@ -208,3 +211,10 @@ export const setSpotTheme = (accessToken: string, id: string | number, on: boole
 
 export const setUserSuspension = (accessToken: string, id: string, suspended: boolean, reason = "") =>
   putJson<AdminItem>(adminPath("users", id, "/suspension"), { suspended, reason }, bearer(accessToken));
+
+// 말로 시키기: plan 은 미리보기(DB 안 바뀜), apply 는 사람이 확인한 뒤 반영합니다.
+export const planAdminAi = (accessToken: string, text: string) =>
+  postJson<AdminAiPlan>("/admin/ai/plan", { text }, bearer(accessToken));
+
+export const applyAdminAi = (accessToken: string, actions: AdminAction[]) =>
+  postJson<{ results: AdminApplyResult[] }>("/admin/ai/apply", { actions }, bearer(accessToken));

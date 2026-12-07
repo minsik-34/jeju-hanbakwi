@@ -1,6 +1,6 @@
 // 관리자 화면의 순수 계산: 탭 · 입력 칸 정의, 입력 글 → 서버로 보낼 값, 항목 → 화면 글.
 // 화면 없이 테스트할 수 있게 컴포넌트 밖에 둡니다. (서버도 같은 규칙으로 다시 확인합니다)
-import type { AdminItem, AdminKind } from "./types";
+import type { AdminAction, AdminItem, AdminKind } from "./types";
 
 export type EditableKind = "breweries" | "drinks" | "products";
 
@@ -127,6 +127,27 @@ export function itemMeta(kind: AdminKind, item: AdminItem): string {
       );
   }
 }
+
+// ---------- AI 에게 시킨 일 (미리보기) ----------
+const OP_LABEL = { create: "새로 만들기", update: "고치기", hide: "숨기기", unhide: "다시 보이기" } as const;
+const KIND_LABEL = { breweries: "양조장", drinks: "술", products: "특산품" } as const;
+
+/** 미리보기 카드에 보여 줄 글: 제목 한 줄 + 바뀌는 칸들. */
+export function describeAction(action: AdminAction): { title: string; lines: string[] } {
+  const name = typeof action.data.name === "string" && action.data.name ? action.data.name : action.id ?? "";
+  const lines: string[] = [];
+  if (action.op === "create" || action.op === "update") {
+    for (const f of FIELDS[action.kind]) {
+      const value = action.data[f.name];
+      const text = Array.isArray(value) ? value.join(", ") : value === null || value === undefined ? "" : String(value);
+      if (text) lines.push(`${f.label}: ${text}`);
+    }
+  }
+  return { title: `${KIND_LABEL[action.kind]} ${OP_LABEL[action.op]} — ${name}`, lines };
+}
+
+/** 문제가 없는 할 일만 적용 대상입니다(서버도 다시 검사합니다). */
+export const applicableActions = (actions: AdminAction[]) => actions.filter((a) => !a.problem);
 
 export const THEME_LOCAL = "술·특산품";
 export const hasLocalTheme = (item: AdminItem) => Array.isArray(item.theme_tags) && item.theme_tags.includes(THEME_LOCAL);

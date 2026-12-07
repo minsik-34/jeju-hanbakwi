@@ -3,6 +3,7 @@
 // 관리자 화면: 구글 로그인 → 서버가 관리자인지 확인 → 탭(양조장 · 술 · 특산품 · 관광지 · 사용자).
 // 보이는 것만 막고, 진짜 권한 확인은 서버(403)가 합니다.
 import { useState } from "react";
+import { AdminAiBox } from "@/components/admin/AdminAiBox";
 import { AdminPanel } from "@/components/admin/AdminPanel";
 import { ErrorState, Loading } from "@/components/States";
 import { btnOutline, btnPrimary, card } from "@/components/ui";
@@ -45,6 +46,7 @@ export default function AdminPage() {
 function AdminGate({ accessToken, onSignOut }: { accessToken: string; onSignOut: () => Promise<void> }) {
   const me = useAdminMe(accessToken);
   const [kind, setKind] = useState<AdminKind>("breweries");
+  const [refresh, setRefresh] = useState(0);
 
   if (me.loading) return <Loading text="관리자인지 확인하는 중..." />;
   if (me.error) {
@@ -88,7 +90,9 @@ function AdminGate({ accessToken, onSignOut }: { accessToken: string; onSignOut:
           </button>
         ))}
       </div>
-      <AdminPanel key={kind} accessToken={accessToken} kind={kind} />
+      <AdminAiBox accessToken={accessToken} onApplied={() => setRefresh((n) => n + 1)} />
+      {/* 탭을 바꾸거나 AI 가 반영하면 목록을 새로 받습니다 */}
+      <AdminPanel key={`${kind}:${refresh}`} accessToken={accessToken} kind={kind} />
     </div>
   );
 }

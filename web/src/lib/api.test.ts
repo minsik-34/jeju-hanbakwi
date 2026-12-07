@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sample from "./sample-spots.json";
-import { fetchAdminMe, fetchAdminPage, setAdminHidden, setUserSuspension, addLocalFavorite, agreeConsent, deleteChatLog, saveChatLog, createPlan, fetchConsent, fetchAllSpots, fetchGift, fetchSpotPage, removeLocalFavorite, sendChatMessage, withdrawConsent } from "./api";
+import { applyAdminAi, planAdminAi, fetchAdminMe, fetchAdminPage, setAdminHidden, setUserSuspension, addLocalFavorite, agreeConsent, deleteChatLog, saveChatLog, createPlan, fetchConsent, fetchAllSpots, fetchGift, fetchSpotPage, removeLocalFavorite, sendChatMessage, withdrawConsent } from "./api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -269,5 +269,30 @@ describe("관리자", () => {
   it("관리자가 아니면 서버 문구(403)를 그대로 던진다", async () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(JSON.stringify({ detail: "관리자만 사용할 수 있습니다." }), { status: 403 }))));
     await expect(fetchAdminMe("tok")).rejects.toThrow("관리자만 사용할 수 있습니다.");
+  });
+});
+
+describe("관리자 AI", () => {
+  it("plan 은 글을, apply 는 할 일 목록을 POST 로 보낸다", async () => {
+    const request = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ message: "ok", actions: [], results: [] }), { status: 200 })));
+    vi.stubGlobal("fetch", request);
+
+    await planAdminAi("tok", "한라봉 추가");
+    const [planUrl, planInit] = request.mock.calls[0] as unknown as [string, RequestInit];
+    expect(planUrl).toContain("/admin/ai/plan");
+    expect(planInit.method).toBe("POST");
+    expect(JSON.parse(String(planInit.body))).toEqual({ text: "한라봉 추가" });
+    expect((planInit.headers as Record<string, string>).Authorization).toBe("Bearer tok");
+
+    const action = { op: "hide" as const, kind: "drinks" as const, id: "omegi", data: {}, reason: "", problem: null };
+    await applyAdminAi("tok", [action]);
+    const [applyUrl, applyInit] = request.mock.calls[1] as unknown as [string, RequestInit];
+    expect(applyUrl).toContain("/admin/ai/apply");
+    expect(JSON.parse(String(applyInit.body))).toEqual({ actions: [action] });
+  });
+
+  it("AI 를 쓸 수 없으면(503) 서버 문구를 그대로 던진다", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(JSON.stringify({ detail: "Gemini 키가 설정되지 않았어요." }), { status: 503 }))));
+    await expect(planAdminAi("tok", "x")).rejects.toThrow("Gemini 키가 설정되지 않았어요.");
   });
 });

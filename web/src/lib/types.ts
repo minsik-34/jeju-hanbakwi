@@ -145,3 +145,15 @@ export type AdminMe = { id: string; email: string; admin: true };
 export type AdminItem = { id: string | number; hidden?: boolean; suspended?: boolean; [key: string]: unknown };
 export type AdminList = { items: AdminItem[]; total: number; next_cursor: string | null };
 export type AdminQuery = { q?: string; hidden?: boolean; suspended?: boolean; cursor?: string | null; limit?: number };
+
+// ---------- 관리자 AI (docs/api.md "말로 시키기") ----------
+export type AdminAction = {
+  op: "create" | "update" | "hide" | "unhide";
+  kind: "breweries" | "drinks" | "products";
+  id: string | null;
+  data: Record<string, unknown>;
+  reason: string;
+  problem: string | null; // 있으면 적용되지 않음
+};
+export type AdminAiPlan = { message: string; actions: AdminAction[] };
+export type AdminApplyResult = { ok: boolean; message: string; item: AdminItem | null };

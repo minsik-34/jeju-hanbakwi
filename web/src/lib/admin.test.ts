@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildPayload, emptyForm, formFromItem, hasLocalTheme, itemMeta, itemTitle } from "./admin";
+import { applicableActions, buildPayload, describeAction, emptyForm, formFromItem, hasLocalTheme, itemMeta, itemTitle } from "./admin";
+import type { AdminAction } from "./types";
 
 describe("buildPayload", () => {
   it("빈 이름은 서버에 보내기 전에 막는다", () => {
@@ -43,5 +44,19 @@ describe("항목 → 화면", () => {
     expect(itemMeta("users", { id: "u", created_at: "2026-01-02T00:00:00", suspended_reason: "스팸" })).toBe("가입 2026-01-02 · 스팸");
     expect(hasLocalTheme({ id: 1, theme_tags: ["술·특산품"] })).toBe(true);
     expect(hasLocalTheme({ id: 1 })).toBe(false);
+  });
+});
+
+describe("AI 에게 시킨 일", () => {
+  const create: AdminAction = { op: "create", kind: "products", id: null, data: { name: "한라봉", kind: "과일", months: [12, 1], note: "" }, reason: "", problem: null };
+  const bad: AdminAction = { op: "hide", kind: "drinks", id: "없는id", data: {}, reason: "", problem: "없는 항목이에요." };
+
+  it("미리보기 글: 제목과 값이 있는 칸만", () => {
+    expect(describeAction(create)).toEqual({ title: "특산품 새로 만들기 — 한라봉", lines: ["이름: 한라봉", "종류: 과일", "제철 달: 12, 1"] });
+    expect(describeAction(bad)).toEqual({ title: "술 숨기기 — 없는id", lines: [] });
+  });
+
+  it("문제 있는 할 일은 적용 대상에서 뺀다", () => {
+    expect(applicableActions([create, bad])).toEqual([create]);
   });
 });
