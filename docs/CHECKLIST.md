@@ -18,6 +18,13 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 
 "로컬 DB"는 `dev/docker-compose.yml` 로 띄운 PostgreSQL 입니다. 아래 과거 기능 기록은 작성 당시 로컬 DB 기준입니다. `api/.env` 도 로컬 주소를 사용하므로, 그 설정을 이용한 조회는 실제 Supabase 확인으로 보지 않습니다.
 
+## 주제 데이터 늘리기 1단계 — 관광지 69곳 넣기 (2026-12-07)
+
+| 항목 | 단위 테스트 | 실제 실행 | 화면 확인 |
+|---|---|---|---|
+| 샘플 관광지 69곳 적재 `python -m tools.sync_spots --sample` | — (코드 바꾸지 않음) | ✅ `--dry-run` 으로 S001~S012 가 같은 키 · 같은 사진인 것 확인 후 적재. 실제 Supabase(클라우드)에 69건 · `/status` spots 12 → 69, 사진 55 | ✅ 웹 `/explore` "총 69곳" |
+| `/spots` 필터(q · theme · area · category) | — | ⏳ 지금 주소가 page · size 만 받아 필터가 무시됨(`category=쇼핑` 에도 전체가 나옴). 4단계에서 고칠 예정 | ⏳ |
+
 ## 앱(Flutter)에 술 · 특산품 기능 맞추기 (2026-12-04)
 
 화면 확인은 앱을 `flutter run -d web-server --web-port 5300 --dart-define=API_URL=http://localhost:8002` 로 띄워 브라우저에서 봄(서버 8002 = 로컬 Docker DB, 실제 Gemini).
