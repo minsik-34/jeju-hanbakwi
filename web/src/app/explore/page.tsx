@@ -6,11 +6,13 @@ import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FilterSelect } from "@/components/FilterSelect";
 import { SearchBar } from "@/components/SearchBar";
+import { CardFavoritesNotice } from "@/components/LoginToast";
 import { SpotCard } from "@/components/SpotCard";
 import { SpotMap3DView } from "@/components/SpotMap3DView";
 import { SpotMapView } from "@/components/SpotMapView";
 import { Empty, ErrorState, Loading } from "@/components/States";
 import { ThemeChips } from "@/components/ThemeChips";
+import { useCardFavorites } from "@/hooks/useCardFavorites";
 import { useSpotSearch } from "@/hooks/useSpots";
 import { buildQuery } from "@/lib/format";
 import { THEMES } from "@/lib/spots";
@@ -28,6 +30,7 @@ export default function ExplorePage() {
 }
 
 function Explore() {
+  const cardFavorites = useCardFavorites();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -129,8 +132,9 @@ function Explore() {
           ) : (
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {spots.map((spot) => <SpotCard key={spot.id} spot={spot} />)}
+                {spots.map((spot) => <SpotCard key={spot.id} spot={spot} favorites={cardFavorites} />)}
               </div>
+              <CardFavoritesNotice fav={cardFavorites} />
               {moreError && (
                 <p role="alert" className="text-center text-sm text-muted">{moreError}</p>
               )}

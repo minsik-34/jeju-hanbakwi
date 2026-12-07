@@ -2,6 +2,9 @@
 
 // 관광지 카드 한 장. 홈·탐색에서 같이 씁니다.
 import Link from "next/link";
+import { Heart } from "lucide-react";
+import type { CardFavorites } from "@/hooks/useCardFavorites";
+import { favorites as favoritesDict } from "@/lib/i18n/favorites";
 import { spot as spotDict } from "@/lib/i18n/spot";
 import { labelFor } from "@/lib/i18n/explore";
 import { useLang, useT } from "@/lib/i18n/useLang";
@@ -20,12 +23,16 @@ export function IndoorBadge({ indoor }: { indoor: boolean }) {
 type Props = {
   spot: Spot;
   className?: string;
+  /** 있으면 카드 오른쪽 위에 ♡ 를 둡니다(화면 하나가 useCardFavorites 를 한 번만 쓰고 넘겨 줍니다). */
+  favorites?: CardFavorites;
 };
 
-export function SpotCard({ spot, className = "" }: Props) {
+export function SpotCard({ spot, className = "", favorites }: Props) {
   const lang = useLang();
+  const tf = useT(favoritesDict);
+  const on = favorites?.isOn(spot.id) ?? false;
   return (
-    <article className={`group overflow-hidden rounded-card border border-line bg-surface shadow-sm transition duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-lg ${className}`}>
+    <article className={`group relative overflow-hidden rounded-card border border-line bg-surface shadow-sm transition duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-lg ${className}`}>
       <Link href={`/spots/${spot.id}`} className="block">
         <div className="overflow-hidden">
           <SpotImage imageUrl={spot.image_url} title={spot.title} tags={spot.theme_tags} className="aspect-4/3 w-full transition duration-300 group-hover:scale-[1.03]" />
@@ -43,6 +50,18 @@ export function SpotCard({ spot, className = "" }: Props) {
           <p className="line-clamp-2 text-sm text-muted">{spot.one_liner}</p>
         </div>
       </Link>
+      {/* 카드 전체가 링크라서 ♡ 는 링크 바깥(형제)에 둡니다. 눌러도 상세로 넘어가지 않습니다. */}
+      {favorites?.enabled && (
+        <button
+          type="button"
+          aria-pressed={on}
+          aria-label={on ? tf("remove", { name: spot.title }) : tf("add", { name: spot.title })}
+          className="absolute right-2 top-2 rounded-pill bg-surface/90 p-2 text-primary shadow-sm hover:bg-primary-soft"
+          onClick={() => favorites.toggle(spot.id)}
+        >
+          <Heart size={18} fill={on ? "currentColor" : "none"} aria-hidden="true" />
+        </button>
+      )}
     </article>
   );
 }

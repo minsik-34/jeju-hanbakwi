@@ -5,6 +5,7 @@ import Link from "next/link";
 import { SpotCard } from "@/components/SpotCard";
 import { Empty, ErrorState, Loading } from "@/components/States";
 import { useAuth } from "@/hooks/useAuth";
+import type { CardFavorites } from "@/hooks/useCardFavorites";
 import { useSpotFavorites } from "@/hooks/useSpotFavorites";
 import { favorites } from "@/lib/i18n/favorites";
 import { useT } from "@/lib/i18n/useLang";
@@ -13,6 +14,16 @@ export default function FavoritesPage() {
   const t = useT(favorites);
   const auth = useAuth();
   const fav = useSpotFavorites(auth.session?.access_token ?? null);
+  // 이 화면의 카드 ♡ 는 위의 fav 와 같은 상태를 써야(빼면 목록에서 사라짐) 하므로 직접 이어 줍니다.
+  const cardFavorites: CardFavorites = {
+    enabled: true,
+    isOn: (id) => fav.keys.has(String(id)),
+    toggle: (id) => void fav.toggle(id),
+    showLogin: false,
+    closeLogin: () => {},
+    signIn: () => {},
+    error: null,
+  };
 
   if (!auth.ready) return <Loading />;
   if (!auth.session) {
@@ -49,7 +60,7 @@ export default function FavoritesPage() {
           </Link>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {fav.spots.map((spot) => (
-              <SpotCard key={spot.id} spot={spot} />
+              <SpotCard key={spot.id} spot={spot} favorites={cardFavorites} />
             ))}
           </div>
         </>

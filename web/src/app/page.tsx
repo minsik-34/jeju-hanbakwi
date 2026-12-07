@@ -4,9 +4,11 @@
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import { SearchBar } from "@/components/SearchBar";
+import { CardFavoritesNotice } from "@/components/LoginToast";
 import { SpotCard } from "@/components/SpotCard";
 import { ErrorState, Loading } from "@/components/States";
 import { ThemeChips } from "@/components/ThemeChips";
+import { useCardFavorites } from "@/hooks/useCardFavorites";
 import { useFirstSpots } from "@/hooks/useSpots";
 import { useWeather } from "@/hooks/useWeather";
 import { useSeason } from "@/hooks/useLocal";
@@ -19,6 +21,7 @@ import { WeatherBanner } from "@/components/WeatherBanner";
 import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, Compass, MapPin, Sparkles } from "lucide-react";
 
 export default function HomePage() {
+  const cardFavorites = useCardFavorites();
   const router = useRouter();
   const t = useT(home);
   const month = currentMonth();
@@ -123,7 +126,7 @@ export default function HomePage() {
             className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto scroll-smooth px-4 pb-2"
           >
             {recommended.map((spot, index) => (
-              <SpotCard key={`${spot.id}-${index}`} spot={spot} className="w-64 shrink-0 snap-start" />
+              <SpotCard key={`${spot.id}-${index}`} spot={spot} className="w-64 shrink-0 snap-start" favorites={cardFavorites} />
             ))}
           </div>
         )}
@@ -171,6 +174,7 @@ export default function HomePage() {
           </p>
         )}
       </section>
+      <CardFavoritesNotice fav={cardFavorites} />
     </div>
   );
 }
