@@ -39,8 +39,16 @@ class SupabaseRepo:
         return result.data, result.count or 0
 
     def list_all_spots(self):
-        """관광지 전부를 id 순서로. 목록 거르기 · 정렬은 services/spots.py 가 합니다."""
-        return self.db.table("spots").select("*").order("id").execute().data
+        """관광지 전부를 id 순서로. 목록 거르기 · 정렬은 services/spots.py 가 합니다.
+
+        Supabase 는 한 번에 1000줄까지만 주므로, 더 있으면 1000줄씩 이어 받습니다.
+        """
+        rows: list[dict] = []
+        while True:
+            chunk = self.db.table("spots").select("*").order("id").range(len(rows), len(rows) + 999).execute().data
+            rows.extend(chunk)
+            if len(chunk) < 1000:
+                return rows
 
     def get_spot(self, spot_id: int):
         result = self.db.table("spots").select("*").eq("id", spot_id).limit(1).execute()

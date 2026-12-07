@@ -24,12 +24,17 @@ def list_spots(
     area: str | None = None,
     category: str | None = None,
     indoor: bool | None = None,
-    page: int = Query(default=1, ge=1),
-    size: int = Query(default=20, ge=1, le=50),
+    cursor: str | None = Query(default=None, max_length=100),
+    limit: int = Query(default=20, ge=1, le=50),
     repo=Depends(get_repo),
 ):
-    items, total = search_spots(repo, page, size, q=q, theme=theme, area=area, category=category, indoor=indoor)
-    return {"items": with_photo_addresses(items, request), "total": total, "page": page, "size": size}
+    try:
+        items, next_cursor, total = search_spots(
+            repo, cursor, limit, q=q, theme=theme, area=area, category=category, indoor=indoor
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return {"items": with_photo_addresses(items, request), "total": total, "next_cursor": next_cursor}
 
 
 @router.get("/spots/{spot_id}", response_model=Spot)

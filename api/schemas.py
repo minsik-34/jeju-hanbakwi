@@ -26,8 +26,7 @@ class Spot(BaseModel):
 class SpotList(BaseModel):
     items: list[Spot]
     total: int
-    page: int
-    size: int
+    next_cursor: str | None = None  # None 이면 끝
 
 
 class Meta(BaseModel):
