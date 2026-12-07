@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { MapPin } from "lucide-react";
+import { Reviews } from "@/components/Reviews";
 import { SpotImage } from "@/components/SpotImage";
 import { IndoorBadge } from "@/components/SpotCard";
 import { Empty, ErrorState, Loading } from "@/components/States";
@@ -63,6 +64,8 @@ export default function SpotDetailPage() {
         <MapPin size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
         {spot.address}
       </p>
+
+      <Reviews spotId={params.id} />
     </article>
   );
 }

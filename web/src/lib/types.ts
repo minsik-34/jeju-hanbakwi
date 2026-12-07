@@ -157,3 +157,11 @@ export type AdminAction = {
 };
 export type AdminAiPlan = { message: string; actions: AdminAction[] };
 export type AdminApplyResult = { ok: boolean; message: string; item: AdminItem | null };
+
+// ---------- 관광지 후기 ----------
+/** 이메일 · 사용자 ID 는 오지 않고, author 는 사용자마다 늘 같은 익명 이름입니다. */
+export type Review = { id: number; author: string; rating: number; body: string; created_at: string };
+/** 내 후기. 관리자가 숨겼으면 hidden 이 true (나에게만 보입니다). */
+export type MyReview = Review & { hidden: boolean };
+/** average 는 후기가 없으면 null. next_cursor 가 null 이면 끝. */
+export type ReviewList = { items: Review[]; total: number; average: number | null; next_cursor: string | null };

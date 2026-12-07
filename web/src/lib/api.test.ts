@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sample from "./sample-spots.json";
-import { applyAdminAi, planAdminAi, fetchAdminMe, fetchAdminPage, setAdminHidden, setUserSuspension, addLocalFavorite, agreeConsent, deleteChatLog, saveChatLog, createPlan, fetchConsent, fetchAllSpots, fetchGift, fetchSpotPage, removeLocalFavorite, sendChatMessage, withdrawConsent } from "./api";
+import { deleteReview, fetchMyReview, fetchReviews, saveReview, applyAdminAi, planAdminAi, fetchAdminMe, fetchAdminPage, setAdminHidden, setUserSuspension, addLocalFavorite, agreeConsent, deleteChatLog, saveChatLog, createPlan, fetchConsent, fetchAllSpots, fetchGift, fetchSpotPage, removeLocalFavorite, sendChatMessage, withdrawConsent } from "./api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -294,5 +294,45 @@ describe("관리자 AI", () => {
   it("AI 를 쓸 수 없으면(503) 서버 문구를 그대로 던진다", async () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(JSON.stringify({ detail: "Gemini 키가 설정되지 않았어요." }), { status: 503 }))));
     await expect(planAdminAi("tok", "x")).rejects.toThrow("Gemini 키가 설정되지 않았어요.");
+  });
+});
+
+describe("관광지 후기", () => {
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+  it("목록은 로그인 없이, 커서가 있으면 주소에 담는다", async () => {
+    const request = vi.fn(() => Promise.resolve(json({ items: [], total: 0, average: null, next_cursor: null })));
+    vi.stubGlobal("fetch", request);
+    await fetchReviews(7);
+    await fetchReviews(7, "abc");
+    const [first, second] = request.mock.calls.map((c) => String((c as unknown as [string])[0]));
+    expect(first).toMatch(/\/spots\/7\/reviews\?limit=10$/);
+    expect(second).toMatch(/\/spots\/7\/reviews\?cursor=abc&limit=10$/);
+  });
+
+  it("내 후기: 없으면(404) null, 다른 오류는 그대로 던진다", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(json({ detail: "쓴 후기가 없어요." }, 404))));
+    expect(await fetchMyReview("tok", 7)).toBeNull();
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(json({ detail: "정지" }, 403))));
+    await expect(fetchMyReview("tok", 7)).rejects.toThrow("정지");
+  });
+
+  it("쓰기는 PUT 으로 별점과 글을 토큰과 함께 보낸다", async () => {
+    const request = vi.fn(() => Promise.resolve(json({ id: 1, author: "a", rating: 5, body: "좋아요", created_at: "x", hidden: false })));
+    vi.stubGlobal("fetch", request);
+    await saveReview("tok", 7, 5, "좋아요");
+    const [url, init] = request.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/me\/reviews\/7$/);
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(String(init.body))).toEqual({ rating: 5, body: "좋아요" });
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer tok");
+  });
+
+  it("지우기는 204 를 오류 없이 받고, 실패하면 ApiError", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(null, { status: 204 }))));
+    await expect(deleteReview("tok", 7)).resolves.toBeUndefined();
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(null, { status: 503 }))));
+    await expect(deleteReview("tok", 7)).rejects.toThrow("503");
   });
 });

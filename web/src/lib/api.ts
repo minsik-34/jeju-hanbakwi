@@ -20,6 +20,8 @@ import type {
   GiftList,
   LocalFavoriteList,
   LocalItemType,
+  MyReview,
+  ReviewList,
   GiftRequest,
   PlanRequest,
   PlanResponse,
@@ -218,3 +220,35 @@ export const planAdminAi = (accessToken: string, text: string) =>
 
 export const applyAdminAi = (accessToken: string, actions: AdminAction[]) =>
   postJson<{ results: AdminApplyResult[] }>("/admin/ai/apply", { actions }, bearer(accessToken));
+
+// ---------- 관광지 후기 ----------
+export const fetchReviews = (spotId: number | string, cursor?: string | null) =>
+  getJson<ReviewList>(`/spots/${encodeURIComponent(String(spotId))}/reviews${buildQuery({ cursor, limit: 10 })}`);
+
+/** 아직 안 썼으면(404) 오류가 아니라 null. */
+export async function fetchMyReview(accessToken: string, spotId: number | string): Promise<MyReview | null> {
+  try {
+    return await getJson<MyReview>(`/me/reviews/${encodeURIComponent(String(spotId))}`, bearer(accessToken));
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+/** 쓰기와 고치기를 같은 주소로 합니다(관광지당 한 사람 한 개). */
+export const saveReview = (accessToken: string, spotId: number | string, rating: number, body: string) =>
+  putJson<MyReview>(`/me/reviews/${encodeURIComponent(String(spotId))}`, { rating, body }, bearer(accessToken));
+
+/** 지우기는 본문 없는 204 라서 json 을 읽지 않습니다. */
+export async function deleteReview(accessToken: string, spotId: number | string): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/me/reviews/${encodeURIComponent(String(spotId))}`, {
+      method: "DELETE",
+      headers: bearer(accessToken),
+    });
+  } catch {
+    throw new ApiError("서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.", 0);
+  }
+  if (!res.ok) throw new ApiError(`후기를 지우지 못했어요. (${res.status})`, res.status);
+}
