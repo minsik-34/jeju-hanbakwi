@@ -44,6 +44,30 @@ def test_plan_with_season_adds_market_with_month_products(client):
     assert 11 in [spot["id"] for spot in body["sources"]]
 
 
+def test_rule_plan_puts_one_local_theme_spot_at_lunch_each_day(client, monkeypatch):
+    from config import settings
+
+    monkeypatch.setattr(settings, "gemini_api_key", "")  # 규칙 작성기로
+    body = client.post("/agent/plan", json={"message": "바다", "days": 3}).json()
+    local_ids = {5, 11, 12}  # tests/fakes.py 에서 '술·특산품' 태그가 있는 곳
+    for day in body["itinerary"]:
+        spots = [item["spot_id"] for item in day["items"]]
+        assert len(spots) == 3
+        assert [i for i in spots if i in local_ids] == [spots[1]]  # 하루 1곳, 점심 자리
+        assert day["items"][1]["time"] == "점심"
+    assert body["itinerary"][0]["items"][0]["spot_id"] in {1, 3}  # 여행 요청(바다)은 그대로 먼저
+
+
+def test_ai_prompt_asks_for_local_theme_spots():
+    from schemas import PlanRequest
+    from services.plan_common import PlanningInput
+    from services.planner import _prompt
+
+    spot = Spot.model_validate(make_spot(1, "동문재래시장", "쇼핑", "제주시", ["시장", "술·특산품"], False))
+    text = _prompt(PlanningInput(request=PlanRequest(message="바다"), spots=[spot]))
+    assert "술·특산품" in text and "하루에 1곳" in text
+
+
 def test_plan_include_rejects_unknown_option(client):
     assert client.post("/agent/plan", json={"message": "바다", "include": ["casino"]}).status_code == 422
 

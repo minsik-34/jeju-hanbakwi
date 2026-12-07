@@ -7,7 +7,7 @@ from typing import Any
 import httpx
 from pydantic import ValidationError
 
-from constants import GEMINI_ENDPOINT
+from constants import GEMINI_ENDPOINT, THEME_LOCAL
 from schemas import Brewery, PlanRequest, PlanResponse, Product, Spot
 from services.local_planner import LocalExtrasPlanner
 from services.local_topic import current_month
@@ -40,10 +40,8 @@ class RulePlanner:
             request.spots,
             key=lambda spot: (-_relevance(spot, request.request), spot.id),
         )
-        chosen = ranked[: request.request.days * 3]
         stops_by_day = []
-        for start in range(0, len(chosen), 3):
-            day_spots = chosen[start : start + 3]
+        for day_spots in _split_days(ranked, request.request.days):
             stops_by_day.append(
                 [
                     PlannedStop(
@@ -151,6 +149,25 @@ def plan_trip(request: PlanRequest, repo, api_key: str) -> PlanResponse:
     raise RuntimeError("사용할 수 있는 일정 작성기가 없습니다.")
 
 
+def _split_days(ranked: list[Spot], days: int) -> list[list[Spot]]:
+    """하루 3곳씩 나눕니다. 내 주제(술 · 특산품) 장소가 있으면 하루 1곳을 점심 자리(두 번째)에 넣습니다.
+
+    주제 장소는 시장 · 향토 음식 거리가 많아 점심에 어울리고, 하루 1곳이면 여행 요청(바다 · 숲 등)도 지킵니다.
+    """
+    local = [spot for spot in ranked if THEME_LOCAL in spot.theme_tags]
+    others = [spot for spot in ranked if THEME_LOCAL not in spot.theme_tags]
+    result = []
+    for day in range(days):
+        if day < len(local):
+            picked, others = others[:2], others[2:]
+            day_spots = picked[:1] + [local[day]] + picked[1:]
+        else:
+            day_spots, others = others[:3], others[3:]
+        if day_spots:
+            result.append(day_spots)
+    return result
+
+
 def _relevance(spot, request: PlanRequest) -> int:
     text = f"{request.message} {request.companions or ''}".lower()
     score = sum(2 for theme in spot.theme_tags if theme in text)
@@ -179,7 +196,9 @@ def _prompt(request: PlanningInput) -> str:
     return (
         "제주 여행 일정을 한국어로 작성하세요. 제공된 관광지 목록에 있는 ID만 사용하고 "
         "관광지를 새로 만들지 마세요. 요청 일수마다 장소를 최대 3곳 넣고, 하루 내 시간은 "
-        "오전, 점심, 오후 순으로 배치하세요. JSON 객체만 반환하세요. 형식: "
+        "오전, 점심, 오후 순으로 배치하세요. "
+        f"이 서비스의 주제는 제주 술 · 특산품입니다. theme_tags 에 '{THEME_LOCAL}' 가 있는 장소를 "
+        "하루에 1곳씩 우선 넣고(가능하면 점심), 나머지는 여행 요청에 맞게 고르세요. JSON 객체만 반환하세요. 형식: "
         '{"answer":"요약","itinerary":[{"day":1,"items":'
         '[{"spot_id":1,"time":"오전","reason":"추천 이유"}]}]}\n'
         f"일수: {request.request.days}\n"

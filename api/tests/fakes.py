@@ -27,14 +27,14 @@ SPOTS = [
     make_spot(2, "만장굴", "관광지", "동부", [], True),
     make_spot(3, "협재해수욕장", "관광지", "서부", ["바다", "아이와"], False),
     make_spot(4, "천지연폭포", "관광지", "서귀포시", ["숲", "폭포"], False),
-    make_spot(5, "오설록 티뮤지엄", "문화시설", "서부", ["박물관", "카페"], True),
+    make_spot(5, "오설록 티뮤지엄", "문화시설", "서부", ["박물관", "카페", "술·특산품"], True),
     make_spot(6, "아쿠아플라넷 제주", "문화시설", "동부", ["아이와"], True),
     make_spot(7, "국립제주박물관", "문화시설", "제주시", ["박물관", "체험", "역사", "아이와"], True),
     make_spot(8, "사려니숲길", "관광지", "동부", ["숲"], False),
     make_spot(9, "새별오름", "관광지", "서부", ["오름"], False),
     make_spot(10, "카멜리아힐", "관광지", "서부", ["사진"], False),
-    make_spot(11, "동문재래시장", "쇼핑", "제주시", ["시장"], False),
-    make_spot(12, "흑돼지거리", "음식점", "제주시", [], False),
+    make_spot(11, "동문재래시장", "쇼핑", "제주시", ["시장", "술·특산품"], False),
+    make_spot(12, "흑돼지거리", "음식점", "제주시", ["술·특산품"], False),
 ]
 
 
@@ -76,6 +76,9 @@ class FakeRepo:
     def list_spots(self, page=1, size=20):
         start = (page - 1) * size
         return self.spots[start : start + size], len(self.spots)
+
+    def list_all_spots(self):
+        return list(self.spots)
 
     def get_spot(self, spot_id):
         return next((s for s in self.spots if s["id"] == spot_id), None)

@@ -6,6 +6,7 @@ from constants import AREAS, CATEGORIES, THEMES
 from repo import get_repo
 from schemas import Meta, Spot, SpotList
 from services.photos import with_photo_address, with_photo_addresses
+from services.spots import search_spots
 
 router = APIRouter(tags=["관광지"])
 
@@ -18,11 +19,16 @@ def meta():
 @router.get("/spots", response_model=SpotList)
 def list_spots(
     request: Request,
+    q: str | None = Query(default=None, max_length=50),
+    theme: str | None = None,
+    area: str | None = None,
+    category: str | None = None,
+    indoor: bool | None = None,
     page: int = Query(default=1, ge=1),
     size: int = Query(default=20, ge=1, le=50),
     repo=Depends(get_repo),
 ):
-    items, total = repo.list_spots(page=page, size=size)
+    items, total = search_spots(repo, page, size, q=q, theme=theme, area=area, category=category, indoor=indoor)
     return {"items": with_photo_addresses(items, request), "total": total, "page": page, "size": size}
 
 

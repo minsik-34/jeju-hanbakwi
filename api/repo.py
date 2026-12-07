@@ -4,7 +4,7 @@
 => DB 가 바뀌어도 이 파일만 고치면 되고, 테스트에서는 가짜(tests/fakes.py)로 바꿔 끼울 수 있습니다.
 
 다른 파일이 기대하는 함수는 아래가 전부입니다. 가짜 DB 도 이 이름과 모양만 맞추면 됩니다.
-  list_spots(page, size) → (목록, 전체 개수)
+  list_spots(page, size) → (목록, 전체 개수) · list_all_spots() → 전부(id 순서)
   get_spot(spot_id) → 한 곳 또는 None
   list_local_flowers() · list_local_drinks() · list_local_products() · list_local_breweries() → 목록
   get_consent(user_id) → {version, agreed_at} 또는 None · save_consent(user_id, version) → 저장한 줄 · delete_consent(user_id)
@@ -37,6 +37,10 @@ class SupabaseRepo:
         start = (page - 1) * size
         result = query.order("id").range(start, start + size - 1).execute()
         return result.data, result.count or 0
+
+    def list_all_spots(self):
+        """관광지 전부를 id 순서로. 목록 거르기 · 정렬은 services/spots.py 가 합니다."""
+        return self.db.table("spots").select("*").order("id").execute().data
 
     def get_spot(self, spot_id: int):
         result = self.db.table("spots").select("*").eq("id", spot_id).limit(1).execute()
