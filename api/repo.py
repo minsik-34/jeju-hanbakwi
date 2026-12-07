@@ -317,6 +317,32 @@ class SupabaseRepo:
                 raise ReviewsSetupMissing from error
             raise
 
+    # ---------- 회원 탈퇴 ----------
+    # 사용자 자료가 있는 표들. 새 표를 만들면 여기에도 더합니다(빠지면 탈퇴해도 자료가 남음).
+    USER_TABLES = (
+        "favorites",
+        "local_favorites",
+        "trips",
+        "chat_logs",
+        "spot_reviews",
+        "user_consents",
+        "chat_usage",
+        "user_suspensions",
+    )
+
+    def delete_user_data(self, user_id: str) -> None:
+        """표마다 이 사용자 줄을 지웁니다. 아직 만들지 않은 표(마이그레이션 전)는 건너뜁니다."""
+        for table in self.USER_TABLES:
+            try:
+                self.db.table(table).delete().eq("user_id", user_id).execute()
+            except APIError as error:
+                if error.code not in ("42P01", "PGRST205"):  # 표가 없음
+                    raise
+
+    def delete_auth_user(self, user_id: str) -> None:
+        """Supabase 로그인 계정을 지웁니다(비밀 키로만 가능)."""
+        self.db.auth.admin.delete_user(user_id)
+
     # ---------- 저장한 일정 ----------
     # trips 도 항상 user_id 조건을 붙입니다(서버는 비밀 키로 RLS 를 건너뜀). 남의 id 를 넣어도 내 것만.
     def list_trips(self, user_id: str):

@@ -72,6 +72,9 @@ class FakeRepo:
         self.consents = {}  # user_id → {version, agreed_at}
         self.chat_logs = []  # {id, user_id, title, messages, created_at}
         self.trips = []  # {id, user_id, title, itinerary, created_at}
+        self.deleted_users = []  # 회원 탈퇴로 자료를 지운 사용자
+        self.deleted_auth_users = []  # 로그인 계정까지 지운 사용자
+        self.fail_auth_delete = False
         self.reviews = []  # {id, spot_id, user_id, rating, body, hidden, created_at}
         self.reviews_ready = True  # False 면 010_reviews.sql 을 실행하기 전 상태를 흉내
         self.favorite_spots = []  # {user_id, spot_id} — 뒤가 최근
@@ -156,6 +159,19 @@ class FakeRepo:
 
     def delete_consent(self, user_id):
         self.consents.pop(user_id, None)
+
+    def delete_user_data(self, user_id):
+        self.deleted_users.append(user_id)
+        self.favorite_spots = [f for f in self.favorite_spots if f["user_id"] != user_id]
+        self.local_favorites = [f for f in self.local_favorites if f["user_id"] != user_id]
+        self.trips = [r for r in self.trips if r["user_id"] != user_id]
+        self.chat_logs = [r for r in self.chat_logs if r["user_id"] != user_id]
+        self.reviews = [r for r in self.reviews if r["user_id"] != user_id]
+
+    def delete_auth_user(self, user_id):
+        if self.fail_auth_delete:
+            raise RuntimeError("auth down")
+        self.deleted_auth_users.append(user_id)
 
     def list_trips(self, user_id):
         return [{k: r[k] for k in ("id", "title", "itinerary", "created_at")} for r in reversed(self.trips) if r["user_id"] == user_id]

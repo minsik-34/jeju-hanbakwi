@@ -30,6 +30,7 @@ from services.photos import with_photo_address
 from services.spot_favorites import FavoriteSpotNotFound, add_favorite_spot, list_favorite_spots, remove_favorite_spot
 from services.local_favorites import LocalItemNotFound, add_favorite, list_favorites, remove_favorite
 
+from services.account import AccountDeleteFailed, delete_account
 from services.trips import EmptyTrip, TooManyTrips, TripNotFound, delete_trip, list_trips, save_trip
 from services.reviews import ReviewNotFound, SpotNotFound, my_review, remove_review, write_review
 
@@ -139,6 +140,16 @@ def remove_my_review(spot_id: int, user: AuthenticatedUser = Depends(get_current
         remove_review(repo, str(user.id), spot_id)
     except ReviewsSetupMissing:
         raise HTTPException(status_code=503, detail=REVIEWS_SETUP_MESSAGE) from None
+    return Response(status_code=204)
+
+
+# ---------- 회원 탈퇴 ----------
+@router.delete("/me", status_code=204)
+def leave(user: AuthenticatedUser = Depends(get_current_user), repo=Depends(get_repo)):
+    try:
+        delete_account(repo, str(user.id))
+    except AccountDeleteFailed:
+        raise HTTPException(status_code=503, detail="탈퇴를 마치지 못했어요. 잠시 뒤에 다시 시도해 주세요.") from None
     return Response(status_code=204)
 
 
