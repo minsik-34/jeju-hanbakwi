@@ -105,6 +105,23 @@ const Map<String, List<String>> kLocalStrings = {
   'local.giftKindDrink': ['🍶 전통주 · {kind}', '🍶 Traditional liquor · {kind}', '🍶 伝統酒 · {kind}', '🍶 传统酒 · {kind}'],
   'local.giftKindProduct': ['🎁 특산품 · {kind}', '🎁 Local specialty · {kind}', '🎁 特産品 · {kind}', '🎁 特产 · {kind}'],
 
+  // 술 · 안주 페어링
+  'local.pairBestTitle': ['{month} 추천 조합', 'Best pairings for {month}', '{month}のおすすめ組み合わせ', '{month}推荐搭配'],
+  'local.pairBestHint': [
+    '제철 특산품과 어울리는 술이에요. 누르면 그 술로 이동해요.',
+    'Drinks that go with goods in season. Tap one to jump to the drink.',
+    '旬の特産品に合うお酒です。押すとそのお酒に移動します。',
+    '与当季特产相配的酒。点击可跳到该酒。',
+  ],
+  'local.pairBestNone': [
+    '{month}에는 제철 안주와 이어지는 술이 없어요.',
+    'No in-season food pairs with a drink in {month}.',
+    '{month}は旬の食材に合うお酒がありません。',
+    '{month}没有与当季食材相配的酒。',
+  ],
+  'local.pairInSeason': ['제철', 'In season', '旬', '当季'],
+  'local.pairDrinksFor': ['함께 마시면 좋은 술', 'Goes well with', '一緒に飲みたいお酒', '适合搭配的酒'],
+
   // 제철 달력
   'local.calendarTitle': ['제철 달력', 'Seasonal calendar', '旬のカレンダー', '时令日历'],
   'local.calendarHint': [

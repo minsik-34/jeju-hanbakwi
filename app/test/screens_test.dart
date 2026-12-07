@@ -381,6 +381,7 @@ void main() {
     testWidgets('로그인 전에 ♡ 를 누르면 찜하지 않고 로그인 안내', (tester) async {
       final api = FakeApi();
       await pumpScreen(tester, api, const LocalScreen(month: 11), auth: FakeChatAuth(token: null));
+      await scrollTo(tester, find.byTooltip('노지 감귤 찜하기'));
       await tester.tap(find.byTooltip('노지 감귤 찜하기'));
       await tester.pumpAndSettle();
       expect(find.text('찜은 로그인한 뒤에 할 수 있어요.'), findsOneWidget);
@@ -397,7 +398,7 @@ void main() {
       expect(find.text('10 · 11 · 12 · 1월'), findsOneWidget);
       expect(find.text('연중'), findsNWidgets(2)); // 제철 달력의 줄 + 아래 제철 카드
 
-      await scrollTo(tester, find.text('고소리술'));
+      await scrollTo(tester, find.text('어울리는 음식: 돔베고기, 방어회'));
       expect(find.text('어울리는 음식: 돔베고기, 방어회'), findsOneWidget);
       await scrollTo(tester, find.text('시트러스'));
       expect(find.text('경험하기 — 양조장'), findsOneWidget);

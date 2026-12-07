@@ -40,6 +40,8 @@ class _LocalScreenState extends State<LocalScreen> {
   late final LocalController _controller;
   late final LocalFavoritesController _favorites;
   late final ChatAuth _auth;
+  final _knowKey = GlobalKey(); // 제철 특산품 부분(안주 칩을 누르면 여기로 올라옵니다).
+  final _drinkKeys = <String, GlobalKey>{}; // 술 카드마다 하나("함께 마시면 좋은 술" 칩이 가리킵니다).
   final _visitKey = GlobalKey(); // "이 술을 빚는 곳 보기" 를 누르면 양조장 부분으로 내려가려고 둡니다.
   bool _started = false;
 
@@ -82,6 +84,15 @@ class _LocalScreenState extends State<LocalScreen> {
     _favorites.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _scrollTo(GlobalKey key) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = key.currentContext;
+      if (target != null && target.mounted) {
+        Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 300));
+      }
+    });
   }
 
   void _showBreweriesOf(String drink) {
@@ -146,8 +157,14 @@ class _LocalScreenState extends State<LocalScreen> {
                     builder: (context, _) => SeasonCalendar(products: c.products, month: c.month, onPick: c.setMonth),
                   ),
                   const SizedBox(height: 28),
-                  _heading(
-                    context.t('local.headKnow', params: {'month': monthName}),
+                  _heading(context.t('local.pairBestTitle', params: {'month': monthName})),
+                  _pairs(c),
+                  const SizedBox(height: 28),
+                  KeyedSubtree(
+                    key: _knowKey,
+                    child: _heading(
+                      context.t('local.headKnow', params: {'month': monthName}),
+                    ),
                   ),
                   ChipRow(
                     labels: monthLabels,
@@ -208,6 +225,37 @@ class _LocalScreenState extends State<LocalScreen> {
     ),
   );
 
+  /// 고른 달의 추천 조합: 제철 특산품과 어울리는 술. 누르면 그 술 카드로 내려갑니다.
+  Widget _pairs(LocalController c) {
+    final products = c.products.data?.items ?? const <Product>[];
+    final drinks = c.drinks.data?.items ?? const <Drink>[];
+    final pairs = bestPairs(products, drinks, c.month);
+    if (pairs.isEmpty) {
+      // 불러오는 중이거나 실패했으면 아래 각 부분이 자기 상태를 보여 주므로, 여기서는 조용히 안내 글만 둡니다.
+      return Text(context.t('local.pairBestNone', params: {'month': context.t('local.month.${c.month}')}), style: _muted);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(context.t('local.pairBestHint'), style: _muted),
+        const SizedBox(height: 8),
+        for (final pair in pairs)
+          _InfoCard(
+            children: [
+              InkWell(
+                onTap: () => _scrollTo(_drinkKeys.putIfAbsent(pair.drink.id, GlobalKey.new)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text('${pair.product.name} × ${pair.drink.name}', style: _bold),
+                ),
+              ),
+              Text(pair.food, style: _muted),
+            ],
+          ),
+      ],
+    );
+  }
+
   Widget _season(LocalController c) {
     final s = c.season;
     if (s.loading) return LoadingView(message: context.t('common.loading'));
@@ -231,6 +279,8 @@ class _LocalScreenState extends State<LocalScreen> {
         for (final p in data.products)
           _ProductCard(
             p,
+            drinks: drinksForProduct(p, c.drinks.data?.items ?? const <Drink>[]),
+            onDrink: (d) => _scrollTo(_drinkKeys.putIfAbsent(d.id, GlobalKey.new)),
             favorite: _favorites.isFavorite('product', p.id),
             onFavorite: () => _toggleFavorite('product', p.id),
           ),
@@ -258,6 +308,12 @@ class _LocalScreenState extends State<LocalScreen> {
         for (final drink in items)
           _DrinkCard(
             drink,
+            key: _drinkKeys.putIfAbsent(drink.id, GlobalKey.new),
+            links: foodLinks(drink, c.products.data?.items ?? const <Product>[], c.month),
+            onProduct: (p) {
+              c.setMonth(monthToShow(p, c.month));
+              _scrollTo(_knowKey);
+            },
             onBreweries: () => _showBreweriesOf(drink.name),
             favorite: _favorites.isFavorite('drink', drink.id),
             onFavorite: () => _toggleFavorite('drink', drink.id),
@@ -498,7 +554,11 @@ class _ProductCard extends StatelessWidget {
     this.product, {
     required this.favorite,
     required this.onFavorite,
+    this.drinks = const [],
+    this.onDrink,
   });
+  final List<Drink> drinks;
+  final ValueChanged<Drink>? onDrink;
   final Product product;
   final bool favorite;
   final VoidCallback onFavorite;
@@ -534,6 +594,13 @@ class _ProductCard extends StatelessWidget {
           ],
         ),
         Text(product.note, style: _muted),
+        if (drinks.isNotEmpty) ...[
+          Text(context.t('local.pairDrinksFor'), style: _muted),
+          Wrap(
+            spacing: 6,
+            children: [for (final d in drinks) ActionChip(label: Text(d.name), onPressed: () => onDrink?.call(d))],
+          ),
+        ],
         // 사진이 있을 때만 출처를 밝힙니다.
         if (product.imageUrl != null && credit.isNotEmpty)
           Text(
@@ -548,11 +615,16 @@ class _ProductCard extends StatelessWidget {
 class _DrinkCard extends StatelessWidget {
   const _DrinkCard(
     this.drink, {
+    super.key,
+    this.links = const [],
+    this.onProduct,
     required this.onBreweries,
     required this.favorite,
     required this.onFavorite,
   });
   final Drink drink;
+  final List<FoodLink> links;
+  final ValueChanged<Product>? onProduct;
   final VoidCallback onBreweries;
   final bool favorite;
   final VoidCallback onFavorite;
@@ -580,6 +652,19 @@ class _DrinkCard extends StatelessWidget {
         context.t('local.pairing', params: {'foods': drink.pairing.join(', ')}),
         style: _muted,
       ),
+      // 특산품과 이어진 안주만 칩으로: 누르면 그 특산품이 나오는 달로 바꿔 제철 부분으로 올라갑니다.
+      if (links.any((l) => l.products.isNotEmpty))
+        Wrap(
+          spacing: 6,
+          children: [
+            for (final l in links)
+              for (final x in l.products.take(1))
+                ActionChip(
+                  label: Text(x.inSeason ? '${l.food} · ${context.t('local.pairInSeason')}' : l.food),
+                  onPressed: () => onProduct?.call(x.product),
+                ),
+          ],
+        ),
       TextButton(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.secondary,

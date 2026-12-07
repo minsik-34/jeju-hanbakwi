@@ -92,3 +92,82 @@ List<({int from, int to})> seasonSpans(List<bool> cells) {
   }
   return spans;
 }
+
+// ---------- 술 · 안주 페어링 (웹의 web/src/lib/pairing.ts 와 같은 결과) ----------
+// 술의 안주 글자("옥돔구이")를 특산품("옥돔")과 이어 줍니다. 서버는 안주를 자유 글자로 주므로 이름이 들어 있는지 보는 근사이고,
+// 틀린 곳은 foodAliases 에 한 줄 더하면 됩니다.
+
+/// 안주 글자가 특산품 이름을 담고 있지 않지만 같은 재료인 경우(빙떡은 메밀, 몸국은 모자반 …).
+const foodAliases = {'빙떡': '메밀', '몸국': '모자반', '돔베고기': '흑돼지'};
+
+String _squash(String text) => text.replaceAll(RegExp(r'\s+'), '');
+
+/// "녹차 (햇차)" → "녹차". 괄호 안은 별명이라 비교에서 뺍니다.
+String productCore(String name) => _squash(name.replaceAll(RegExp(r'\(.*?\)'), ''));
+
+/// 그 안주에 쓰인 특산품. 두 글자 미만의 이름은 우연히 겹치기 쉬워 연결하지 않습니다.
+List<Product> matchProducts(String food, List<Product> products) {
+  final text = _squash(food);
+  final alias = foodAliases[food.trim()];
+  return [
+    for (final p in products)
+      if (productCore(p.name).length >= 2 &&
+          (text.contains(productCore(p.name)) || (alias != null && productCore(p.name) == _squash(alias))))
+        p,
+  ];
+}
+
+/// 그 달 제철인가. 열두 달 내내 나는 것은 "지금이 제철"이라 알릴 게 없어 false.
+bool isInSeason(Product p, int month) => p.months.contains(month) && !months.every(p.months.contains);
+
+/// 안주 하나와 이어진 특산품(없으면 빈 목록), 그 달 제철 여부.
+class FoodLink {
+  const FoodLink({required this.food, required this.products});
+  final String food;
+  final List<({Product product, bool inSeason})> products;
+}
+
+/// 술 하나의 안주마다 이어진 특산품과 제철 여부. 안주 순서는 그대로.
+List<FoodLink> foodLinks(Drink drink, List<Product> products, int month) => [
+  for (final food in drink.pairing)
+    FoodLink(
+      food: food,
+      products: [for (final p in matchProducts(food, products)) (product: p, inSeason: isInSeason(p, month))],
+    ),
+];
+
+/// 특산품 하나와 어울리는 술(안주 중 하나라도 그 특산품과 이어지면). 술의 원래 순서.
+List<Drink> drinksForProduct(Product product, List<Drink> drinks) => [
+  for (final d in drinks)
+    if (d.pairing.any((food) => matchProducts(food, [product]).isNotEmpty)) d,
+];
+
+class BestPair {
+  const BestPair({required this.product, required this.drink, required this.food});
+  final Product product;
+  final Drink drink;
+  final String food;
+}
+
+/// 고른 달의 추천 조합: 그 달 제철인 특산품마다 어울리는 첫 술 하나. 술이 없는 특산품은 뺍니다. [limit] 개까지.
+List<BestPair> bestPairs(List<Product> products, List<Drink> drinks, int month, {int limit = 4}) {
+  final pairs = <BestPair>[];
+  for (final product in products) {
+    if (!isInSeason(product, month)) continue;
+    for (final drink in drinks) {
+      final food = drink.pairing.where((f) => matchProducts(f, [product]).isNotEmpty).firstOrNull;
+      if (food != null) {
+        pairs.add(BestPair(product: product, drink: drink, food: food));
+        break; // 특산품마다 하나
+      }
+    }
+    if (pairs.length >= limit) break;
+  }
+  return pairs;
+}
+
+/// 그 특산품이 제철인 달 중 보여 줄 달: 고른 달이 제철이면 그대로, 아니면 제철의 첫 달. 제철이 없으면 고른 달.
+int monthToShow(Product product, int month) {
+  if (product.months.contains(month) || product.months.isEmpty) return month;
+  return product.months.reduce((a, b) => a < b ? a : b);
+}
