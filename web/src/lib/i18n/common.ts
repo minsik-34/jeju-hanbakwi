@@ -13,6 +13,8 @@ export const common = defineDict(
     language: "언어",
     loading: "불러오는 중이에요...",
     retry: "다시 시도",
+    login: "로그인",
+    logout: "로그아웃",
   },
   {
     en: {
@@ -26,6 +28,8 @@ export const common = defineDict(
       language: "Language",
       loading: "Loading...",
       retry: "Try again",
+      login: "Sign in",
+      logout: "Sign out",
     },
     ja: {
       navHome: "ホーム",
@@ -38,6 +42,8 @@ export const common = defineDict(
       language: "言語",
       loading: "読み込み中です...",
       retry: "もう一度試す",
+      login: "ログイン",
+      logout: "ログアウト",
     },
     zh: {
       navHome: "首页",
@@ -50,6 +56,8 @@ export const common = defineDict(
       language: "语言",
       loading: "加载中...",
       retry: "重试",
+      login: "登录",
+      logout: "退出登录",
     },
   },
 );

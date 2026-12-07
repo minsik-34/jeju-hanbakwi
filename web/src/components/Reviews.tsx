@@ -1,7 +1,6 @@
 "use client";
 
 // 관광지 후기: 평균 별점 · 목록 · 더 보기 · 쓰기 폼. 불러오는 중 · 없음 · 오류 상태를 모두 보여 줍니다.
-import Link from "next/link";
 import { useState } from "react";
 import { Star } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -38,9 +37,9 @@ export function Reviews({ spotId }: { spotId: string }) {
       {auth.ready && auth.configured && !token && (
         <p role="status" className="rounded-card border border-primary-line bg-primary-soft p-3 text-sm">
           {t("loginNeeded")}{" "}
-          <Link href="/chat" className="font-semibold text-primary underline">
+          <button type="button" className="font-semibold text-primary underline" onClick={() => void auth.signInWithGoogle(`/spots/${spotId}`)}>
             {t("goLogin")}
-          </Link>
+          </button>
         </p>
       )}
       {token && !r.mineLoading && (

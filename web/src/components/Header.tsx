@@ -4,7 +4,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { Compass, Globe, Home, MapPin, MessageCircle, Sparkles, Wine, type LucideIcon } from "lucide-react";
+import { Compass, Globe, Home, LogIn, LogOut, MapPin, MessageCircle, Sparkles, Wine, type LucideIcon } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 import { BRAND, NAV_ITEMS } from "@/lib/brand";
 import { common } from "@/lib/i18n/common";
 import { isLang, LANGS } from "@/lib/i18n/core";
@@ -55,6 +56,26 @@ function LanguageSelect() {
   );
 }
 
+// 로그인 · 로그아웃. 로그인하면 지금 보던 쪽으로 돌아옵니다. 로그인 설정이 없는 환경에서는 숨깁니다.
+function AuthButton() {
+  const auth = useAuth();
+  const t = useT(common);
+  const pathname = usePathname();
+  if (!auth.ready || !auth.configured) return null;
+  const signedIn = auth.session !== null;
+  const Icon = signedIn ? LogOut : LogIn;
+  return (
+    <button
+      type="button"
+      onClick={() => void (signedIn ? auth.signOut() : auth.signInWithGoogle(pathname))}
+      className="flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-sand"
+    >
+      <Icon size={16} aria-hidden="true" />
+      {signedIn ? t("logout") : t("login")}
+    </button>
+  );
+}
+
 export function Header() {
   const pathname = usePathname();
   const lang = useLang();
@@ -93,7 +114,10 @@ export function Header() {
               );
             })}
           </nav>
-          <LanguageSelect />
+          <div className="flex items-center gap-2">
+            <AuthButton />
+            <LanguageSelect />
+          </div>
         </div>
       </header>
 
