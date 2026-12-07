@@ -350,6 +350,32 @@ class FakeApi extends ApiClient {
     chatLogs.removeWhere((log) => log.id == id);
   }
 
+  // ---- 저장한 일정: 로그인한 한 사람의 일정(앞이 최근) ----
+  final List<SavedTrip> trips = [];
+  bool failTrips = false;
+  String? lastTripTitle;
+
+  @override
+  Future<List<SavedTrip>> getTrips(String accessToken) async {
+    if (failTrips) throw offline;
+    return List.of(trips);
+  }
+
+  @override
+  Future<SavedTrip> saveTrip(String accessToken, String title, List<PlanDay> itinerary) async {
+    if (failTrips) throw offline;
+    lastTripTitle = title;
+    final trip = SavedTrip(id: trips.length + 1, title: title, itinerary: itinerary, createdAt: '2026-12-07T08:00:00Z');
+    trips.insert(0, trip);
+    return trip;
+  }
+
+  @override
+  Future<void> deleteTrip(String accessToken, int id) async {
+    if (failTrips) throw offline;
+    trips.removeWhere((trip) => trip.id == id);
+  }
+
   // ---- 관광지 찜: 로그인한 한 사람의 찜 번호 ----
   final Set<int> spotFavorites = {};
   bool failSpotFavorites = false;

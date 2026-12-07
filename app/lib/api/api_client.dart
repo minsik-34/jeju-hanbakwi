@@ -187,6 +187,23 @@ class ApiClient {
 
   Future<void> deleteChatLog(String accessToken, int id) => _delete('/me/chats/$id', headers: _bearer(accessToken));
 
+  // ---- 저장한 일정 (로그인 필요) ----
+  Future<List<SavedTrip>> getTrips(String accessToken) async {
+    final json = await _get('/me/trips', headers: _bearer(accessToken)) as List;
+    return json.map((e) => SavedTrip.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// 50개를 넘으면 409, 저장할 장소가 없으면 422 — 서버 안내 문구가 ApiException 으로 옵니다.
+  Future<SavedTrip> saveTrip(String accessToken, String title, List<PlanDay> itinerary) async => SavedTrip.fromJson(
+    await _postJson('/me/trips', {
+          'title': title,
+          'itinerary': [for (final day in itinerary) day.toJson()],
+        }, headers: _bearer(accessToken))
+        as Map<String, dynamic>,
+  );
+
+  Future<void> deleteTrip(String accessToken, int id) => _delete('/me/trips/$id', headers: _bearer(accessToken));
+
   // ---- 술 · 특산품 찜 (로그인 필요) ----
 
   // ---- 관광지 찜 (로그인 필요) ----

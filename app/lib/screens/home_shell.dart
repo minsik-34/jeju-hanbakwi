@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets/language_menu.dart';
 import 'explore_screen.dart';
 import 'favorite_spots_screen.dart';
+import 'trips_screen.dart';
 import 'home_screen.dart';
 import 'chat_screen.dart';
 import 'local_screen.dart';
@@ -90,6 +91,7 @@ class HomeShell extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   const _FavoriteSpotsButton(),
+                                  const _TripsButton(),
                                   LanguageMenu(controller: language),
                                 ],
                               ),
@@ -125,6 +127,7 @@ class HomeShell extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const _FavoriteSpotsButton(),
+                        const _TripsButton(),
                         LanguageMenu(controller: language),
                       ],
                     ),
@@ -169,6 +172,21 @@ class _FavoriteSpotsButton extends StatelessWidget {
       tooltip: context.t('spotFav.nav'),
       icon: const Icon(Icons.favorite_border, color: AppColors.primary),
       onPressed: () => FavoriteSpotsScreen.open(context),
+    );
+  }
+}
+
+/// 저장한 일정(내 일정) 화면으로 가는 버튼. 로그인 설정이 없으면 숨깁니다.
+class _TripsButton extends StatelessWidget {
+  const _TripsButton();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AppScope.of(context).auth.configured) return const SizedBox.shrink();
+    return IconButton(
+      tooltip: context.t('trips.nav'),
+      icon: const Icon(Icons.bookmark_border, color: AppColors.primary),
+      onPressed: () => TripsScreen.open(context),
     );
   }
 }

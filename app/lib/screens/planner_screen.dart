@@ -4,12 +4,16 @@ import '../app_scope.dart';
 import '../auth/chat_auth.dart';
 import '../controllers/planner_controller.dart';
 import '../controllers/spot_favorites_controller.dart';
+import '../controllers/trips_controller.dart';
 import '../i18n/i18n.dart';
 import '../models/plan.dart';
 import '../models/spot.dart';
 import '../theme.dart';
+import '../trips.dart';
+import '../widgets/itinerary_view.dart';
 import '../widgets/state_views.dart';
 import 'spot_detail_screen.dart';
+import 'trips_screen.dart';
 
 class PlannerScreen extends StatefulWidget {
   const PlannerScreen({super.key});
@@ -43,6 +47,8 @@ class _PlannerScreenState extends State<PlannerScreen> {
   // 찜한 곳 안에서만 짜기. 찜한 곳 화면의 버튼으로 넘어오면 켜진 채 시작합니다.
   bool _onlyFavorites = false;
   late final SpotFavoritesController _favorites;
+  // 일정 저장용. 목록은 "내 일정" 화면이 따로 불러오므로 여기서는 불러오지 않습니다.
+  late final TripsController _trips;
   late final ChatAuth _auth;
   late final ShellController _shell;
   bool _started = false;
@@ -55,13 +61,17 @@ class _PlannerScreenState extends State<PlannerScreen> {
     final scope = AppScope.of(context);
     _controller = PlannerController(api: scope.api);
     _favorites = SpotFavoritesController(api: scope.api);
+    _trips = TripsController(api: scope.api);
     _auth = scope.auth..addListener(_syncFavorites);
     _shell = scope.shell..addListener(_takeFavoritesFlag);
     _syncFavorites();
     _takeFavoritesFlag();
   }
 
-  void _syncFavorites() => _favorites.loadFor(_auth.accessToken);
+  void _syncFavorites() {
+    _favorites.loadFor(_auth.accessToken);
+    _trips.loadFor(_auth.accessToken, fetch: false);
+  }
 
   /// 찜한 곳 화면의 "일정 짜기" 로 넘어왔으면 칩을 켜고 표시를 지웁니다.
   void _takeFavoritesFlag() {
@@ -79,6 +89,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
     _auth.removeListener(_syncFavorites);
     _shell.removeListener(_takeFavoritesFlag);
     _favorites.dispose();
+    _trips.dispose();
     _controller.dispose();
     _message.dispose();
     super.dispose();
@@ -116,7 +127,9 @@ class _PlannerScreenState extends State<PlannerScreen> {
     child: Text(text, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
   );
 
-  Future<void> _submit() => _controller.createPlan(
+  Future<void> _submit() {
+    _trips.resetSaved(); // 새 일정이면 저장 버튼을 다시 보여 줍니다.
+    return _controller.createPlan(
     message: _message.text.trim(),
     days: _days,
     companions: _companion.isEmpty ? null : _companion,
@@ -125,6 +138,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
     spotIds: _onlyFavorites ? [for (final s in _favorites.spots.take(30)) s.id] : const [],
     lang: context.lang,
   );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -389,126 +403,11 @@ class _PlannerScreenState extends State<PlannerScreen> {
         ),
         for (final day in result.itinerary) ...[
           const SizedBox(height: 12),
-          _dayCard(day, spotsById),
+          ItineraryDayCard(day: day, spotsById: spotsById, onOpenSpot: _openSpot),
         ],
+        const SizedBox(height: 12),
+        _saveTrip(result),
       ],
-    );
-  }
-
-  Widget _dayCard(PlanDay day, Map<int, Spot> spotsById) => Card(
-    clipBehavior: Clip.antiAlias,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          color: AppColors.sand,
-          child: Row(
-            children: [
-              const Icon(
-                Icons.calendar_month_outlined,
-                color: AppColors.primary,
-                size: 18,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                context.t('planner.dayN', params: {'day': day.day}),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              if (day.date != null) ...[
-                const SizedBox(width: 8),
-                Text(
-                  _formatDate(DateTime.parse(day.date!)),
-                  style: const TextStyle(color: AppColors.muted),
-                ),
-              ],
-              if (day.weather != null) ...[
-                const Spacer(),
-                Text(
-                  day.weather!,
-                  style: const TextStyle(color: AppColors.muted),
-                ),
-              ],
-            ],
-          ),
-        ),
-        if (day.items.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              context.t('planner.noPlaces'),
-              style: const TextStyle(color: AppColors.muted),
-            ),
-          )
-        else
-          for (var index = 0; index < day.items.length; index++)
-            _planItem(
-              day.items[index],
-              spotsById,
-              isLast: index == day.items.length - 1,
-            ),
-      ],
-    ),
-  );
-
-  Widget _planItem(
-    PlanItem item,
-    Map<int, Spot> spotsById, {
-    required bool isLast,
-  }) {
-    final spot = spotsById[item.spotId];
-    return InkWell(
-      onTap: spot == null
-          ? null
-          : () =>
-                SpotDetailScreen.open(context, spotId: spot.id, initial: spot),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          border: isLast
-              ? null
-              : const Border(bottom: BorderSide(color: AppColors.line)),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.secondary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-              ),
-              child: Text(
-                context.tx(item.time),
-                style: const TextStyle(
-                  color: AppColors.secondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.isBrewery ? '🍶 ${item.title}' : item.title,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.reason,
-                    style: const TextStyle(color: AppColors.muted, height: 1.4),
-                  ),
-                ],
-              ),
-            ),
-            if (spot != null)
-              const Icon(Icons.chevron_right, color: AppColors.muted),
-          ],
-        ),
-      ),
     );
   }
 
@@ -516,4 +415,62 @@ class _PlannerScreenState extends State<PlannerScreen> {
     'planner.date',
     params: {'year': date.year, 'month': date.month, 'day': date.day},
   );
+
+  void _openSpot(int spotId, Spot? spot) => SpotDetailScreen.open(context, spotId: spotId, initial: spot);
+
+  /// "이 일정 저장": 로그인했으면 저장 버튼(저장 뒤엔 "내 일정 보기"), 아니면 로그인 안내.
+  Widget _saveTrip(PlanResult result) {
+    if (!_auth.configured || !canSaveTrip(result.itinerary)) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: Listenable.merge([_auth, _trips]),
+      builder: (context, _) {
+        if (_auth.accessToken == null) {
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [
+                  Text(context.t('trips.loginToSave'), style: const TextStyle(color: AppColors.muted)),
+                  TextButton(onPressed: () => _shell.goTab(ShellController.chatTab), child: Text(context.t('trips.goLogin'))),
+                ],
+              ),
+            ),
+          );
+        }
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                if (_trips.savedId == null)
+                  FilledButton.icon(
+                    onPressed: _trips.busy
+                        ? null
+                        : () => _trips.save(
+                            tripTitle(_message.text, context.t('trips.fallbackTitle', params: {'days': result.itinerary.length})),
+                            result.itinerary,
+                          ),
+                    icon: const Icon(Icons.bookmark_add_outlined),
+                    label: Text(context.t(_trips.busy ? 'trips.saving' : 'trips.save')),
+                  )
+                else
+                  OutlinedButton.icon(
+                    onPressed: () => TripsScreen.open(context),
+                    icon: const Icon(Icons.bookmark_outlined),
+                    label: Text(context.t('trips.goList')),
+                  ),
+                if (_trips.notice != null) Text(context.tx(_trips.notice!), style: const TextStyle(color: AppColors.secondary)),
+                if (_trips.error != null) Text(context.tx(_trips.error!), style: const TextStyle(color: AppColors.primaryDark)),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }

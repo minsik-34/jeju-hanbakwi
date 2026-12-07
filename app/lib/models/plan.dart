@@ -29,6 +29,16 @@ class PlanItem {
     kind: json['kind'] as String? ?? 'spot',
     breweryId: json['brewery_id'] as String?,
   );
+
+  /// 일정 저장(POST /me/trips) 때 서버로 보내는 모양.
+  Map<String, dynamic> toJson() => {
+    'time': time,
+    'kind': kind,
+    'spot_id': spotId,
+    'brewery_id': breweryId,
+    'title': title,
+    'reason': reason,
+  };
 }
 
 class PlanDay {
@@ -51,6 +61,30 @@ class PlanDay {
     items: (json['items'] as List)
         .map((item) => PlanItem.fromJson(item as Map<String, dynamic>))
         .toList(),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'day': day,
+    'date': date,
+    'weather': weather,
+    'items': [for (final item in items) item.toJson()],
+  };
+}
+
+/// 저장한 일정(GET · POST /me/trips).
+class SavedTrip {
+  const SavedTrip({required this.id, required this.title, required this.itinerary, required this.createdAt});
+
+  final int id;
+  final String title;
+  final List<PlanDay> itinerary;
+  final String createdAt;
+
+  factory SavedTrip.fromJson(Map<String, dynamic> json) => SavedTrip(
+    id: json['id'] as int,
+    title: json['title'] as String,
+    itinerary: [for (final day in json['itinerary'] as List) PlanDay.fromJson(day as Map<String, dynamic>)],
+    createdAt: json['created_at'] as String,
   );
 }
 
