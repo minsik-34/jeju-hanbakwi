@@ -8,7 +8,12 @@ import base64
 import json
 import uuid
 
+from pydantic import ValidationError
+
 from constants import THEME_LOCAL
+from schemas import BreweryInput, DrinkInput, ProductInput
+
+INPUTS = {"breweries": BreweryInput, "drinks": DrinkInput, "products": ProductInput}
 
 TABLES = {
     "breweries": "local_breweries",
@@ -95,14 +100,23 @@ def list_items(repo, kind: str, q: str | None, flag: bool | None, cursor: str | 
 
 
 # ---------- 입력 확인 ----------
-def _check(kind: str, data: dict, repo) -> dict:
+def parse_input(kind: str, data: dict) -> dict:
+    """칸 하나하나의 모양(이름 길이, 지역 값 등)을 그 종류의 입력 규칙으로 확인합니다."""
+    try:
+        return INPUTS[kind].model_validate(data).model_dump()
+    except ValidationError as error:
+        raise AdminInvalid("; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in error.errors())) from None
+
+
+def _check(kind: str, data: dict, repo, extra_drinks: tuple[str, ...] = ()) -> dict:
+    """칸 사이의 규칙(좌표 쌍 · 제주 안 · 등록된 술 · 제철 달 · 사진 출처)을 확인합니다."""
     if kind == "breweries":
         lat, lng = data.get("lat"), data.get("lng")
         if (lat is None) != (lng is None):
             raise AdminInvalid("위도와 경도는 둘 다 넣거나 둘 다 비워 주세요.")
         if lat is not None and not (JEJU_LAT[0] <= lat <= JEJU_LAT[1] and JEJU_LNG[0] <= lng <= JEJU_LNG[1]):
             raise AdminInvalid("좌표가 제주도 밖입니다. 위도 33.0~33.6, 경도 126.1~127.0 안으로 넣어 주세요.")
-        known = {drink["name"] for drink in repo.admin_list("local_drinks")}
+        known = {drink["name"] for drink in repo.admin_list("local_drinks")} | set(extra_drinks)
         unknown = [name for name in data.get("drinks", []) if name not in known]
         if unknown:
             raise AdminInvalid(f"등록되지 않은 술입니다: {', '.join(unknown)}. 술을 먼저 등록해 주세요.")

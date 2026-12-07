@@ -96,6 +96,8 @@
 | PUT | `/admin/{kind}/{id}/hidden` | 관리자 | 숨기기 · 다시 보이기 (`breweries` · `drinks` · `products` · `spots`) |
 | PUT | `/admin/spots/{id}/theme` | 관리자 | 관광지에 "술·특산품" 주제 태그 켜기 · 끄기 |
 | PUT | `/admin/users/{id}/suspension` | 관리자 | 사용자 이용 정지 · 해제 |
+| POST | `/admin/ai/plan` | 관리자 | 말로 시킨 일을 할 일 목록으로 바꿔 미리 보여 줌 (DB 안 바뀜) |
+| POST | `/admin/ai/apply` | 관리자 | 확인한 할 일 목록을 다시 검사해 반영 |
 
 ### GET /status
 
@@ -262,6 +264,17 @@ X-Gemini-Api-Key: <개인 Gemini API 키>
 - 술: `{ name, kind, strength, story, taste, pairing[] }`
 - 특산품: `{ name, kind, area, months[1~12], note, image_url, image_credit, image_source_url }` — `image_url` 이 있으면 `http` 로 시작하고 출처(`image_credit`)도 있어야 합니다.
 - 이름 · 종류가 비면 `422`, 없는 `id` 는 `404`. `id` 는 서버가 정합니다.
+
+#### 말로 시키기 `/admin/ai/...` (양조장 · 술 · 특산품만)
+
+관리자가 "서귀포 한라봉 추가하고 제철은 12~2월로 해줘"처럼 쓰면 서버가 Gemini(`GEMINI_API_KEY`)로 **할 일 목록**을 만들어 **미리 보여 주고**, 관리자가 확인한 뒤에만 반영합니다. 관광지 태그 · 사용자 정지 · 지우기는 AI 에게 시킬 수 없습니다.
+
+- `POST /admin/ai/plan` 본문 `{ "text": "..." }`(1~1000자) → `{ "message": "AI 의 한 줄 설명", "actions": [Action, ...] }` 이고 **DB 는 바뀌지 않습니다.**
+- `POST /admin/ai/apply` 본문 `{ "actions": [Action, ...] }` → `{ "results": [{ "ok": true|false, "message": "...", "item": {...} | null }, ...] }`. 서버가 모든 할 일을 **다시 확인**하고, 규칙에 맞는 것만 반영합니다(보낸 값을 믿지 않음). 하나가 실패해도 나머지는 반영하며 실패 이유는 `message` 에 있습니다.
+- `Action`: `{ "op": "create"|"update"|"hide"|"unhide", "kind": "breweries"|"drinks"|"products", "id": "고칠 · 숨길 항목의 id(create 는 null)", "data": { ...칸들 }, "reason": "왜 이렇게 하는지", "problem": null | "적용할 수 없는 이유" }`
+- `update` 의 `data` 는 바꿀 칸만 적어도 되고, 서버가 지금 값과 합쳐 확인합니다. 미리보기의 `data` 는 합친 **전체 값**입니다. `problem` 이 있는 할 일은 적용되지 않습니다.
+- 한 번에 최대 10개. 같은 요청에서 새로 만드는 술은 양조장의 `drinks` 에 쓸 수 있습니다.
+- 오류: 관리자 아님 `403`, 글이 비었거나 1000자 넘음 `422`, `GEMINI_API_KEY` 없음 · Gemini 실패 `503`. 사용 기록에는 요청 글을 남기지 않습니다.
 
 #### 숨기기 · 주제 태그 · 정지
 

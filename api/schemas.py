@@ -318,3 +318,43 @@ class AdminList(BaseModel):
     items: list[dict]
     total: int
     next_cursor: str | None = None
+
+
+# ---------- 관리자 AI (docs/api.md "말로 시키기") ----------
+class AdminAiRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+
+    @field_validator("text")
+    @classmethod
+    def not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("시킬 내용을 적어 주세요.")
+        return value.strip()
+
+
+class AdminAction(BaseModel):
+    op: Literal["create", "update", "hide", "unhide"]
+    kind: Literal["breweries", "drinks", "products"]
+    id: str | None = None
+    data: dict = {}
+    reason: str = Field(default="", max_length=300)
+    problem: str | None = None  # 적용할 수 없는 이유(있으면 건너뜀)
+
+
+class AdminAiPlan(BaseModel):
+    message: str
+    actions: list[AdminAction]
+
+
+class AdminApplyRequest(BaseModel):
+    actions: list[AdminAction] = Field(max_length=10)
+
+
+class AdminApplyResult(BaseModel):
+    ok: bool
+    message: str
+    item: dict | None = None
+
+
+class AdminApplyResponse(BaseModel):
+    results: list[AdminApplyResult]

@@ -10,7 +10,12 @@ from pydantic import ValidationError
 
 from auth import AuthenticatedUser, get_admin_user
 from repo import AdminSetupMissing, get_repo
+from config import settings
 from schemas import (
+    AdminAiPlan,
+    AdminAiRequest,
+    AdminApplyRequest,
+    AdminApplyResponse,
     AdminList,
     BreweryInput,
     DrinkInput,
@@ -20,6 +25,7 @@ from schemas import (
     ThemeRequest,
 )
 from services import admin as service
+from services import admin_ai
 
 router = APIRouter(prefix="/admin", tags=["관리자"], dependencies=[Depends(get_admin_user)])
 
@@ -53,6 +59,21 @@ def _body(kind: str, body: dict) -> dict:
 @router.get("/me")
 def admin_me(user: AuthenticatedUser = Depends(get_admin_user)):
     return {"id": str(user.id), "email": user.email, "admin": True}
+
+
+@router.post("/ai/plan", response_model=AdminAiPlan)
+def ai_plan(body: AdminAiRequest, repo=Depends(get_repo)):
+    """말로 시킨 일을 할 일 목록으로 바꿔 미리 보여 줍니다. DB 는 바뀌지 않습니다."""
+    try:
+        return admin_ai.plan(body.text, repo, settings.gemini_api_key)
+    except admin_ai.AdminAiError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+
+
+@router.post("/ai/apply", response_model=AdminApplyResponse)
+def ai_apply(body: AdminApplyRequest, repo=Depends(get_repo)):
+    """확인한 할 일을 다시 검사해 반영합니다."""
+    return {"results": _run(lambda: admin_ai.apply(body.actions, repo))}
 
 
 @router.get("/{kind}", response_model=AdminList)
