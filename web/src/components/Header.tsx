@@ -43,6 +43,12 @@ const NAV_KEYS = {
   "/local": "navLocal",
 } as const;
 
+// 머리글 오른쪽 버튼. 휴대폰에서도 한 줄에 들어가도록 좁은 화면에서는 여백을 줄이고 줄바꿈을 막습니다.
+const HEADER_BUTTON =
+  "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border border-line bg-surface px-2.5 py-1.5 text-sm font-semibold text-ink hover:bg-sand sm:px-3";
+// 버튼 글자는 자리가 넉넉한 폭(640~767px, 1024px 이상)에서만 보이고, 나머지는 아이콘 + aria-label 로 알립니다.
+const BUTTON_TEXT = "hidden sm:inline md:hidden lg:inline";
+
 // 지금 주소가 메뉴의 href 에 해당하는지("/" 는 정확히 같을 때만)
 function isActive(pathname: string, href: string) {
   return href === "/"
@@ -55,8 +61,8 @@ function LanguageSelect() {
   const lang = useLang();
   const t = useT(common);
   return (
-    <label className="flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink">
-      <Globe size={16} aria-hidden="true" />
+    <label className="flex shrink-0 items-center gap-1.5 rounded-pill border border-line bg-surface px-2.5 py-1.5 text-sm font-semibold text-ink sm:px-3">
+      <Globe size={16} aria-hidden="true" className="hidden sm:block" />
       <span className="sr-only">{t("language")}</span>
       <select
         value={lang}
@@ -89,31 +95,32 @@ function AuthButton() {
         <Link
           href="/favorites"
           aria-label={tf("nav")}
-          className="flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-sand"
+          className={HEADER_BUTTON}
         >
           <Heart size={16} aria-hidden="true" />
-          <span className="hidden sm:inline">{tf("nav")}</span>
+          <span className={BUTTON_TEXT}>{tf("nav")}</span>
         </Link>
       )}
       {signedIn && (
         <Link
           href="/trips"
           aria-label={tt("nav")}
-          className="flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-sand"
+          className={HEADER_BUTTON}
         >
           <Bookmark size={16} aria-hidden="true" />
-          <span className="hidden sm:inline">{tt("nav")}</span>
+          <span className={BUTTON_TEXT}>{tt("nav")}</span>
         </Link>
       )}
       <button
         type="button"
+        aria-label={signedIn ? t("logout") : t("login")}
         onClick={() =>
           void (signedIn ? auth.signOut() : auth.signInWithGoogle(pathname))
         }
-        className="flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-sand"
+        className={HEADER_BUTTON}
       >
         <Icon size={16} aria-hidden="true" />
-        {signedIn ? t("logout") : t("login")}
+        <span className={BUTTON_TEXT}>{signedIn ? t("logout") : t("login")}</span>
       </button>
     </>
   );
@@ -132,15 +139,16 @@ export function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-line/80 bg-surface/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
+          {/* 자리가 모자란 폭(420px 미만, 위쪽 메뉴가 함께 보이는 768~1023px)에서는 이름을 화면에서만 숨깁니다. 읽어 주는 프로그램은 그대로 읽습니다. */}
           <Link
             href="/"
-            className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink"
+            className="flex shrink-0 items-center gap-2 whitespace-nowrap text-lg font-extrabold tracking-tight text-ink"
           >
             <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-white shadow-sm">
               <MapPin size={19} aria-hidden="true" />
             </span>
-            {BRAND.name}
+            <span className="sr-only min-[420px]:not-sr-only md:sr-only lg:not-sr-only">{BRAND.name}</span>
           </Link>
           {/* 넓은 화면에서만 보이는 상단 메뉴 */}
           <nav aria-label={t("mainMenu")} className="hidden gap-1 md:flex">
@@ -151,7 +159,7 @@ export function Header() {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-pill px-4 py-2 text-sm font-semibold transition-colors ${
+                  className={`whitespace-nowrap rounded-pill px-3 py-2 text-sm font-semibold transition-colors lg:px-4 ${
                     active
                       ? "bg-primary-soft text-primary-dark ring-1 ring-primary-line"
                       : "text-ink hover:bg-sand"
@@ -162,7 +170,7 @@ export function Header() {
               );
             })}
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <AuthButton />
             <LanguageSelect />
           </div>
