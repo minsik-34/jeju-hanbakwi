@@ -6,9 +6,14 @@ import type { NextConfig } from "next";
 // - nosniff: 브라우저가 파일 종류를 멋대로 추측해 실행하지 못하게 합니다.
 // - Referrer-Policy: 다른 사이트로 넘어갈 때 주소(경로 · 검색어)가 새어 나가는 것을 줄입니다.
 // - Permissions-Policy: 쓰지 않는 기기 권한(카메라 · 마이크 · 위치)을 끕니다.
+// - object-src / base-uri / form-action: 플러그인 실행, <base> 로 링크 바꿔치기, 폼을 다른 사이트로 보내기를 막습니다.
+//   (지도 · 사진 · 로그인에 영향이 없는 것만 먼저 넣었습니다)
 // 전체 CSP(스크립트 · 이미지 출처 제한)는 지도 타일 · Supabase · 외부 사진 주소 때문에 따로 시험한 뒤에 넣습니다.
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+  },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
