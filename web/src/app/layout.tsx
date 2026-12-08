@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import "./globals.css";
 import { Header } from "@/components/Header";
 import { BRAND } from "@/lib/brand";
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#8E3B46" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // 요청마다 새 nonce 가 붙은 CSP(src/proxy.ts)를 쓰려면 화면을 빌드 때가 아니라 요청 때 그려야 합니다.
+  await connection();
   return (
     <html lang="ko">
       <head>
