@@ -16,6 +16,14 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+// 스토어에 올리는 묶음(appbundle)은 디버그 키로 서명되면 안 됩니다.
+// 디버그 키는 누구나 만들 수 있어 서명이 앱의 주인을 증명하지 못하고, 나중에 진짜 키로 바꿔 올릴 수도 없습니다.
+// 그래서 키 파일 없이 bundleRelease 를 하면 여기서 멈추고, 연습용 release APK 는 그대로 디버그 키로 만듭니다.
+val buildingStoreBundle = gradle.startParameter.taskNames.any { it.contains("bundleRelease", ignoreCase = true) }
+if (buildingStoreBundle && !keystorePropertiesFile.exists()) {
+    throw GradleException("android/key.properties 가 없어 스토어용 묶음을 만들 수 없습니다. docs/store-deploy.md 를 보고 서명 키를 먼저 만드세요.")
+}
+
 android {
     namespace = "com.goldmagnet.jeju_hanbakwi"
     compileSdk = flutter.compileSdkVersion

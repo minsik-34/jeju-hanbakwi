@@ -62,7 +62,7 @@ storeFile=C:/keys/jeju-upload.jks
 ```
 
 - `key.properties`, `*.jks` 는 `app/android/.gitignore` 에 있어 git 에 올라가지 않습니다. 커밋 전에 `git status` 로 한 번 더 확인합니다.
-- 파일이 없으면 디버그 키로 서명합니다(`app/android/app/build.gradle.kts`). 그래서 키 없이도 `flutter run --release` 는 됩니다. **디버그 키로 만든 파일은 Play 에 올릴 수 없습니다.**
+- 파일이 없으면 연습용 release APK(`flutter run --release`, `flutter build apk --release`)는 디버그 키로 서명합니다. 스토어용 `flutter build appbundle` 은 디버그 키로 만들지 않고 빌드를 멈춥니다(`app/android/app/build.gradle.kts`). **디버그 키로 만든 파일은 Play 에 올릴 수 없습니다.**
 
 ### 4-3. 버전 올리고 빌드
 
@@ -109,7 +109,7 @@ flutter build appbundle --release --dart-define-from-file=env.json
 
 | 확인 | 결과 |
 |---|---|
-| 키 없이 `flutter build appbundle --release` | ✅ 디버그 키로 `.aab` 생성 |
+| 키 없이 `flutter build appbundle --release` | ✅ (2026-12-08 바꿈) "key.properties 가 없어…" 안내와 함께 빌드가 멈춤. 키 없이 `flutter build apk --release` 는 디버그 키로 만들어짐 |
 | 임시 업로드 키 + `key.properties` 로 빌드 | ✅ 그 키(CN=test)로 서명됨을 `keytool -printcert` 로 확인 → 임시 키는 삭제 |
 | `key.properties` 가 git 에 안 잡힘 | ✅ `git status` 에 나오지 않음 |
 | 실제 Play Console 업로드 · 심사 | ⏳ 개발자 계정(25달러)이 없어 안 함 |
