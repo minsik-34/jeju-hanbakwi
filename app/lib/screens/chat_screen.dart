@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_scope.dart';
 import '../auth/chat_auth.dart';
 import '../brand.dart';
+import '../controllers/account_controller.dart';
 import '../controllers/chat_controller.dart';
 import '../controllers/chat_logs_controller.dart';
 import '../controllers/consent_controller.dart';
@@ -27,6 +28,7 @@ class _ChatScreenState extends State<ChatScreen> {
   late final ChatController _controller;
   late final ChatLogsController _logs;
   late final ConsentController _consent;
+  late final AccountController _account;
   late final ChatAuth _auth;
   bool _started = false;
 
@@ -38,6 +40,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final scope = AppScope.of(context);
     _auth = scope.auth;
     _consent = ConsentController(api: scope.api);
+    _account = AccountController(api: scope.api);
     _controller = ChatController(
       api: scope.api,
       auth: _auth,
@@ -76,6 +79,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _logs.dispose();
     _controller.dispose();
     _consent.dispose();
+    _account.dispose();
     super.dispose();
   }
 
@@ -96,7 +100,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) => SafeArea(
     child: CenteredBody(
       child: AnimatedBuilder(
-        animation: Listenable.merge([_controller, _auth, _consent, _logs]),
+        animation: Listenable.merge([_controller, _auth, _consent, _logs, _account]),
         builder: (context, _) => !_auth.configured
             ? _configurationRequired()
             : _auth.accessToken == null
@@ -248,6 +252,11 @@ class _ChatScreenState extends State<ChatScreen> {
         onPressed: _auth.busy ? null : _auth.signOut,
         child: Text(context.t('chat.declineSignOut')),
       ),
+      // 동의하지 않았어도 찜 · 일정이 남아 있을 수 있어 여기서도 탈퇴할 수 있게 합니다.
+      TextButton(
+        onPressed: _account.busy ? null : _confirmLeave,
+        child: Text(context.t('account.leave')),
+      ),
     ],
   );
 
@@ -291,6 +300,39 @@ class _ChatScreenState extends State<ChatScreen> {
       _controller.clear();
       await _consent.withdraw();
     }
+  }
+
+  Future<void> _confirmLeave() async {
+    // 되돌릴 수 없으므로 한 번 더 묻습니다. 문구는 다이얼로그를 열기 전에 지금 언어로 뽑아 둡니다.
+    final title = context.t('account.leave');
+    final body = context.t('account.leaveBody');
+    final cancel = context.t('chat.cancel');
+    final leave = context.t('account.leaveBtn');
+    final done = context.t('account.done');
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(leave),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    _controller.clear();
+    final left = await _account.remove(_auth.accessToken, _auth.signOut);
+    if (!mounted) return;
+    final failed = _account.error;
+    messenger.showSnackBar(SnackBar(content: Text(left ? done : context.tx(failed ?? ''))));
   }
 
   Future<void> _confirmDeleteLog(ChatLogSummary log) async {
@@ -405,12 +447,16 @@ class _ChatScreenState extends State<ChatScreen> {
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
           children: [
             _intro(),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            Wrap(
+              alignment: WrapAlignment.end,
               children: [
                 TextButton(
                   onPressed: _consent.saving ? null : _confirmWithdraw,
                   child: Text(context.t('chat.withdraw')),
+                ),
+                TextButton(
+                  onPressed: _account.busy ? null : _confirmLeave,
+                  child: Text(context.t('account.leave')),
                 ),
                 TextButton(
                   onPressed: _auth.busy ? null : _auth.signOut,

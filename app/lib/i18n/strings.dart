@@ -1,3 +1,4 @@
+import 'strings_account.dart';
 import 'strings_chat.dart';
 import 'strings_common.dart';
 import 'strings_explore.dart';
@@ -18,6 +19,7 @@ final Map<String, List<String>> kStrings = _merge([
   kSpotFavoritesStrings,
   kTripsStrings,
   kChatStrings,
+  kAccountStrings,
 ]);
 
 /// 한국어 글 → 키. 이미 한국어 글이 된 문구를 번역할 때 씁니다.

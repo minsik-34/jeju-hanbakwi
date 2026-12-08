@@ -282,6 +282,44 @@ void main() {
       expect(find.text(Brand.consentTitle), findsOneWidget);
     });
 
+    testWidgets('회원 탈퇴 → 확인하면 서버에서 지우고 로그아웃', (tester) async {
+      final api = FakeApi();
+      final auth = FakeChatAuth();
+      await pumpApp(tester, api, auth: auth);
+      await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+      await tester.pumpAndSettle();
+
+      // 취소하면 아무것도 지우지 않습니다.
+      await tester.tap(find.text('회원 탈퇴'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, '취소'));
+      await tester.pumpAndSettle();
+      expect(api.deleteAccountCalls, 0);
+
+      await tester.tap(find.text('회원 탈퇴'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, '탈퇴하기'));
+      await tester.pumpAndSettle();
+      expect(api.deleteAccountCalls, 1);
+      expect(auth.token, isNull);
+      expect(find.text('탈퇴했어요. 그동안 이용해 주셔서 고마워요.'), findsOneWidget);
+    });
+
+    testWidgets('회원 탈퇴가 실패하면 로그인은 그대로 + 안내', (tester) async {
+      final api = FakeApi()..failDeleteAccount = true;
+      final auth = FakeChatAuth();
+      await pumpApp(tester, api, auth: auth);
+      await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('회원 탈퇴'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, '탈퇴하기'));
+      await tester.pumpAndSettle();
+      expect(auth.token, isNotNull);
+      expect(find.text('서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.'), findsOneWidget);
+    });
+
     testWidgets('동의 상태를 못 불러오면 오류 + 다시 시도', (tester) async {
       final api = FakeApi()..failConsent = true;
       await pumpApp(tester, api);

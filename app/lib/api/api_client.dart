@@ -204,6 +204,9 @@ class ApiClient {
 
   Future<void> deleteTrip(String accessToken, int id) => _delete('/me/trips/$id', headers: _bearer(accessToken));
 
+  /// 회원 탈퇴: 내 자료와 로그인 계정을 모두 지웁니다(204).
+  Future<void> deleteAccount(String accessToken) => _delete('/me', headers: _bearer(accessToken));
+
   // ---- 술 · 특산품 찜 (로그인 필요) ----
 
   // ---- 관광지 찜 (로그인 필요) ----

@@ -376,6 +376,20 @@ class FakeApi extends ApiClient {
     trips.removeWhere((trip) => trip.id == id);
   }
 
+  // ---- 회원 탈퇴 ----
+  int deleteAccountCalls = 0;
+  bool failDeleteAccount = false;
+
+  @override
+  Future<void> deleteAccount(String accessToken) async {
+    if (failDeleteAccount) throw offline;
+    deleteAccountCalls++;
+    trips.clear();
+    spotFavorites.clear();
+    chatLogs.clear();
+    consentAgreed = false;
+  }
+
   // ---- 관광지 찜: 로그인한 한 사람의 찜 번호 ----
   final Set<int> spotFavorites = {};
   bool failSpotFavorites = false;
