@@ -56,7 +56,8 @@ export default function HomePage() {
             <MapPin size={14} aria-hidden="true" /> JEJU ISLAND GUIDE
           </p>
           <div className="space-y-2">
-            <h1 className="max-w-xl text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">{t("greeting")}</h1>
+            {/* 한국어 인사말이 휴대폰 ~ 데스크톱 모두 한 줄에 들어가도록 화면 폭에 맞춰 글자 크기를 줄입니다. */}
+            <h1 className="text-[clamp(0.9rem,4.6vw,2.25rem)] font-extrabold leading-tight tracking-tight">{t("greeting")}</h1>
             <p className="max-w-lg text-sm leading-6 text-ink/70 sm:text-base">
               {t("heroSub")}
             </p>
