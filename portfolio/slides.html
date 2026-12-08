@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>제주 한 모금 — 포트폴리오 슬라이드</title>
+<!-- PowerPoint 가 없는 컴퓨터에서도 발표할 수 있게 슬라이드를 그림(slides/sN.jpg)으로 넘겨 보는 페이지 -->
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #eee; font-family: "Malgun Gothic", sans-serif; }
+  #stage { height: calc(100% - 52px); display: flex; align-items: center; justify-content: center; }
+  #stage img { max-width: 100%; max-height: 100%; }
+  nav { height: 52px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+  button { font: inherit; padding: 6px 16px; border-radius: 8px; border: 1px solid #555; background: #222; color: #eee; cursor: pointer; }
+  :fullscreen nav { display: none; }
+  :fullscreen #stage { height: 100%; }
+</style>
+</head>
+<body>
+<div id="stage"><img id="slide" alt="슬라이드"></div>
+<nav>
+  <button id="prev">◀ 이전</button>
+  <span id="count"></span>
+  <button id="next">다음 ▶</button>
+  <button id="full">전체 화면 (F)</button>
+</nav>
+<script>
+  // 슬라이드 수가 바뀌면 이 숫자와 slides/ 그림을 함께 바꿉니다.
+  const TOTAL = 17;
+  let n = Number(location.hash.slice(1)) || 1;
+  const img = document.getElementById("slide");
+  function show(i) {
+    n = Math.min(Math.max(i, 1), TOTAL);
+    img.src = `slides/s${n}.jpg`;
+    document.getElementById("count").textContent = `${n} / ${TOTAL}`;
+    history.replaceState(null, "", `#${n}`);
+  }
+  function full() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen();
+  }
+  document.getElementById("prev").onclick = () => show(n - 1);
+  document.getElementById("next").onclick = () => show(n + 1);
+  document.getElementById("full").onclick = full;
+  img.onclick = () => show(n + 1);
+  // 발표용 리모컨은 보통 PageUp / PageDown 키를 보냅니다.
+  document.addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) show(n + 1);
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) show(n - 1);
+    else if (e.key === "Home") show(1);
+    else if (e.key === "End") show(TOTAL);
+    else if (e.key === "f" || e.key === "F") full();
+    else return;
+    e.preventDefault();
+  });
+  show(n);
+</script>
+</body>
+</html>

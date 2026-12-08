@@ -8,6 +8,8 @@
 | `notion.md` | 노션에 붙일 프로젝트 소개 한 장 — 왜 · 무엇 · 어떻게 · 결과 · 막힌 것 · 배운 점, 링크 모음 | ✅ |
 | `resume.md` | 이력서 · 자기소개서 · 링크드인용 프로젝트 소개 초고 (길이별 4가지, 글자 수 표시) | ✅ 초고 |
 | `qr_web.png` | 배포 웹(<https://my-jeju-web.vercel.app>)으로 가는 QR 코드 | ✅ |
+| `jeju_portfolio.pdf` | 포트폴리오 PPT 를 PDF 로 저장한 것 — 첨부용 (17쪽) | ✅ |
+| `slides.html` · `slides/` | PPT 를 그림으로 넘겨 보는 페이지 — PowerPoint 없이 발표 (← → · PageUp/Down · F 전체 화면) | ✅ |
 | `presentation.html` | 발표 바로가기 — 브라우저로 열면 발표용 영상 재생 · 긴 영상 · PPT · 배포 사이트 · GitHub 를 한 화면에서 엽니다 (내려받은 폴더에서 열어야 영상이 나옴) | ✅ |
 
 파일 이름을 바꾸면 저장소 첫 화면의 [README](../README.md) 표도 함께 고칩니다.
