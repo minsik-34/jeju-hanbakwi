@@ -192,11 +192,17 @@ class _HomeScreenState extends State<HomeScreen> with SpotFavoritesHost {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      context.t('home.greeting'),
-                      style: text.headlineSmall?.copyWith(
-                        height: 1.2,
-                        fontWeight: FontWeight.w800,
+                    // 인사말은 한 줄로: 폭이 좁은 휴대폰이면 글자를 줄여서 맞춥니다(웹과 같음).
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        context.t('home.greeting'),
+                        maxLines: 1,
+                        style: text.headlineSmall?.copyWith(
+                          height: 1.2,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ],

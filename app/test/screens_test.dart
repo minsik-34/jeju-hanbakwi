@@ -71,6 +71,16 @@ void main() {
       expect(find.text('술 · 특산품'), findsOneWidget);
     });
 
+    testWidgets('홈 인사말은 좁은 휴대폰(폭 320)에서도 한 줄이고 화면 안에 들어간다', (tester) async {
+      await pumpApp(tester, FakeApi());
+      tester.view.physicalSize = const Size(320, 900);
+      await tester.pumpAndSettle();
+      final box = find.ancestor(of: find.text(Brand.greeting), matching: find.byType(FittedBox));
+      final rect = tester.getRect(box);
+      expect(rect.right, lessThanOrEqualTo(320));
+      expect(rect.height, lessThan(40)); // 두 줄이면 40 을 넘습니다.
+    });
+
     testWidgets('홈의 제철 미리보기에서 제주 술 · 특산품 화면으로 이동한다', (tester) async {
       await pumpApp(tester, FakeApi());
       await scrollTo(tester, find.widgetWithText(TextButton, '더 보기'));
