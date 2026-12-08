@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { BookmarkPlus, History, MessageCircle, Send, Sparkles, Trash2 } from "lucide-react";
 import { ConsentForm } from "@/components/ConsentForm";
 import { ErrorState } from "@/components/States";
@@ -10,6 +11,7 @@ import { useChat } from "@/hooks/useChat";
 import { useChatLogs } from "@/hooks/useChatLogs";
 import { canSaveChat, formatSavedAt } from "@/lib/format";
 import { useConsent } from "@/hooks/useConsent";
+import { account } from "@/lib/i18n/account";
 import { chat } from "@/lib/i18n/chat";
 import { useT } from "@/lib/i18n/useLang";
 
@@ -99,6 +101,7 @@ function ChatConversation({
   onConsentRequired: () => void;
 }) {
   const t = useT(chat);
+  const ta = useT(account);
   const [input, setInput] = useState("");
   const [personalApiKey, setPersonalApiKey] = useState("");
   const { messages, error, loading, freeRemaining, requiresPersonalKey, send, retry } = useChat(
@@ -134,6 +137,9 @@ function ChatConversation({
             >
               {t("withdraw")}
             </button>
+            <Link href="/privacy#leave" className="underline">
+              {ta("link")}
+            </Link>
             <button type="button" onClick={() => void onSignOut()} className="underline">
               {t("logout")}
             </button>

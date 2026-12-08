@@ -193,6 +193,21 @@ export async function deleteChatLog(accessToken: string, id: number): Promise<vo
   }
 }
 
+// ---------- 회원 탈퇴 (로그인 필요) ----------
+/** 내 자료와 계정을 모두 지웁니다. 본문 없는 204. 실패하면 서버가 적어 준 이유를 보여 줍니다. */
+export async function deleteAccount(accessToken: string): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/me`, { method: "DELETE", headers: bearer(accessToken) });
+  } catch {
+    throw new ApiError("서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.", 0);
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(typeof body?.detail === "string" ? body.detail : `탈퇴를 마치지 못했어요. (${res.status})`, res.status);
+  }
+}
+
 // ---------- 저장한 일정 (로그인 필요) ----------
 export const fetchTrips = (accessToken: string) => getJson<Trip[]>("/me/trips", bearer(accessToken));
 

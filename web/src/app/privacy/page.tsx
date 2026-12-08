@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { card } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
+import { AccountDelete } from "@/components/AccountDelete";
 import { PrivacyDocLink, PrivacyHeader } from "@/components/PrivacyChrome";
 
 export const metadata: Metadata = { title: `개인정보 처리방침 - ${BRAND.name}` };
@@ -14,6 +15,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
       "동의할 때: 동의한 동의서 버전, 동의 시각",
       "AI 상담을 쓸 때: 사용자별 무료 상담 횟수, 최근 1분 요청 수",
       "술·특산품을 찜할 때: 찜한 술·특산품, 찜한 시각",
+      "관광지를 찜하거나 일정을 저장할 때: 찜한 관광지, 저장한 일정(제목·장소), 저장 시각",
       "상담 화면에서 \"대화 저장\"을 누를 때: 그 대화의 글(질문·답), 저장 시각",
       "서비스 이용 중: 접속 기록(IP, 요청 시각)이 서버·호스팅 업체 로그에 자동으로 남습니다.",
       "상담 대화는 자동으로 저장하지 않습니다. \"대화 저장\"을 누른 대화만 저장합니다. 개인 Gemini 키는 저장하지 않습니다.",
@@ -27,7 +29,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
   {
     title: "3. 보관 기간",
     items: [
-      "계정 정보·동의 기록·상담 횟수·찜: 탈퇴(계정 삭제)할 때까지",
+      "계정 정보·동의 기록·상담 횟수·찜·저장한 일정·후기: 탈퇴(계정 삭제)할 때까지",
       "저장한 상담 기록: 이용자가 지우거나, 동의를 철회하거나, 탈퇴할 때까지 — 그때 바로 지웁니다.",
       "접속 기록: 호스팅 업체(Vercel·Supabase)가 정한 기간",
     ],
@@ -46,7 +48,8 @@ const SECTIONS: { title: string; items: string[] }[] = [
     items: [
       "언제든지 상담 화면의 \"동의 철회\"로 동의를 철회할 수 있습니다. 철회하면 AI 상담과 대화 저장을 쓸 수 없고, 저장한 상담 기록은 모두 지워집니다.",
       "저장한 상담 기록과 찜은 화면에서 직접 보고 지울 수 있습니다.",
-      "개인정보 열람·정정·삭제(탈퇴)를 요청할 수 있습니다.",
+      "로그인한 뒤 이 처리방침 맨 아래 \"회원 탈퇴\"로 언제든 직접 탈퇴할 수 있습니다. 탈퇴하면 찜·저장한 일정·상담 기록·후기·동의 기록과 로그인 계정을 바로 지우며 되돌릴 수 없습니다.",
+      "그 밖의 개인정보 열람·정정·삭제도 요청할 수 있습니다.",
       "만 14세 미만은 가입할 수 없습니다. 술 정보는 만 19세 이상을 위한 것입니다.",
     ],
   },
@@ -81,6 +84,7 @@ export default function PrivacyPage() {
           </ul>
         </section>
       ))}
+      <AccountDelete />
       <PrivacyDocLink />
     </article>
   );
