@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>제주 한 모금 — 발표 바로가기</title>
+<!-- 발표 당일 이 파일 하나만 열면 영상 · PPT · 사이트를 바로 띄울 수 있게 모아 둔 페이지 -->
+<style>
+  body { margin: 0; font-family: "Malgun Gothic", sans-serif; background: #f7f3ec; color: #2b2622; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 20px; }
+  h1 { margin: 0 0 4px; font-size: 28px; }
+  p.sub { margin: 0 0 24px; color: #6b625a; }
+  video { width: 100%; border-radius: 12px; background: #000; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 20px; }
+  a.btn { display: block; padding: 16px; border-radius: 12px; background: #fff; color: inherit; text-decoration: none;
+          border: 1px solid #e4dcd0; font-weight: 700; }
+  a.btn:hover { border-color: #e8772e; }
+  a.btn span { display: block; font-weight: 400; font-size: 13px; color: #6b625a; margin-top: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🍶 제주 한 모금 — 발표</h1>
+  <p class="sub">영상은 ▶ 를 누르고, 전체 화면은 영상 위에서 두 번 클릭합니다.</p>
+
+  <video src="jeju_intro_short.mp4" controls preload="metadata"></video>
+
+  <div class="grid">
+    <a class="btn" href="jeju_intro_short.mp4" target="_blank">발표용 시연 영상<span>2분 39초 · AI 음성</span></a>
+    <a class="btn" href="jeju_intro.mp4" target="_blank">긴 시연 영상<span>4분 4초</span></a>
+    <a class="btn" href="jeju_portfolio.pptx">포트폴리오 PPT<span>17장 · PowerPoint 로 열림</span></a>
+    <a class="btn" href="https://my-jeju-web.vercel.app" target="_blank">배포 사이트<span>my-jeju-web.vercel.app</span></a>
+    <a class="btn" href="https://github.com/minsik-34/jeju-hanbakwi" target="_blank">GitHub 저장소<span>minsik-34/jeju-hanbakwi</span></a>
+  </div>
+</main>
+</body>
+</html>
