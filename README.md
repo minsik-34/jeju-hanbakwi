@@ -33,8 +33,8 @@
 
 | 번호 | 무엇 | 어디 |
 |---|---|---|
-| 1 | 포트폴리오 PPT | [portfolio/jeju_portfolio.pptx](portfolio/jeju_portfolio.pptx) (16장, 받아서 PowerPoint 로 열기) |
-| 2 | 기능 소개 영상 | [portfolio/jeju_intro.mp4](portfolio/jeju_intro.mp4) (3분 26초, 한국어 내레이션 · 자막) |
+| 1 | 포트폴리오 PPT | [portfolio/jeju_portfolio.pptx](portfolio/jeju_portfolio.pptx) (17장, 받아서 PowerPoint 로 열기) |
+| 2 | 기능 소개 영상 | [portfolio/jeju_intro.mp4](portfolio/jeju_intro.mp4) (4분 3초, 한국어 내레이션 · 자막) |
 | 3 | Vercel 배포 주소 | 웹 <https://my-jeju-web.vercel.app> · 서버 <https://my-jeju-api.vercel.app/health> (운영은 주소 문서 /docs 를 숨김) |
 | 4 | 웹 주소 QR 코드 | [portfolio/qr_web.png](portfolio/qr_web.png) |
 
